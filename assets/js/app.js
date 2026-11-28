@@ -264,16 +264,15 @@
   }
   // Quick filters in three labelled groups: one room type, who can stay, what the room has.
   function renderChips(n) {
-    var group = function (label, chips) { return '<div class="chip-group" role="group" aria-label="' + H.esc(label) + '"><span class="chip-label">' + H.esc(label) + '</span>' + chips + '</div>'; };
+    var group = function (label, chips, cls) { return '<div class="chip-group' + (cls ? ' ' + cls : '') + '" role="group" aria-label="' + H.esc(label) + '">' + chips + '</div>'; };
     var types = chip(t('All rooms'), !S.types.length, 'data-type=""');
     HAVN_ROOM_TYPES.forEach(function (x) { types += chip(t(x), S.types.length === 1 && S.types[0] === x, 'data-type="' + x + '"'); });
     var who = chip(t('Female only'), S.gender === 'female', 'data-gender="female"') + chip(t('Male only'), S.gender === 'male', 'data-gender="male"');
-    var has = chip(t('Aircon'), S.amen.indexOf('aircon') !== -1, 'data-amen="aircon"') +
+    var has = chip(t('Available now'), S.avail, 'data-toggle="avail"') +
       chip(t('Own CR'), S.amen.indexOf('own-cr') !== -1, 'data-amen="own-cr"') +
-      chip(t('Shared CR'), S.amen.indexOf('shared-cr') !== -1, 'data-amen="shared-cr"') +
-      chip(t('Wi-Fi'), S.amen.indexOf('wifi') !== -1, 'data-amen="wifi"') +
-      chip(t('Available now'), S.avail, 'data-toggle="avail"');
-    return '<div class="chips-row"><div class="chips">' + group(t('Room type'), types) + group(t('Who can stay'), who) + group(t('Amenities'), has) + '</div>' +
+      chip(t('Aircon'), S.amen.indexOf('aircon') !== -1, 'data-amen="aircon"') +
+      chip(t('Wi-Fi'), S.amen.indexOf('wifi') !== -1, 'data-amen="wifi"');
+    return '<div class="chips-row"><div class="chips">' + group(t('Room type'), types, 'cg-type') + group(t('Who can stay'), who) + group(t('Amenities'), has) + '</div>' +
       '<button type="button" class="filter-btn filter-btn-row" data-open-filters>' + H.icon('sliders') + '<span>' + H.esc(t('Filters')) + '</span>' + (n ? '<b class="count">' + n + '</b>' : '') + '</button></div>';
   }
 
@@ -520,6 +519,7 @@
     var meta = (kinds.length > 1 ? kinds.map(function (k) { return t(k); }).join(', ') + ' · ' : '') + H.genderLabel(l.gender) + ' · ' + bath;
     var verified = l.plan === 'verified' || l.plan === 'premium';
     var overBy = featured && S.max && l.price > S.max ? l.price - S.max : 0;
+    var adv = l.advance == null ? 1 : l.advance, dep = l.deposit == null ? 1 : l.deposit;
     return '<article class="card' + (l.status === 'full' ? ' is-full' : '') + '" data-id="' + l.id + '">' +
       '<div class="card-media"' + slidesAttr + '>' + media +
         '<span class="status s-' + l.status + '"><i aria-hidden="true"></i>' + H.esc(H.statusLabel(l)) + '</span>' +
@@ -530,8 +530,9 @@
         (title !== l.name ? '<p class="card-name">' + H.esc(l.name) + '</p>' : '') +
         (verified ? '<p class="card-ver">' + VER_ICON + '<span>' + H.esc(t('Verified Keeper')) + '</span></p>' : '') +
         '<p class="card-near">' + H.icon('walk') + '<span>' + H.esc(H.nearText(l, school)) + '</span></p>' +
-        '<p class="card-meta">' + H.esc(meta) + '</p>' +
-        '<p class="card-price">' + (from ? '<small>' + H.esc(t('From')) + '</small> ' : '') + '<b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) + '</p>' +
+        '<p class="card-meta">' + H.esc(meta) + '<em class="card-st st-' + l.status + '"> · ' + H.esc(H.statusLabel(l)) + '</em></p>' +
+        '<p class="card-price">' + (from ? '<small>' + H.esc(t('From')) + '</small> ' : '') + '<b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) +
+          (adv + dep ? '<span class="card-in">' + H.esc(t('{amt} to move in', { amt: H.peso(l.price * (adv + dep)) })) + '</span>' : '') + '</p>' +
         (overBy ? '<p class="card-over">' + H.esc(t('{amt} over your budget', { amt: H.peso(overBy) })) + '</p>' : '') +
       '</a>' +
     '</article>';
@@ -590,7 +591,7 @@
 
   function title(list) {
     var n = list.length;
-    if (S.saved) return n === 1 ? t('1 saved room') : t('{n} saved rooms', { n: n });
+    if (S.saved) return !n ? t('Saved rooms') : n === 1 ? t('1 saved room') : t('{n} saved rooms', { n: n });
     if (areaMode(S)) return n === 1 ? t('1 room in this map area') : t('{n} rooms in this map area', { n: n });
     var place = placeLabel(S);
     if (place) return n === 1 ? t('1 room near {place}', { place: place }) : t('{n} rooms near {place}', { n: n, place: place });
@@ -627,6 +628,10 @@
   function renderResults(refit) {
     var list = results(S);
     var box = $('#results-body');
+    var bw = $('.browse'), wasSaved = bw && bw.classList.contains('is-saved');
+    if (bw) bw.classList.toggle('is-saved', !!S.saved);
+    document.body.classList.toggle('saved-view', view === 'browse' && !!S.saved);
+    if (bw && wasSaved !== !!S.saved) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); // the map gets its space back
     var feat = featuredFor(S), fbox = $('#featured'), fids = feat.map(function (l) { return l.id; });
     if (fbox) {
       fbox.innerHTML = !feat.length ? '' : '<section class="featured" aria-labelledby="featured-title">' +
@@ -665,7 +670,7 @@
       } else {
         var alt = HAVN_LISTINGS.filter(function (l) { return l.status !== 'full'; }).slice(0, 3);
         box.innerHTML = '<div class="empty">' + EMPTY_ART + '<h2>' + H.esc(t('No boarding houses match your filters')) + '</h2>' +
-          '<p>' + H.esc(t('Try removing the school filter or raising your budget.')) + '</p>' +
+          '<p>' + H.esc(S.place ? t('Try removing the school filter or raising your budget.') : t('Try fewer filters or a higher budget.')) + '</p>' +
           '<button type="button" class="btn btn-primary" data-clear-all>' + H.esc(t('Clear all filters')) + '</button></div>' +
           '<h2 class="sub-head">' + H.esc(t('Rooms you might like')) + '</h2>' +
           '<div class="grid">' + alt.map(function (l) { return A.cardHtml(l, false); }).join('') + '</div>';
@@ -853,7 +858,6 @@
     host.innerHTML =
       '<div class="browse ' + (mode === 'map' ? 'mode-map' : 'mode-list') + '">' +
         '<section class="results" aria-labelledby="results-title">' +
-          '<div id="sample-slot">' + sampleNote() + '</div>' +
           '<div id="featured"></div><div id="featured-pin" class="featured-pin"></div>' +
           '<div class="results-head"><h1 id="results-title"></h1>' +
             '<div class="sort"><label for="sort">' + H.esc(t('Sort')) + '</label><select id="sort">' +
@@ -862,6 +866,7 @@
               }).join('') +
             '</select></div></div>' +
           '<div id="results-body"></div>' +
+          '<div id="sample-slot">' + sampleNote() + '</div>' +
         '</section>' +
         '<aside class="map-pane" aria-label="' + H.esc(t('Map')) + '"><div class="map" id="bmap"><div class="map-loading"></div></div>' +
           '<button type="button" class="map-count" data-show-list>' + H.icon('list') + '<span></span></button></aside>' +

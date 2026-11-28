@@ -105,7 +105,6 @@
               '<div>' + H.icon('clock') + '<dt>' + H.esc(t('Curfew')) + '</dt><dd>' + H.esc(l.rules.curfew || t('No curfew')) + '</dd></div>' +
               '<div>' + H.icon('door') + '<dt>' + H.esc(t('Visitors')) + '</dt><dd>' + H.esc(l.rules.visitors) + '</dd></div>' +
               '<div>' + H.icon('utensils') + '<dt>' + H.esc(t('Cooking')) + '</dt><dd>' + H.esc(l.rules.cooking) + '</dd></div>' +
-              '<div>' + H.icon('user') + '<dt>' + H.esc(t('Who can stay')) + '</dt><dd>' + H.esc(H.genderLabel(l.gender)) + '</dd></div>' +
             '</dl></section>' +
             '<section class="room-sec" id="where"><h2>' + H.esc(t('Where you will live')) + '</h2>' +
               '<p class="room-addr">' + H.esc([l.street, l.area, 'Davao City'].filter(Boolean).join(', ')) + '</p>' +

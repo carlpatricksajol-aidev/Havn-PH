@@ -40,7 +40,7 @@
    * the search and a few well-known places. The rooms themselves start right under it (find()). */
   var HERO_PLACES = ['gmall', 'sm-lanang', 'abreeza', 'addu', 'um', 'usep'];
   function top(api) {
-    var near = HERO_PLACES.map(function (id) { return H.school(id); }).filter(Boolean);
+    var near = HERO_PLACES.map(function (id) { return H.school(id); }).filter(function (p) { return p && api.count({ place: 'school:' + p.id }) > 0; });
     return '<section class="top hero uh" aria-labelledby="top-t"><div class="top-in">' +
       '<div class="top-copy">' +
         '<h1 id="top-t">' + H.esc(t('Boarding houses, bedspaces and rooms for rent in Davao City')) + '</h1>' +

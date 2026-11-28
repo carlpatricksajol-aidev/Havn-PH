@@ -197,7 +197,7 @@
 
       function pad() {
         var p = (opts.padding && opts.padding()) || {};
-        return { top: (p.top || 0) + 56, bottom: (p.bottom || 0) + 56, left: 56, right: 64 };
+        return { top: (p.top || 0) + 80, bottom: (p.bottom || 0) + 72, left: 72, right: 96 };
       }
 
       // Fit the main group of rooms; a far-off outlier (e.g. Mintal) stays one zoom-out away

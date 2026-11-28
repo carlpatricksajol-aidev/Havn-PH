@@ -86,6 +86,7 @@
     var shown = list.filter(function (x) { return state.filter === 'all' || (state.filter === 'renter' ? x.role === 'renter' : x.role !== 'renter'); });
     // The way back: Keepers return to their Keeper home, renters to their account page.
     var keeper = list.some(function (x) { return x.role === 'keeper'; }) || (ECS.user && ECS.user.role === 'admin');
+    var keeperSide = keeper || H.store.get('ecs-keeper', false);   // a Keeper with no conversation yet is still a Keeper
     var wide = window.matchMedia('(min-width: 900px)').matches;
     var open = list.filter(function (x) { return x.q.id === state.id; })[0] || (wide && !state.id ? shown[0] : null);
 
@@ -104,16 +105,29 @@
               '<span class="msg-row-b"><span class="msg-row-top"><b>' + esc(other(th)) + '</b><time>' + esc(when(last.created_at)) + '</time></span>' +
                 '<span class="msg-row-room">' + esc(th.room.name) + '</span>' +
                 '<span class="msg-row-last">' + (th.waiting ? '<i aria-hidden="true"></i>' : '') + esc((last.sender_role === th.role ? t('You') + ': ' : '') + (last.body || t('(no message)'))) + '</span>' +
-                '<span class="msg-tag ' + th.role + '">' + esc(roleTag(th)) + '</span></span></a></li>';
+                (hasBoth ? '<span class="msg-tag ' + th.role + '">' + esc(roleTag(th)) + '</span>' : '') + '</span></a></li>';
           }).join('') + '</ul>' :
+            // Nothing yet. A Keeper is told what will arrive here; a renter is pointed to the rooms.
+            (embed || keeperSide ? '<div class="msg-empty msg-empty-k"><h2>' + esc(t('No messages yet')) + '</h2>' +
+              '<p>' + esc(t('When a renter asks about your listing, the message shows here and we email you.')) + '</p></div>' :
             '<div class="msg-empty"><img src="/assets/capy/kapi.webp" width="120" height="120" alt=""><h2>' + esc(t('No messages yet')) + '</h2>' +
               '<p>' + esc(t('When you ask a Keeper about a room, or a renter asks about your listing, the conversation shows here.')) + '</p>' +
-              '<a class="btn btn-primary" href="/rooms" data-link>' + esc(t('Find a room')) + '</a></div>') +
+              '<a class="btn btn-primary" href="/rooms" data-link>' + esc(t('Find a room')) + '</a></div>')) +
         '</aside>' +
         '<section class="msg-main">' + (open ? thread(open) : (shown.length ? '<div class="msg-pick"><p>' + esc(t('Choose a conversation to read it.')) + '</p></div>' : '')) + '</section>' +
       '</div>';
 
     var root = $('.inbox', host);
+    // Inside the Keeper home, the count beside "Messages" follows the inbox (it drops as renters are answered).
+    if (embed) {
+      var nWait = list.filter(function (x) { return x.role === 'keeper' && x.waiting; }).length;
+      Array.prototype.forEach.call(document.querySelectorAll('.kx [data-tab="messages"]'), function (b) {
+        var n = b.querySelector('.kx-n');
+        if (!nWait) { if (n) n.remove(); return; }
+        if (!n) { n = document.createElement('b'); n.className = 'kx-n'; b.appendChild(n); }
+        n.textContent = nWait; n.removeAttribute('title');
+      });
+    }
     // The inbox fills the screen under whatever sits above it (top bar, demo bar).
     root.style.setProperty('--msg-h', 'calc(100dvh - ' + Math.round(root.getBoundingClientRect().top + window.scrollY) + 'px)');
     if (sideAt && $('.msg-side', root)) $('.msg-side', root).scrollTop = sideAt;
@@ -161,15 +175,21 @@
       '<div class="msg-card"><h3>' + esc(t('Stay safe')) + '</h3><ul class="msg-tips"><li>' + esc(t('See the room in person before paying anything.')) + '</li><li>' + esc(t('Ask for a receipt for every payment.')) + '</li><li>' + esc(t('Keep the conversation here so there is a record.')) + '</li></ul>' +
         '<a class="btn-link" href="/contact?topic=report" data-link>' + esc(t('Report a problem')) + '</a></div>' :
       '<div class="msg-card"><h3>' + esc(t('About the renter')) + '</h3><p class="msg-person"><span class="bub-av">' + esc(initials(q.renter_name)) + '</span><b>' + esc(q.renter_name) + '</b></p>' +
-        (q.renter_mobile ? '<div class="msg-reach"><a class="btn btn-ghost btn-sm" href="sms:' + esc(q.renter_mobile) + '">' + H.icon('message') + '<span>' + esc(t('Text {m}', { m: ECS.showMobile(q.renter_mobile) })) + '</span></a>' +
-          '<a class="btn btn-ghost btn-sm" href="tel:' + esc(q.renter_mobile) + '">' + H.icon('phone') + '<span>' + esc(t('Call')) + '</span></a></div>' :
-          gated ? '<p class="msg-nonum">' + H.icon('phone') + '<span>' + esc(locked ? t('Their mobile number shows once you can answer them.') : t('Their mobile number shows here after you answer.')) + '</span></p>' : '') +
         (locked ? '' : '<p class="fine">' + esc(t('Reply within a day if you can. Renters usually message several places.')) + '</p>') + '</div>';
-    return '<header class="msg-head">' +
+    // The renter's number with Call and Text, in the head of the conversation at every width (the Keeper and the
+    // team). On the Free plan it shows once the Keeper has answered; until then one line says so.
+    var reach = th.role === 'renter' ? '' : q.renter_mobile ?
+      '<div class="msg-reach2"><span class="msg-num">' + esc(ECS.showMobile(q.renter_mobile)) + '</span>' +
+        '<a class="btn btn-ghost btn-sm" href="tel:' + esc(q.renter_mobile) + '">' + H.icon('phone') + '<span>' + esc(t('Call')) + '</span></a>' +
+        '<a class="btn btn-ghost btn-sm" href="sms:' + esc(q.renter_mobile) + '">' + H.icon('message') + '<span>' + esc(t('Text')) + '</span></a></div>' :
+      gated ? '<p class="msg-reach2 msg-nonum">' + H.icon('phone') + '<span>' + esc(locked ? t('Their mobile number shows once you can answer them.') : t('Their mobile number shows here after you answer.')) + '</span></p>' : '';
+    var under = th.role === 'renter' ? room.name : [q.move_in ? t('Move-in: {m}', { m: q.move_in }) : '', room.name].filter(Boolean).join(' · ');
+    return '<header class="msg-head' + (reach ? ' has-reach' : '') + ' is-' + th.role + '">' +
         '<a class="msg-back" href="/messages" data-link aria-label="' + esc(t('All messages')) + '">' + H.icon('arrow-left') + '</a>' +
         '<span class="msg-pic">' + cover(th) + '</span>' +
-        '<div class="msg-head-b"><b>' + esc(other(th)) + '</b><span>' + esc(room.name) + '</span></div>' +
+        '<div class="msg-head-b"><b>' + esc(other(th)) + '</b><span>' + esc(under) + '</span></div>' +
         (room.url ? '<a class="btn btn-ghost btn-sm msg-view" href="' + esc(room.url) + '" data-link>' + esc(t(th.role === 'keeper' ? 'View listing' : 'View room')) + '</a>' : '') +
+        reach +
       '</header>' +
       '<div class="msg-cols">' +
         '<div class="msg-conv">' +
