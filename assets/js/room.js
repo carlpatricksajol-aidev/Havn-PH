@@ -35,11 +35,15 @@
     // Every room type with its own price and terms (cheapest first).
     var nowM = new Date().toISOString().slice(0, 7);
     var fromText = function (v) { return !v || v <= nowM ? t('Available now') : t('From {month}', { month: new Date(v + '-15').toLocaleDateString('en-PH', { month: 'long', year: 'numeric' }) }); };
+    var countText = function (x) {
+      var one = x.count === 1, k = x.type === 'Bedspace' ? 'bed' : x.type === 'Studio' ? 'unit' : 'room';
+      return one ? t('1 ' + k + ' available') : t('{n} ' + k + 's available', { n: x.count });
+    };
     var kinds = (l.rooms || []).filter(function (x) { return x.price; });
-    var roomsHtml = kinds.length ? '<section class="room-sec" id="rooms"><h2>' + H.esc(t('Rooms and prices')) + '</h2><ul class="rtypes">' + kinds.map(function (x) {
+    var roomsHtml = kinds.length > 1 ? '<section class="room-sec" id="rooms"><h2>' + H.esc(t('Rooms and prices')) + '</h2><ul class="rtypes">' + kinds.map(function (x) {
       var a = x.advance != null ? x.advance : adv, d = x.deposit != null ? x.deposit : dep;
       return '<li><div class="rt-main"><b>' + H.esc(t(x.type)) + '</b>' +
-        '<span>' + H.esc([x.count ? t(x.type === 'Bedspace' ? '{n} beds available' : x.type === 'Studio' ? '{n} units available' : '{n} rooms available', { n: x.count }) : '', fromText(x.from)].filter(Boolean).join(' · ')) + '</span>' +
+        '<span>' + H.esc([x.count ? countText(x) : '', fromText(x.from)].filter(Boolean).join(' · ')) + '</span>' +
         '<small>' + H.esc([a ? termText(a, 'advance') : t('No advance'), d ? termText(d, 'deposit') : t('No deposit')].join(' · ')) + '</small></div>' +
         '<div class="rt-price"><b>' + H.peso(x.price) + '</b><small>' + H.esc(t(x.type === 'Bedspace' ? 'per person a month' : 'a month')) + '</small></div></li>';
     }).join('') + '</ul></section>' : '';
@@ -74,7 +78,7 @@
         (window.HavnBackLink ? window.HavnBackLink() : '') +
         '<div class="room-head">' +
           '<div><h1>' + H.esc(l.name) + (l.sample ? ' <span class="tag">' + H.esc(t('Sample')) + '</span>' : '') + '</h1>' +
-          '<p class="room-sub">' + H.icon('pin') + '<span>' + H.esc([l.street, l.area, 'Davao City'].filter(Boolean).join(', ')) + '</span></p></div>' +
+          '<p class="room-sub">' + H.icon('pin') + '<span>' + H.esc(t('{type} in {area}', { type: t(l.type), area: l.area }) + ' · ' + [l.street, 'Davao City'].filter(Boolean).join(', ')) + '</span></p></div>' +
           '<div class="room-actions">' +
             '<button type="button" class="btn btn-ghost btn-sm" data-share>' + H.icon('share') + '<span>' + H.esc(t('Share')) + '</span></button>' +
             '<button type="button" class="btn btn-ghost btn-sm save-btn" data-save="' + l.id + '" aria-pressed="' + saved + '">' + H.icon('heart') + '<span data-save-label>' + H.esc(saved ? t('Saved') : t('Save')) + '</span></button>' +
@@ -87,14 +91,13 @@
         '</div>' +
         '<div class="room-cols">' +
           '<div class="room-main">' +
-            '<section class="room-intro">' +
-              '<h2>' + H.esc(t('{type} in {area}', { type: t(l.type), area: l.area })) + '</h2>' +
-              '<p class="room-specs">' + H.esc([l.size ? l.size + ' m²' : '', bath, H.genderLabel(l.gender)].filter(Boolean).join(' · ')) + '</p>' +
-              '<ul class="badges">' +
-                '<li class="b-school">' + H.icon('walk') + H.esc(H.nearText(l, App.placeSchoolId())) + '</li>' +
-                '<li class="b-status s-' + l.status + '"><i aria-hidden="true"></i>' + H.esc(H.statusLabel(l)) + '</li>' +
-              '</ul>' +
-            '</section>' +
+            '<section class="room-intro"><dl class="facts">' +
+              '<div class="f-walk"><dt>' + H.esc(t('Walk')) + '</dt><dd>' + H.icon('walk') + H.esc(H.nearText(l, App.placeSchoolId())) + '</dd></div>' +
+              '<div><dt>' + H.esc(t('Who can stay')) + '</dt><dd>' + H.esc(H.genderLabel(l.gender)) + '</dd></div>' +
+              '<div><dt>' + H.esc(t('Bathroom')) + '</dt><dd>' + H.esc(bath + (l.size ? ' · ' + l.size + ' m²' : '')) + '</dd></div>' +
+              '<div><dt>' + H.esc(t('Curfew')) + '</dt><dd>' + H.esc(l.rules.curfew || t('No curfew')) + '</dd></div>' +
+              '<div class="f-avail s-' + l.status + '"><dt>' + H.esc(t('Available')) + '</dt><dd><i aria-hidden="true"></i>' + H.esc(kinds.length === 1 ? [fromText(kinds[0].from) === t('Available now') && kinds[0].count ? '' : fromText(kinds[0].from), kinds[0].count ? countText(kinds[0]) : ''].filter(Boolean).join(' · ') : H.statusLabel(l)) + '</dd></div>' +
+            '</dl></section>' +
             '<section class="room-sec"><h2>' + H.esc(t('About this room')) + '</h2><p class="room-desc">' + H.esc(l.desc) + '</p></section>' +
             roomsHtml +
             '<section class="room-sec"><h2>' + H.esc(t('What\'s included')) + '</h2><ul class="amenities">' + amen + '</ul></section>' +
@@ -111,7 +114,8 @@
               '<h3>' + H.esc(t('Distance to schools')) + '</h3><ul class="dist">' + dist + '</ul>' +
             '</section>' +
             '<section class="room-sec host"><span class="avatar" aria-hidden="true">' + H.esc(initials(l.host.name)) + '</span>' +
-              '<div><b>' + H.esc(t('Keeper')) + ': ' + H.esc(l.host.name) + '</b><span>' + H.esc(t('Renting out since {year}', { year: l.host.since })) + '</span></div></section>' +
+              '<div><b>' + H.esc(t('Keeper')) + ': ' + H.esc(l.host.name) + '</b><span>' + H.esc(t('Renting out since {year}', { year: l.host.since })) + '</span>' +
+              (l.sample ? '' : '<span class="host-rev">' + H.icon('check') + H.esc(t('Every listing is reviewed by ECStay before it goes live.')) + '</span>') + '</div></section>' +
           '</div>' +
           '<aside class="room-side"><div class="price-card">' +
             '<p class="pc-price">' + (kinds.length > 1 ? '<small>' + H.esc(t('From')) + '</small> ' : '') + '<b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) + '</p>' +

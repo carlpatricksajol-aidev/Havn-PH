@@ -351,6 +351,19 @@
       pinEl.innerHTML = '<span>' + H.icon('home') + '</span>';
       pinEl.title = l.name;
       new b.ml.Marker({ element: pinEl, anchor: 'bottom' }).setLngLat([l.lng, l.lat]).addTo(b.map);
+      // The walk to the nearest school, drawn the way it is measured (straight line): a dotted line with its minutes.
+      var d = H.schoolsByDistance(l)[0], min = H.walkMin(d.km), sc = d.school;
+      if (min <= 25) {
+        whenLoaded(b.map, function () {
+          b.map.addSource('walk', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[sc.lng, sc.lat], [l.lng, l.lat]] } } });
+          b.map.addLayer({ id: 'walk', type: 'line', source: 'walk', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#1D3F35', 'line-width': 3.5, 'line-dasharray': [0.1, 2.2] } });
+        });
+        var tag = document.createElement('div');
+        tag.className = 'walk-tag';
+        tag.innerHTML = H.icon('walk') + '<span>' + H.esc(window.t('{n} min walk', { n: min })) + '</span>';
+        new b.ml.Marker({ element: tag, anchor: 'center' }).setLngLat([(l.lng + sc.lng) / 2, (l.lat + sc.lat) / 2]).addTo(b.map);
+        b.map.fitBounds([[Math.min(l.lng, sc.lng), Math.min(l.lat, sc.lat)], [Math.max(l.lng, sc.lng), Math.max(l.lat, sc.lat)]], { padding: { top: 84, bottom: 56, left: 72, right: 72 }, maxZoom: 16.5, duration: 0 });
+      }
       return { map: b.map, destroy: function () { b.map.remove(); } };
     });
   };
