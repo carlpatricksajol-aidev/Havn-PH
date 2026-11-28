@@ -2942,3 +2942,166 @@ html.intro.intro-skip .hero .top-copy, html.intro.intro-skip .hero-sub, html.int
 @media (min-width: 1680px) {
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ==================================================================================================================
+   Unslop draft (29 Nov 2026). A redline pass over the whole site, in the order spacing, colour, icons, copy, type,
+   layout, details, visuals, motion. Method: unslop by Damir Sokolovsky (@heydamir), github.com/heydamir/unslop,
+   CC BY 4.0.
+   Direction. Product: finds students and young workers a boarding house, bedspace or room near their school or work
+   in Davao City. Character: neighbourly, exact, unhurried. World: a Davao side street and the paper street map you
+   mark a walk on. Moments: the street plan with one real room and its walk; the room photos. Signature: the dotted
+   walk line with its minutes.
+   Rules it applies: one accent (evergreen) in the chrome, brass only where it means Featured or Verified; warm
+   neutral surfaces with hairlines; radius by size (tag 6, chip 8, control 10, card 14, panel 20) in place of pills;
+   sentence case in place of tracked capitals; weights 400 to 600; no hue gradients, glows or washes.
+   ================================================================================================================== */
+:root {
+  --r-tag: 6px; --r-chip: 8px; --r-ctl: 10px; --r-card: 14px; --r-panel: 20px;
+  --hair: rgba(23, 34, 29, .1);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --shadow-card: 0 1px 2px rgba(23, 34, 29, .05);
+  --shadow-hover: 0 1px 2px rgba(23, 34, 29, .05), 0 8px 24px rgba(23, 34, 29, .06);
+  --shadow-pop: 0 1px 2px rgba(23, 34, 29, .05), 0 8px 24px rgba(23, 34, 29, .08);
+}
+
+/* ---- Details: radius by size ---- */
+.btn, .btn-sm, .btn-lg, .btn-google, .hdr-link, .acct-btn, .signin-link, .host-links a, .room-back, .kh-back,
+.pp-card .btn, .pp-free .btn, .adm-search, .lr-stage select, .sort select, .toast, .aq-call, .ed-ph-act button, .lang, .pp-term { border-radius: var(--r-ctl); }
+.chip, .chip-in, .ph-chip, .kh-chips button, .adm-chips button, .msg-tabs button, .hrow-all, .ed-step, .pp-term button { border-radius: var(--r-chip); }
+.lang button { border-radius: 7px; }
+.status, .g-count, .badges li, .pill, .msg-tag, .msg-day span, .pp-flag, .km-tag, .kc-pill, .lc-pill, .aq-flag, .ed-cover,
+.ed-map-hint, .pp-rank em, .pp-term em { border-radius: var(--r-tag); }
+.card-media, .hrow-track .card-media { border-radius: var(--r-card); }
+.sample-note, .note-box { border-radius: var(--r-ctl); }
+
+/* ---- Type: sentence case, no tracked capitals, 600 at most ---- */
+.hero-eyebrow, .ll-ask-preview-k, .ll-ask-eyebrow, .fbar-label, .pp-pick-term > span, .pp-above, .pl-tbl .pl-group th, .kh h2, .kt-h,
+.kh-brand, .emo p, .ed-eyebrow, .ed-live-h, .adm .tbl th, .lr-h, .rvc-n, .rvc h3 { text-transform: none; letter-spacing: 0; }
+.hero-eyebrow { font: 500 14px/1.4 var(--font-body); }
+.logo-ph, .acct-av, .lang button, .results-head h1, .card-price b, .mini-b strong, .host .avatar, .pc-price b, .pc-costs .total,
+.contact-bar b, .dlg-head h2, .ll-ask-preview-k, .ll-ask-preview > b, .ll-ask-eyebrow, .ll-ask-call a, .ll-talk p span, .sf-go, .top .sf-go,
+.demo-bar a, .ph-card-row strong, .ed-drop span, .ed-cover, .foot-cols a, .bub-av, .card-ver, .fbar-label, .pp-pick-term > span,
+.pp-term em, .pp-price b, .pp-card .btn, .pp-free .btn, .pp-above, .pp-flag, .pp-rank i, .pp-rank em, .pp-xprice b, .pl-tbl .pl-group th,
+.pl-yes, .pc-num a, .host-quota a, .msg-hint a, .lp-ctas .btn-lg, .km-av, .km-tag, .rx b, .aq-pic, .aq-n, .ab-n { font-weight: 600; }
+.card-price b, .pc-price b, .pp-price b, .pc-costs, .plan-card-p strong { font-variant-numeric: tabular-nums; }
+.lang button { letter-spacing: 0; font-size: 12px; }
+.card-title { font-weight: 600; }
+
+/* ---- Colour: one accent in the chrome ---- */
+.tab::after { background: var(--evergreen); }
+.btn-lg { min-height: 48px; padding: 0 20px; font-size: 16px; letter-spacing: 0; }
+.btn-light { box-shadow: none; border: 1px solid var(--hair); }
+.status { box-shadow: none; background: #fff; }
+.hrow-all { padding: 4px 0; color: var(--evergreen); }
+.hrow-all:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
+.hrow-btn { box-shadow: 0 0 0 1px var(--hair), var(--shadow-hover); }
+.hrow-btn:hover:not(:disabled) { transform: none; background: var(--surface); }
+.heart:hover .i { transform: none; }
+
+/* ---- Home, first screen: text and search on the page itself, the street plan beside it ---- */
+.top.hero.uh { position: relative; margin: 0; border: 0; border-radius: 0; background: none; color: var(--text); overflow: hidden; }
+.top.hero.uh .top-in { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 20px 16px 4px; }
+.top.hero.uh .top-copy { order: 1; }
+.top.hero.uh .hero-eyebrow { color: var(--brass-text); }
+.top.hero.uh h1 { margin-top: 8px; font: 500 34px/1.08 var(--font-serif); letter-spacing: -0.02em; color: var(--navy); text-wrap: balance; }
+.top.hero.uh .hero-sub { margin-top: 12px; padding: 0; max-width: 36rem; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
+.top.hero.uh .top-search { order: 2; margin: 20px 0 0; }
+.top.hero.uh .sf-go { background: var(--evergreen); color: #fff; border-radius: var(--r-ctl); }
+.top.hero.uh .hero-near { order: 3; margin-top: 12px; gap: 8px; font-size: 14px; color: var(--muted); }
+.top.hero.uh .hero-near a { padding: 6px 10px; border: 1px solid var(--hair); border-radius: var(--r-chip); background: #fff; color: var(--text); font-weight: 500; text-decoration: none; transition: border-color .15s var(--ease), background-color .15s var(--ease); }
+.top.hero.uh .hero-near a:focus-visible { outline: 0; box-shadow: var(--ring); }
+.top.hero.uh .plan { order: 4; margin: 24px -16px 0; }
+
+.plan { position: relative; aspect-ratio: 920 / 780; }
+.plan-img { position: absolute; inset: 0; width: 100%; height: 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 90%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 86%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 90%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 86%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.plan-pins { position: absolute; inset: 0; }
+.plan-pin { position: absolute; display: flex; align-items: center; gap: 6px; transform: translate(-4px, -50%); font: 500 12px/1 var(--font-body); color: var(--muted); white-space: nowrap;
+  text-shadow: 0 0 2px var(--page), 0 0 4px var(--page), 0 0 6px var(--page); }
+.plan-pin i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #fff; border: 1.5px solid var(--muted); }
+.plan-pin.flip { flex-direction: row-reverse; transform: translate(calc(-100% + 4px), -50%); }
+.plan-pin.on { color: var(--text); font-weight: 600; }
+.plan-pin.on i { border-color: var(--evergreen); }
+.plan-route { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.plan-route line { fill: none; stroke: var(--evergreen); stroke-width: 3; stroke-linecap: round; stroke-dasharray: .1 8; }
+.plan-walk { position: absolute; z-index: 1; transform: translate(12px, -50%); display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: var(--r-tag);
+  background: var(--evergreen); color: #fff; font: 600 12px/1.3 var(--font-body); white-space: nowrap; }
+.plan-walk .i { width: 14px; height: 14px; }
+.plan-walk.to-l { transform: translate(calc(-100% - 12px), -50%); }
+.plan-room { position: absolute; z-index: 1; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--evergreen); border: 3px solid #fff; box-shadow: 0 1px 3px rgba(23, 34, 29, .3); }
+.plan-card { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; overflow: hidden;
+  border-radius: var(--r-card); background: #fff; color: var(--text); text-decoration: none; box-shadow: 0 0 0 1px var(--hair), 0 8px 24px rgba(23, 34, 29, .08); }
+.plan-card img { flex: none; width: 96px; height: 80px; object-fit: cover; }
+.plan-card-b { display: grid; gap: 2px; min-width: 0; padding: 8px 12px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.plan-card-b b { font: 600 14px/1.3 var(--font-body); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-card-p { color: var(--ink-2); }
+.plan-card-p strong { font: 600 15px/1.3 var(--font-body); color: var(--text); }
+.plan-card:focus-visible { outline: 0; box-shadow: 0 0 0 1px var(--hair), var(--ring); }
+.plan-credit { position: absolute; right: 12px; top: 8px; font-size: 11px; line-height: 1; color: var(--muted); text-decoration: none; text-shadow: 0 0 3px var(--page), 0 0 6px var(--page); }
+.plan-credit:hover { text-decoration: underline; }
+
+@media (min-width: 640px) {
+  .top.hero.uh .top-in { padding: 32px 24px 8px; }
+  .top.hero.uh h1 { font-size: 42px; }
+  .top.hero.uh .hero-sub { font-size: 17px; }
+  .top.hero.uh .plan { margin: 28px 0 0; }
+  .plan-card { display: block; width: 208px; left: auto; right: auto; bottom: auto; top: var(--cy); }
+  .plan-card.r { left: var(--cx); }
+  .plan-card.l { right: var(--cx); }
+  .plan-card img { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+  .plan-card-b { padding: 10px 12px 12px; }
+  .plan-card-p { margin-top: 4px; }
+  .plan-credit { right: 8%; top: auto; bottom: 9%; }
+}
+@media (min-width: 1024px) {
+  .top.hero.uh { --plan-h: clamp(420px, 36vw, 540px); }
+  .top.hero.uh .top-in { display: block; max-width: 1680px; margin: 0 auto; padding: 16px clamp(24px, 4vw, 80px) 12px; }
+  .top.hero.uh .top-copy { display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--plan-h) - 36px);
+    padding: 0 calc(var(--plan-h) * 920 / 780 + 24px) 28px 0; }
+  .top.hero.uh h1 { margin-top: 12px; font-size: clamp(40px, 4vw, 60px); line-height: 1.04; letter-spacing: -0.03em; max-width: 13em; }
+  .top.hero.uh .hero-sub { margin-top: 20px; font-size: 18px; line-height: 1.55; max-width: 32rem; }
+  .top.hero.uh .plan { position: absolute; top: 16px; right: clamp(0px, 2vw, 40px); height: var(--plan-h); margin: 0; }
+  .top.hero.uh .top-search { position: relative; z-index: 3; margin: 0; }
+  .top.hero.uh .search { border-radius: var(--r-card); box-shadow: 0 0 0 1px var(--hair), 0 8px 24px rgba(23, 34, 29, .06); }
+  .top.hero.uh .hero-near { margin-top: 16px; font-size: 14px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .top.hero.uh .hero-near a:hover { border-color: var(--border-strong); background: var(--surface); }
+  .top.hero.uh .sf-go:hover { background: var(--evergreen-dark); }
+  .plan-card { transition: box-shadow .18s var(--ease); }
+  .plan-card:hover { box-shadow: 0 0 0 1px var(--border-strong), 0 8px 24px rgba(23, 34, 29, .12); }
+}
+
+/* ---- Home: the Keeper band, Kapi once at a flat evergreen door ---- */
+.end-door { border-radius: var(--r-panel); }
+.end-door h2 .end-open { display: block; color: var(--evergreen); }
+.end-points li { font-weight: 500; color: var(--ink-2); }
+.end-points .i { color: var(--muted); stroke-width: 1.6; }
+.hero-arch.door { background: var(--evergreen); }
+.h-empty { border-radius: var(--r-panel); }
+@media (min-width: 1024px) { .end-door { border-radius: var(--r-panel); } }
+
+/* ---- Footer: quiet links, no floating card ---- */
+.foot-cols a { padding: 6px 0; font: 400 15px/1.4 var(--font-body); color: rgba(246, 240, 229, .86); }
+.foot-cols a:hover { color: #fff; }
+.foot-bar { margin-top: 40px; padding: 24px 0 0; border-radius: 0; border-top: 1px solid rgba(246, 240, 229, .16); background: none; color: rgba(246, 240, 229, .72); }
+.foot-brand { font: 400 15px/1.4 var(--font-body); color: rgba(246, 240, 229, .86); }
+.foot-brand img { width: 42px; height: 28px; }
+.foot-brand .logo-word { font-size: 19px; color: #F6F0E5; }
+.foot-copy { font-size: 14px; color: rgba(246, 240, 229, .6); }
+.foot .lang { border-color: rgba(246, 240, 229, .24); background: none; }
+.foot .lang button { min-width: 40px; height: 32px; font-size: 12px; color: rgba(246, 240, 229, .72); }
+.foot .lang button[aria-pressed="true"] { background: #F6F0E5; color: var(--evergreen-dark); }
+.foot-note { margin-top: 16px; font-size: 13px; }
+@media (min-width: 1024px) {
+  .foot-in { padding: 64px clamp(24px, 4vw, 80px) 32px; }
+  .foot-cols { gap: 32px; }
+  .foot-cols a { padding: 6px 0; font-size: 15px; }
+  .foot-bar { margin-top: 48px; padding: 24px 0 0; border-radius: 0; }
+}
+
+/* ---- Motion: no looping, one curve ---- */
+.capy-still { animation: none; }
+.auth-strip { animation: none; }

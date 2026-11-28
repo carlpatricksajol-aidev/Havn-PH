@@ -44,6 +44,23 @@
         p['fill-outline-color'] = '#D5D8DF';
       }
     });
+    // Paper palette (unslop draft, 29 Nov 2026): the map in the page's own warm colours with white streets, so the
+    // price pins and school marks carry the colour instead of yellow roads and blue water.
+    s.layers.forEach(function (l) {
+      var p = l.paint || (l.paint = {}), id = l.id, sl = l['source-layer'] || '';
+      if (l.type === 'background') p['background-color'] = '#F6F2EA';
+      else if (l.type === 'fill') {
+        if (/water/.test(id + sl)) { p['fill-color'] = '#CFDED6'; delete p['fill-pattern']; }
+        else if (/park|wood|grass|forest|cemetery|pitch|landcover/.test(id)) { p['fill-color'] = '#E6EBDA'; p['fill-outline-color'] = 'rgba(0,0,0,0)'; delete p['fill-pattern']; }
+        else if (id === 'building') { p['fill-color'] = '#EBE4D7'; p['fill-outline-color'] = '#DFD6C5'; }
+        else if (/landuse/.test(id)) p['fill-color'] = '#F1ECE2';
+      } else if (l.type === 'line') {
+        if (/water/.test(id + sl)) p['line-color'] = '#CFDED6';
+        else if (/road|highway|bridge|tunnel|street/.test(id) && !/rail/.test(id)) p['line-color'] = /casing|outline/.test(id) ? '#D6CAB4' : '#FFFFFF';
+      } else if (l.type === 'symbol' && l.layout && l.layout['text-field']) {
+        p['text-color'] = /water/.test(id + sl) ? '#5C7A6C' : '#5E554A'; p['text-halo-color'] = '#F6F2EA';
+      }
+    });
     return s;
   }
   function style() {

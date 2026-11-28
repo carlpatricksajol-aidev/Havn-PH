@@ -1,4 +1,4 @@
-/* ECStay — home page (v2, 20 Nov 2026): the evergreen door-panel hero (headline, search, Kapi in the doorway), three facts,
+/* ECStay — home page (unslop draft, 29 Nov 2026): headline and search beside the street plan with one real room on it,
  * rows of rooms, and the closing cards + place links (the questions live in llms.txt). Line icons from the sprite in index.html. */
 (function () {
   var HV = (window.HomeView = {});
@@ -36,22 +36,76 @@
     ];
   }
 
-  /* The first screen: an evergreen "door" panel (the brand's deep colour, with brass as the accent): the brand line,
-   * the keyword headline, one line on what the site does, the search, a few well-known places, and Kapi standing in
-   * an arched doorway (the door in the logo). */
+  /* The first screen (unslop draft, 29 Nov 2026): the brand line, the keyword headline and one line on what the site
+   * does, beside the product itself: the street plan of central Davao with one real room on it and its walk to the
+   * nearest school. Then the search and a few well-known places. */
   var HERO_PLACES = ['gmall', 'sm-lanang', 'abreeza', 'addu', 'um', 'usep'];
+
+  /* The street plan (/assets/scene/davao-streets.webp): the real streets of central Davao (OpenStreetMap), drawn
+   * without labels in the page's own colours, between these corners. Pins and the walk line are placed from the same
+   * coordinates the listings and schools use, so what it shows is true. The walk line is straight because the
+   * walking time is worked out from the straight distance (H.walkMin). */
+  var PLAN = { w: 125.59006277473048, s: 7.06030449360577, e: 125.63093722526759, n: 7.094694865678051 };
+  var PLAN_LABELS = ['usep', 'addu', 'um', 'ddc', 'spc', 'nccc-vp', 'city-hall'];
+  function mercY(lat) { return Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); }
+  function onPlan(p) {
+    return { x: (p.lng - PLAN.w) / (PLAN.e - PLAN.w) * 100, y: (mercY(PLAN.n) - mercY(p.lat)) / (mercY(PLAN.n) - mercY(PLAN.s)) * 100 };
+  }
+  // The first room that sits well inside the plan with its nearest school, a short walk apart.
+  function planPick(api) {
+    var all = api.list({});
+    for (var i = 0; i < all.length; i++) {
+      var l = all[i];
+      if (!l.photos || !l.photos.length || typeof l.lat !== 'number' || l.status === 'full') continue;
+      var d = H.schoolsByDistance(l)[0], min = H.walkMin(d.km), a = onPlan(l), b = onPlan(d.school);
+      if (min > 25 || min < 3) continue;
+      if (a.x < 12 || a.x > 88 || a.y < 12 || a.y > 64 || b.x < 6 || b.x > 94 || b.y < 6 || b.y > 84) continue;
+      return { l: l, school: d.school, min: min, a: a, b: b };
+    }
+    return null;
+  }
+  function plan(api) {
+    var pick = planPick(api), placed = [], pins = '', pc = function (n) { return n.toFixed(2) + '%'; };
+    (pick ? [pick.school.id] : []).concat(PLAN_LABELS).forEach(function (id) {
+      var p = H.school(id); if (!p) return;
+      var q = onPlan(p); if (q.x < 4 || q.x > 96 || q.y < 5 || q.y > 95) return;
+      for (var i = 0; i < placed.length; i++) if (Math.abs(placed[i].x - q.x) < 14 && Math.abs(placed[i].y - q.y) < 7) return;
+      if (pick && p !== pick.school && Math.abs(pick.a.x - q.x) < 14 && Math.abs(pick.a.y - q.y) < 7) return;
+      placed.push(q);
+      pins += '<span class="plan-pin' + (q.x > 82 ? ' flip' : '') + (pick && p === pick.school ? ' on' : '') + '" style="left:' + pc(q.x) + ';top:' + pc(q.y) + '"><i></i>' + H.esc(p.short) + '</span>';
+    });
+    var over = '', label = t('Street map of central Davao');
+    if (pick) {
+      var a = pick.a, b = pick.b, l = pick.l;
+      // the card goes on the side away from the school, where there is room for it
+      var right = b.x <= a.x ? a.x < 60 : a.x < 34;
+      var top = Math.max(3, Math.min(52, a.y - 14));
+      label = App.cardTitle(l) + ', ' + H.nearText(l);
+      over = '<svg class="plan-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
+          '<line x1="' + b.x.toFixed(2) + '" y1="' + b.y.toFixed(2) + '" x2="' + a.x.toFixed(2) + '" y2="' + a.y.toFixed(2) + '" vector-effect="non-scaling-stroke"/></svg>' +
+        '<span class="plan-walk' + (right ? ' to-l' : '') + '" style="left:' + pc((a.x + b.x) / 2) + ';top:' + pc((a.y + b.y) / 2) + '">' + H.icon('walk') + H.esc(t('{n} min walk', { n: pick.min })) + '</span>' +
+        '<span class="plan-room" style="left:' + pc(a.x) + ';top:' + pc(a.y) + '"></span>' +
+        '<a class="plan-card ' + (right ? 'r' : 'l') + '" href="/room/' + l.id + '" data-link style="--cx:calc(' + pc(right ? a.x : 100 - a.x) + ' + 18px);--cy:' + pc(top) + '">' +
+          '<img src="' + H.photo(l.photos[0], 640) + '" width="640" height="480" alt="">' +
+          '<span class="plan-card-b"><b>' + H.esc(App.cardTitle(l)) + '</b>' +
+          (App.cardTitle(l) !== l.name ? '<span>' + H.esc(l.name) + '</span>' : '') +
+          '<span class="plan-card-p"><strong>' + H.peso(l.price) + '</strong> ' + H.esc(t('/ month')) + '</span></span></a>';
+    }
+    return '<figure class="plan' + (pick ? '' : ' bare') + '" aria-label="' + H.esc(label) + '">' +
+      '<img class="plan-img" src="/assets/scene/davao-streets-920.webp" srcset="/assets/scene/davao-streets-920.webp 920w, /assets/scene/davao-streets.webp 1840w" sizes="(min-width: 1024px) 54vw, 100vw" width="920" height="780" alt="" decoding="async">' +
+      '<div class="plan-pins" aria-hidden="true">' + pins + '</div>' + over +
+      '<a class="plan-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>' +
+    '</figure>';
+  }
+
   function top(api) {
     var near = HERO_PLACES.map(function (id) { return H.school(id); }).filter(Boolean);
-    return '<section class="top hero" aria-labelledby="top-t"><div class="top-in">' +
+    return '<section class="top hero uh" aria-labelledby="top-t"><div class="top-in">' +
       '<div class="top-copy">' +
         '<p class="hero-eyebrow">' + H.esc(t('Explore. Come. Stay.')) + '</p>' +
-        '<h1 id="top-t">' + H.esc(t('Boarding houses, bedspaces and rooms for rent in Davao City')) + '</h1></div>' +
-      '<p class="hero-sub">' + H.esc(t('Find a place near your school or work, with the walking time, the monthly price and the exact spot on the map.')) + '</p>' +
-      '<div class="hero-stage" aria-hidden="true"><span class="hero-arch"></span>' +
-        '<div class="capy" data-capy>' +
-          '<span class="capy-bubble">' + H.esc(t('Hi! Looking for a room?')) + '</span>' +
-          '<img class="capy-still" src="/assets/capy/kapi.webp" width="360" height="360" alt="" fetchpriority="low">' +
-        '</div></div>' +
+        '<h1 id="top-t">' + H.esc(t('Boarding houses, bedspaces and rooms for rent in Davao City')) + '</h1>' +
+        '<p class="hero-sub">' + H.esc(t('Find a place near your school or work, with the walking time, the monthly price and the exact spot on the map.')) + '</p></div>' +
+      plan(api) +
       '<div class="top-search">' + api.searchHtml + '</div>' +
       (near.length ? '<p class="hero-near"><span>' + H.esc(t('Rooms near')) + '</span>' + near.map(function (p) {
         return '<a href="' + api.url({ place: 'school:' + p.id }) + '" data-link>' + H.esc(p.short) + '</a>';
@@ -106,7 +160,7 @@
     return '<section class="end" aria-label="' + H.esc(t('For Keepers')) + '">' +
       '<div class="end-door">' +
         '<div class="end-copy"><p class="hero-eyebrow">' + H.esc(t('For Keepers')) + '</p>' +
-          '<h2>' + H.esc(t('Have a place to rent out?')) + ' <em>' + H.esc(t('Open your door.')) + '</em></h2>' +
+          '<h2>' + H.esc(t('Have a place to rent out?')) + ' <span class="end-open">' + H.esc(t('Open your door.')) + '</span></h2>' +
           '<p>' + H.esc(t('Become a Keeper and open your door to students and young workers in Davao.')) + '</p>' +
           '<ul class="end-points">' + pt('Free to list') + pt('About 10 minutes') + pt('We review every listing') + '</ul>' +
           '<a class="btn btn-primary btn-lg" href="/list" data-link>' + H.esc(t('Become a Keeper')) + '</a></div>' +
@@ -146,7 +200,6 @@
       // The picture's own tap (the 3D Kapi has his own once he is there).
       el.addEventListener('click', function () { if (el.classList.contains('live')) return; el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); hello(); });
       el.addEventListener('animationend', function (e) { if (e.animationName === 'capy-hop') el.classList.remove('hop'); });
-      if (i === 0) setTimeout(function () { if (!el.classList.contains('live')) hello(); }, 1200);
     });
     // The 3D model is about 2.5 MB: skip it on data saver or slow connections (the pictures stay).
     var net = navigator.connection;
@@ -159,9 +212,7 @@
       mod = mod || import('/assets/js/capy.js');
       mod.then(function (m) { m.mount(el); }).catch(function () { /* the still picture stays */ });
     };
-    var first = els[0];
-    if ('requestIdleCallback' in window) requestIdleCallback(function () { mount(first); }, { timeout: 1500 }); else setTimeout(function () { mount(first); }, 400);
-    var rest = els.slice(1);
+    var rest = els;
     if (!window.IntersectionObserver) { rest.forEach(mount); return; }
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); mount(e.target); } });

@@ -129,7 +129,7 @@
       'Popular:': 'Sikat:', 'What kind of room?': 'Anong klaseng kwarto?', '1 room': '1 kwarto', '{n} rooms': '{n} kwarto',
       'Near your school': 'Malapit sa school mo', '1 room nearby': '1 kwarto sa malapit', '{n} rooms nearby': '{n} kwarto sa malapit', 'No rooms nearby yet': 'Wala pang kwarto sa malapit',
       'Rooms near {place}': 'Mga kwarto malapit sa {place}', '{p} a month and below': '{p} kada buwan pababa', 'With their own CR': 'May sariling CR',
-      'See all': 'Tingnan lahat', 'Previous': 'Nakaraan', 'Next': 'Susunod',
+      'See all': 'Tingnan lahat', 'Street map of central Davao': 'Mapa ng mga kalye sa sentro ng Davao', 'Previous': 'Nakaraan', 'Next': 'Susunod',
       'How ECStay works': 'Paano gamitin ang ECStay', 'Search near your school': 'Maghanap malapit sa school mo',
       'Pick your school or area and your budget.': 'Piliin ang school o lugar mo at ang budget.',
       'See the exact spot': 'Tingnan ang eksaktong lugar',

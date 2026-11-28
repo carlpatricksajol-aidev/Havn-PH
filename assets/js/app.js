@@ -597,7 +597,7 @@
     return n === 1 ? t('1 room in Davao City') : t('{n} rooms in Davao City', { n: n });
   }
 
-  var EMPTY_ART = '<svg class="empty-art" viewBox="0 0 160 120" aria-hidden="true"><rect x="10" y="96" width="140" height="6" rx="3" fill="#E0E4ED"/><path d="M38 96V58l42-30 42 30v38" fill="#fff" stroke="#0052CC" stroke-width="4" stroke-linejoin="round"/><rect x="68" y="66" width="24" height="30" rx="3" fill="#E6EFFE" stroke="#0052CC" stroke-width="4"/><circle cx="118" cy="40" r="16" fill="#fff" stroke="#6B7280" stroke-width="4"/><path d="m130 52 12 12" stroke="#6B7280" stroke-width="5" stroke-linecap="round"/></svg>';
+  var EMPTY_ART = '<svg class="empty-art" viewBox="0 0 160 120" aria-hidden="true"><rect x="10" y="96" width="140" height="6" rx="3" fill="#E2D8C7"/><path d="M38 96V58l42-30 42 30v38" fill="#fff" stroke="#1D3F35" stroke-width="4" stroke-linejoin="round"/><rect x="68" y="66" width="24" height="30" rx="3" fill="#E6EDE8" stroke="#1D3F35" stroke-width="4"/><circle cx="118" cy="40" r="16" fill="#fff" stroke="#666C66" stroke-width="4"/><path d="m130 52 12 12" stroke="#666C66" stroke-width="5" stroke-linecap="round"/></svg>';
 
   // Re-use the cards already on screen, so moving the map never reloads photos that stay.
   function updateGrid(box, list) {
@@ -706,7 +706,7 @@
           '<div>' + a('/privacy', 'Privacy Notice') + a('/terms', 'Terms of Use') + '</div>' +
         '</nav>' +
         '<div class="foot-bar">' +
-          '<p class="foot-brand"><img src="/assets/brand/ecstay-mark.svg" width="54" height="36" alt=""><span><b class="logo-word">ECStay</b> ' + H.esc(t('Rooms and bedspaces in Davao')) + '</span></p>' +
+          '<p class="foot-brand"><img src="/assets/brand/ecstay-mark-light.svg" width="42" height="28" alt=""><span><b class="logo-word">ECStay</b> ' + H.esc(t('Rooms and bedspaces in Davao')) + '</span></p>' +
           '<p class="foot-copy">© 2026 ECStay · Davao City, Philippines</p>' +
           langButtons('lang-foot') +
         '</div>' +
