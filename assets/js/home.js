@@ -88,7 +88,7 @@
       var l = s.l;
       if (s.school) {
         lines += '<line data-for="' + l.id + '" x1="' + s.b.x.toFixed(2) + '" y1="' + s.b.y.toFixed(2) + '" x2="' + s.a.x.toFixed(2) + '" y2="' + s.a.y.toFixed(2) + '" vector-effect="non-scaling-stroke"/>';
-        marks += '<span class="plan-walk" data-for="' + l.id + '" style="left:' + pc((s.a.x + s.b.x) / 2) + ';top:' + pc((s.a.y + s.b.y) / 2) + '">' + H.icon('walk') + H.esc(t('{n} min walk', { n: s.min })) + '</span>';
+        marks += '<span class="plan-walk" data-for="' + l.id + '" style="left:' + pc((s.a.x + s.b.x) / 2) + ';top:' + pc((s.a.y + s.b.y) / 2) + '">' + H.icon('walk') + H.esc(t('About {n} min', { n: s.min })) + '</span>';
       }
       marks += '<a class="plan-price" data-for="' + l.id + '" href="/room/' + l.id + '" data-link style="left:' + pc(s.a.x) + ';top:' + pc(s.a.y) + '" aria-label="' + H.esc(App.cardTitle(l) + ', ' + H.peso(l.price) + ' ' + t('/ month')) + '"><b>' + H.peso(l.price) + '</b></a>';
     });
@@ -96,10 +96,13 @@
       '<div class="plan-map"><img class="plan-img" src="/assets/scene/davao-streets-920.webp" srcset="/assets/scene/davao-streets-920.webp 920w, /assets/scene/davao-streets.webp 1840w" sizes="(min-width: 1024px) 480px, 100vw" width="920" height="780" alt="" loading="lazy" decoding="async">' +
       '<div class="plan-pins" aria-hidden="true">' + pins + '</div>' +
       '<svg class="plan-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">' + lines + '</svg>' + marks + '</div>' +
-      '<figcaption class="plan-cap"><a class="plan-open" href="' + api.url({}) + '" data-link>' + H.esc(t('Open the full map')) + H.icon('arrow-right') + '</a>' +
+      '<figcaption class="plan-cap">' + (lines ? '<span class="plan-est">' + H.esc(t('Walking times are estimates. A line points to the nearest school; it is not the route.')) + '</span>' : '') +
+      '<a class="plan-open" href="' + api.url({}) + '" data-link>' + H.esc(t('Open the full map')) + H.icon('arrow-right') + '</a>' +
       '<a class="plan-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></figcaption>' +
     '</figure>';
   }
+
+  HV.streetPlan = function () { return plan({ url: function () { return '/rooms'; } }, []); };
 
   /* One room as a row: the photo, what and where, the walk, who can stay, and what it costs to move in. */
   function findRow(l, first) {

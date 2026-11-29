@@ -5,34 +5,47 @@ window.ECS_PAGES = {
     title: 'About ECStay',
     description: 'ECStay helps students and young workers find boarding houses, bedspaces and rooms for rent in Davao City, by school, budget and room type.',
     html: `
-<p>ECStay is a website for finding a place to rent in Davao City: boarding houses, bedspaces, shared rooms, private rooms and studios. The name stands for Explore, Come, Stay, and you say it like “easy stay”.</p>
+<div class="ab-top">
+<div class="ab-lead">
+<p class="ab-say">ECStay is a website for finding a place to rent in Davao City: boarding houses, bedspaces, shared rooms, private rooms and studios.</p>
 <p>Finding a room usually means asking around and walking from gate to gate. On ECStay you see the room, the price and the exact spot before you go.</p>
+<p>It is for students who need a place near school, young workers starting out in the city, and the owners who house them. The name stands for Explore, Come, Stay, and you say it like “easy stay”.</p>
+<p class="ab-now"><strong>Where we are now.</strong> The rooms on the site today are samples with stock photos, each marked "Sample". They show how a listing will look while we add real boarding houses.</p>
+</div>
+<div class="ab-map" data-street-plan></div>
+</div>
 
-<h2>Who it is for</h2>
-<p>Students who need a place near school, young workers starting out in the city, and the Keepers and boarding house owners who house them.</p>
-
-<h2>How it works for renters</h2>
-<ul>
-<li>Search near your school (AdDU, UM, USeP, SPC, HCDC, DDC or UP Mindanao) or near places like Gmall, SM Lanang, Abreeza and SPMC.</li>
-<li>Filter by budget, room type, who can stay and amenities like aircon, own CR and Wi-Fi.</li>
-<li>Open a room to see its photos, monthly price, move-in costs, house rules and its pin on the map.</li>
-<li>Save the rooms you like. They stay on your phone or computer.</li>
-<li>Ask the Keeper through ECStay, visit the room, then pay the Keeper directly.</li>
-</ul>
-<p>ECStay is free for renters.</p>
-
-<h2>How it works for Keepers</h2><p>We call the owners and managers who list their places on ECStay <strong>Keepers</strong>: they keep the home and hold the keys. Our line for them is simple: open your door.</p>
-<p>Create an account with Google, or with a code we send to your email. Add your boarding house: its pin on the map, room types and monthly prices, deposit and advance, who can stay, amenities, house rules and photos. We review every listing before it goes live. When a renter asks about a room, you get the message by email and in your dashboard.</p>
+<div class="ab-two">
+<section>
+<h2>If you are looking for a room</h2>
+<ol class="ab-steps">
+<li><span><b>Search near where you need to be.</b> A school (AdDU, UM, USeP, SPC, HCDC, DDC or UP Mindanao) or a place like Gmall, SM Lanang, Abreeza or SPMC.</span></li>
+<li><span><b>Narrow it down.</b> By budget, room type, who can stay, and what the room has: aircon, own CR, Wi-Fi.</span></li>
+<li><span><b>Open a room.</b> Its photos, monthly price, what it costs to move in, the house rules and its pin on the map. Sign in to save the ones you like.</span></li>
+<li><span><b>Ask the Keeper.</b> Send a message through ECStay and arrange a visit.</span></li>
+<li><span><b>See the room, then pay the Keeper directly.</b> ECStay is free for renters.</span></li>
+</ol>
+<p><a href="/rooms">See all rooms</a></p>
+</section>
+<section>
+<h2>If you have rooms to rent</h2>
+<ol class="ab-steps">
+<li><span><b>Sign in.</b> With Google, or with a code we send to your email.</span></li>
+<li><span><b>Add your place.</b> Its pin on the map, room types and monthly prices, advance and deposit, who can stay, amenities, house rules and photos.</span></li>
+<li><span><b>We review it.</b> Every listing is checked before it goes live.</span></li>
+<li><span><b>Renters write to you.</b> You get each message by email and in your Keeper home.</span></li>
+</ol>
+<p>We call the owners and managers who list their places on ECStay <strong>Keepers</strong>: they keep the home and hold the keys. Our line for them is simple: open your door.</p>
+<p><a href="/list">Become a Keeper</a></p>
+</section>
+</div>
 
 <h2>What we promise</h2>
-<ul>
-<li><strong>Real photos and exact locations.</strong> Once real listings are live, each one shows the actual rooms and the true spot on the map.</li>
-<li><strong>We review every listing</strong> against our <a href="/listing-standards">listing standards</a> before it goes live.</li>
-<li><strong>We never take payments.</strong> You pay the Keeper directly, only after you have seen the room. ECStay will never ask you to pay by email or chat.</li>
-</ul>
-
-<h2>Where we are now</h2>
-<p>The rooms on the site today are samples with stock photos, each marked "Sample". They show how a listing will look while we add real boarding houses.</p>
+<dl class="ab-pledge">
+<div><dt>Real photos and exact locations</dt><dd>Once real listings are live, each one shows the actual rooms and the true spot on the map.</dd></div>
+<div><dt>We review every listing</dt><dd>Each one is checked against our <a href="/listing-standards">listing standards</a> before it goes live.</dd></div>
+<div><dt>We never take payments</dt><dd>You pay the Keeper directly, only after you have seen the room. ECStay will never ask you to pay by email or chat.</dd></div>
+</dl>
 
 <h2>Meet Kapi</h2>
 <p>Kapi the capybara, in his evergreen bandana, is our concierge. He waves you in at the bottom of the home page.</p>
@@ -50,7 +63,7 @@ window.ECS_PAGES = {
 <p>Type a school, mall, hospital, office or area in the search box, such as AdDU, UM, Gmall, SM Lanang or SPMC. Rooms show on a list and a map. Filter by budget, room type, who can stay and amenities like aircon, own CR and Wi-Fi. Each room shows how far it is from the nearest school or place.</p>
 </details>
 <details><summary>How do saved rooms work?</summary>
-<p>Tap the heart on a room to save it, then open Saved to see them all. Saved rooms are kept in your browser on this device, so you do not need an account. They will not show on your other devices, and clearing your browser data removes them.</p>
+<p>Sign in, then tap the heart on a room to save it. Open Saved rooms from the Account menu to see them all. Saved rooms are kept in your browser on this device: they will not show on your other devices, and clearing your browser data removes them.</p>
 </details>
 <details><summary>How do I contact a Keeper?</summary>
 <p>Open the room and tap Contact Keeper. Fill in your name, mobile number, your email if you like, your move-in month and a short message. The Keeper gets it by email and in their dashboard, and gets back to you directly.</p>

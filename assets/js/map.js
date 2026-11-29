@@ -360,7 +360,7 @@
         });
         var tag = document.createElement('div');
         tag.className = 'walk-tag';
-        tag.innerHTML = H.icon('walk') + '<span>' + H.esc(window.t('{n} min walk', { n: min })) + '</span>';
+        tag.innerHTML = H.icon('walk') + '<span>' + H.esc(window.t('About {n} min walk', { n: min })) + '</span>';
         new b.ml.Marker({ element: tag, anchor: 'center' }).setLngLat([(l.lng + sc.lng) / 2, (l.lat + sc.lat) / 2]).addTo(b.map);
         b.map.fitBounds([[Math.min(l.lng, sc.lng), Math.min(l.lat, sc.lat)], [Math.max(l.lng, sc.lng), Math.max(l.lat, sc.lat)]], { padding: { top: 84, bottom: 56, left: 72, right: 72 }, maxZoom: 16.5, duration: 0 });
       }

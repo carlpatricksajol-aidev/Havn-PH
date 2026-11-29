@@ -48,6 +48,7 @@
         '<div class="rt-price"><b>' + H.peso(x.price) + '</b><small>' + H.esc(t(x.type === 'Bedspace' ? 'per person a month' : 'a month')) + '</small></div></li>';
     }).join('') + '</ul></section>' : '';
     var saved = H.saved.has(l.id);
+    var kname = l.host.name === 'ECStay landlord' ? '' : l.host.name;   // a listing saved without a Keeper name
     var bath = l.bath === 'own' ? t('Own CR') : t('Shared CR');
     var gmaps = 'https://www.google.com/maps/search/?api=1&query=' + l.lat + '%2C' + l.lng;
     var sameArea = HAVN_LISTINGS.filter(function (x) { return x.id !== l.id; })
@@ -70,7 +71,7 @@
     var dist = near.slice(0, 3).map(function (d) {
       var min = H.walkMin(d.km);
       return '<li>' + H.icon('cap') + '<span><b>' + H.esc(d.school.short) + '</b> <small>' + H.esc(d.school.name) + '</small></span>' +
-        '<em>' + (min <= 25 ? H.esc(t('{n} min walk', { n: min })) : d.km.toFixed(1) + ' km') + '</em></li>';
+        '<em>' + (min <= 25 ? H.esc(t('About {n} min walk', { n: min })) : d.km.toFixed(1) + ' km') + '</em></li>';
     }).join('');
 
     host.innerHTML =
@@ -92,7 +93,7 @@
         '<div class="room-cols">' +
           '<div class="room-main">' +
             '<section class="room-intro"><dl class="facts">' +
-              '<div class="f-walk"><dt>' + H.esc(t('Walk')) + '</dt><dd>' + H.icon('walk') + H.esc(H.nearText(l, App.placeSchoolId())) + '</dd></div>' +
+              '<div class="f-walk"><dt>' + H.esc(t('Walk')) + '</dt><dd>' + H.icon('walk') + H.esc(H.nearText(l, App.placeSchoolId(), true)) + '</dd></div>' +
               '<div><dt>' + H.esc(t('Who can stay')) + '</dt><dd>' + H.esc(H.genderLabel(l.gender)) + '</dd></div>' +
               '<div><dt>' + H.esc(t('Bathroom')) + '</dt><dd>' + H.esc(bath + (l.size ? ' · ' + l.size + ' m²' : '')) + '</dd></div>' +
               '<div><dt>' + H.esc(t('Curfew')) + '</dt><dd>' + H.esc(l.rules.curfew || t('No curfew')) + '</dd></div>' +
@@ -111,10 +112,8 @@
               '<div class="room-map map" id="rmap"><div class="map-loading"></div></div>' +
               '<a class="ext-link" href="' + gmaps + '" target="_blank" rel="noopener">' + H.icon('external') + H.esc(t('Open in Google Maps')) + '</a>' +
               '<h3>' + H.esc(t('Distance to schools')) + '</h3><ul class="dist">' + dist + '</ul>' +
+              '<p class="dist-note">' + H.esc(t('Walking times are estimates: the straight distance plus 30% for real streets, at an ordinary walking pace. The dotted line shows the direction, not the route.')) + '</p>' +
             '</section>' +
-            '<section class="room-sec host"><span class="avatar" aria-hidden="true">' + H.esc(initials(l.host.name)) + '</span>' +
-              '<div><b>' + H.esc(t('Keeper')) + ': ' + H.esc(l.host.name) + '</b><span>' + H.esc(t('Renting out since {year}', { year: l.host.since })) + '</span>' +
-              (l.sample ? '' : '<span class="host-rev">' + H.icon('check') + H.esc(t('Every listing is reviewed by ECStay before it goes live.')) + '</span>') + '</div></section>' +
           '</div>' +
           '<aside class="room-side"><div class="price-card">' +
             '<p class="pc-price">' + (kinds.length > 1 ? '<small>' + H.esc(t('From')) + '</small> ' : '') + '<b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) + '</p>' +
@@ -127,6 +126,9 @@
               '<div class="total"><dt>' + H.esc(t('Move-in total')) + '</dt><dd>' + H.peso(l.price * (adv + dep)) + '</dd></div>' +
             '</dl>' +
             '<p class="pc-bills">' + H.icon('zap') + '<span><b>' + H.esc(t('Bills')) + ':</b> ' + H.esc(l.bills) + '</span></p>' +
+            '<div class="pc-keeper"><span class="avatar" aria-hidden="true">' + H.esc(initials(kname || t('Keeper'))) + '</span>' +
+              '<div><b>' + H.esc(kname || t('Keeper')) + '</b><span>' + H.esc((kname ? t('Keeper') + ' · ' : '') + (l.sample ? t('Renting out since {year}', { year: l.host.since }) : t('On ECStay since {year}', { year: l.host.since }))) + '</span></div></div>' +
+            (l.sample ? '' : '<p class="host-rev">' + H.icon('check') + '<span>' + H.esc(t('Every listing is reviewed by ECStay before it goes live.')) + '</span></p>') +
             '<button type="button" class="btn btn-primary btn-block" data-contact>' + H.icon('message') + '<span>' + H.esc(t('Contact Keeper')) + '</span></button>' +
             (l.plan ? '<div class="pc-reach"><button type="button" class="btn btn-ghost" data-reach="tel">' + H.icon('phone') + '<span>' + H.esc(t('Call')) + '</span></button>' +
               '<button type="button" class="btn btn-ghost" data-reach="sms">' + H.icon('message') + '<span>' + H.esc(t('Text')) + '</span></button></div>' +

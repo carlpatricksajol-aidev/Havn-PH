@@ -46,11 +46,11 @@
   };
 
   /* "6 min walk to AdDU" / "2.4 km to USeP" / landmark. */
-  H.nearText = function (l, schoolId) {
+  H.nearText = function (l, schoolId, brief) {
     var d = schoolId ? { school: H.school(schoolId), km: H.km(l, H.school(schoolId)) } : H.schoolsByDistance(l)[0];
     if (!schoolId && l.landmark && d.km > 3) return l.landmark;
     var min = H.walkMin(d.km);
-    if (min <= 25) return t('{n} min walk to {school}', { n: min, school: d.school.short });
+    if (min <= 25) return t(brief ? 'About {n} min to {school}' : 'About {n} min walk to {school}', { n: min, school: d.school.short });
     return t('{km} km to {school}', { km: d.km.toFixed(1), school: d.school.short });
   };
   H.nearName = function (l) {

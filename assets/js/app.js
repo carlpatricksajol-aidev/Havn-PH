@@ -198,7 +198,7 @@
         '<div class="acct-menu" id="acct-menu" hidden>' +
           '<p class="acct-who">' + (nm ? '<b>' + H.esc(nm) + '</b>' : '') + '<small>' + H.esc(who) + '</small></p>' +
           (admin ? item(A.desk(), 'grid', 'Admin') : '') +
-          item('/host', 'user', 'Your account') + item('/messages', 'message', 'Messages') +
+          item('/host', 'user', H.store.get('ecs-keeper', false) ? 'Keeper home' : 'Your account') + item('/messages', 'message', 'Messages') +
           item('/rooms?saved=1', 'heart', 'Saved rooms', ' class="acct-saved"').replace('</span></a>', '</span>' + (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</a>') +
           item('/host/profile', 'pencil', 'Your details') +
           '<button type="button" class="acct-out" data-signout>' + H.icon('logout') + '<span>' + H.esc(t('Log out')) + '</span></button>' +
@@ -791,8 +791,9 @@
       var P = (window.ECS_PAGES || {})[arg];
       if (!P) { kind = 'missing'; }
       else {
-        inner.innerHTML = (window.HostView ? HostView.demoBar() : '') + '<article class="doc">' + (window.HostView && window.ECS && ECS.enabled() && (/[?&]from=keeper/.test(location.search) || H.store.get('ecs-keeper', false)) ? HostView.back('account') : '') + '<h1>' + H.esc(P.title) + '</h1>' + P.html + (arg === 'contact' ? '<div class="doc-form"></div>' : '') + '</article>';
+        inner.innerHTML = (window.HostView ? HostView.demoBar() : '') + '<article class="doc doc-' + H.esc(arg) + '">' + (window.HostView && window.ECS && ECS.enabled() && (/[?&]from=keeper/.test(location.search) || H.store.get('ecs-keeper', false)) ? HostView.back('account') : '') + '<h1>' + H.esc(P.title) + '</h1>' + P.html + (arg === 'contact' ? '<div class="doc-form"></div>' : '') + '</article>';
         if (arg === 'contact') HostView.contactForm($('.doc-form', inner));
+        var planSlot = $('[data-street-plan]', inner); if (planSlot && window.HomeView && HomeView.streetPlan) planSlot.innerHTML = HomeView.streetPlan();
         meta(P.title, P.description, false);
         var hash = location.hash && document.getElementById(location.hash.slice(1));
         window.scrollTo(0, hash ? hash.getBoundingClientRect().top + window.scrollY - 90 : 0);

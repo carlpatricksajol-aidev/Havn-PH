@@ -71,7 +71,7 @@
   function listingPreview() {
     return '<div class="ph-card" aria-hidden="true"><span class="ph-card-k">' + esc(t('Your listing')) + '</span>' +
       '<b>' + esc(t('Your boarding house')) + '</b>' +
-      '<span class="ph-card-near">' + H.icon('walk') + esc(t('{n} min walk to {school}', { n: 5, school: 'AdDU' })) + '</span>' +
+      '<span class="ph-card-near">' + H.icon('walk') + esc(t('About {n} min walk to {school}', { n: 5, school: 'AdDU' })) + '</span>' +
       '<span class="ph-card-row"><strong>' + H.peso(4500) + '</strong> ' + esc(t('/ month')) + '<em><i></i>' + esc(t('Available now')) + '</em></span></div>';
   }
 
@@ -307,7 +307,9 @@
       // (The demo's example conversation does not make someone a renter.)
       d.firstRun = !d.keeper && d.p.joined_as === 'keeper' && !d.rt.some(function (th) { return !th.q.example; });
       if (!d.keeper) d.tab = 'overview';
-      H.store.set('ecs-keeper', !!(d.keeper || d.firstRun));
+      var wasK = !!H.store.get('ecs-keeper', false), isK = !!(d.keeper || d.firstRun);
+      H.store.set('ecs-keeper', isK);
+      if (wasK !== isK) document.dispatchEvent(new CustomEvent('ecs:auth'));
       dash = d;
       paintDash();
     }).catch(function (x) { host.innerHTML = HV.demoBar() + '<div class="host-wrap"><p class="host-error">' + esc(x.message) + '</p></div>'; });
@@ -692,7 +694,20 @@
   var VISITORS = [['allowed', 'Allowed'], ['daytime', 'Daytime only'], ['none', 'Not allowed']];
   var YESNO = [['yes', 'Allowed'], ['no', 'Not allowed']];
   // Roughly the middle of each area in the list (lat, lng): only to bring the map there before a pin exists. It places nothing.
+  /* Area centres for the pin step. The seven below are set by hand; the rest (about 1,900 barangays, districts and
+   * subdivisions of Davao City, from OpenStreetMap) load only when a Keeper opens the location step. */
+  var AREAS = null, areasAsked = null;
+  function areaKey(v) { return String(v || '').toLowerCase().replace(/\u00f1/g, 'n').replace(/\b(barangay|brgy|bgy)\b\.?/g, ' ').replace(/[^a-z0-9]+/g, ''); }
+  function loadAreas() {
+    if (!areasAsked) areasAsked = fetch('/assets/data/davao-areas.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { AREAS = (j && j.at) || {}; }).catch(function () { AREAS = {}; });
+    return areasAsked;
+  }
+  function areaAt(v) {
+    var one = function (x) { var k = areaKey(x); return k.length < 3 ? null : AREA_HAND[k] || (AREAS && AREAS[k]) || null; };
+    return one(v) || one(String(v || '').split(',')[0]);
+  }
   var AREA_AT = { 'poblacion': [7.0700, 125.6090], 'bajada': [7.0880, 125.6120], 'obrero': [7.0840, 125.6150], 'matina': [7.0600, 125.5900], 'ma-a': [7.0890, 125.5830], 'mintal': [7.0910, 125.5020], 'buhangin': [7.1110, 125.6150] };
+  var AREA_HAND = {}; Object.keys(AREA_AT).forEach(function (k) { AREA_HAND[areaKey(k)] = AREA_AT[k]; });
 
   HV.editor = function (host, id) {
     HV.leave();
@@ -835,7 +850,7 @@
     function nearText() {
       if (typeof l.lat !== 'number') return '';
       var list = HAVN_SCHOOLS.concat(window.HAVN_LANDMARKS || []).map(function (s) { return { s: s, km: H.km(l, s) }; }).filter(function (x) { return x.km <= 3; }).sort(function (a, b) { return a.km - b.km; }).slice(0, 3);
-      return list.length ? t('Near {places}', { places: list.map(function (x) { return x.s.short + ' (' + t('{n} min walk', { n: H.walkMin(x.km) }) + ')'; }).join(', ') }) : '';
+      return list.length ? t('Near {places}', { places: list.map(function (x) { return x.s.short + ' (' + t('about {n} min walk', { n: H.walkMin(x.km) }) + ')'; }).join(', ') }) : '';
     }
     function fromLabel(v) { var ms = monthsAhead(13), m = ms.filter(function (x) { return x.v === v; })[0]; return m ? m.l : ms[0].l; }
     /* The last step: everything the Keeper entered, step by step, each with a way back to change it. */
@@ -1073,18 +1088,22 @@
         var paintNear = function () { var s = nearText(); near.innerHTML = s ? H.icon('walk') + '<span>' + esc(s) + '</span>' : ''; };
         paintNear();
         // Until there is a pin, the map moves to the area the Keeper names, so the house is close by when they look.
+        var lastArea = '';
         var toArea = function () {
-          var a = AREA_AT[String(l.area || '').trim().toLowerCase()];
+          var a = areaAt(l.area), k = a ? a.join() : '';
+          if (k === lastArea) return; lastArea = k;
           if (a && picker && picker.map && typeof l.lat !== 'number') picker.map.flyTo({ center: [a[1], a[0]], zoom: 14.5, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600 });
         };
-        f.addEventListener('input', function (e) { if (e.target.name === 'area' || e.target.name === 'address') set(e.target.name, e.target.value); if (e.target.name === 'area') toArea(); });
+        f.addEventListener('input', function (e) { if (e.target.name === 'area' || e.target.name === 'address') set(e.target.name, e.target.value); if (e.target.name === 'area') { clearTimeout(areaT); areaT = setTimeout(toArea, 350); } });
+        var areaT = 0;
+        loadAreas().then(function () { lastArea = ''; toArea(); });
         var hint = null;
         HavnMap.pick($('.ed-map', f), l, function (lat, lng) { set('lat', lat); set('lng', lng); paintNear(); if (hint) { hint.remove(); hint = null; } seen.pin = true; mark(); })
           .then(function (pk) {
             picker = pk; $('.ed-map .map-loading', f) && $('.ed-map .map-loading', f).remove();
             if (typeof l.lat !== 'number') {
               hint = document.createElement('p'); hint.className = 'ed-map-hint'; hint.innerHTML = H.icon('pin') + '<span>' + esc(t('Tap the map on your house')) + '</span>'; $('.ed-map', f).appendChild(hint);
-              var a = AREA_AT[String(l.area || '').trim().toLowerCase()]; if (a && pk.map) pk.map.jumpTo({ center: [a[1], a[0]], zoom: 14.5 });
+              var a = areaAt(l.area); if (a && pk.map) { lastArea = a.join(); pk.map.jumpTo({ center: [a[1], a[0]], zoom: 14.5 }); }
             }
           })
           .catch(function () { $('.ed-map', f).innerHTML = '<p class="map-fail">' + esc(t('The map could not load. Check your connection and open this step again.')) + '</p>'; });
@@ -1265,6 +1284,8 @@
       className: 'sheet contact inquire',
       body:
         (l.sample ? '<p class="note-box">' + H.icon('info') + '<span>' + esc(t('This is a sample listing. Your message goes to the ECStay team, who can point you to real rooms like it.')) + '</span></p>' : '') +
+        (!l.sample && l.host && l.host.name && l.host.name !== 'ECStay landlord' ? '<p class="inq-to"><span class="avatar" aria-hidden="true">' + esc(l.host.name.replace(/^(Tita|Tito|Ate|Kuya|Nanay|Nay|Sir|Ms\.|Mr\.|Engr\.|Arch\.|Doc)\s+/i, '').charAt(0).toUpperCase()) + '</span>' +
+          '<span>' + t('Your message goes to {name}, the Keeper.', { name: '<b>' + esc(l.host.name) + '</b>' }) + '</span></p>' : '') +
         '<form class="inq-form" novalidate>' +
           '<label class="field"><span>' + esc(t('Your name')) + '</span><input name="renter_name" autocomplete="name" maxlength="80" required></label>' +
           '<label class="field"><span>' + esc(t('Mobile number')) + '</span><input name="renter_mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="0917 123 4567" required></label>' +

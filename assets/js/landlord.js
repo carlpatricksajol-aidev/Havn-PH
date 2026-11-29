@@ -75,7 +75,7 @@
           '<div class="ll-ask-preview">' +
             '<span class="ll-ask-preview-k">' + H.esc(t('Your listing')) + '</span>' +
             '<b>' + H.esc(t('Your boarding house')) + '</b>' +
-            '<span class="ll-ask-preview-near">' + H.icon('walk') + H.esc(t('{n} min walk to {school}', { n: 5, school: 'AdDU' })) + '</span>' +
+            '<span class="ll-ask-preview-near">' + H.icon('walk') + H.esc(t('About {n} min walk to {school}', { n: 5, school: 'AdDU' })) + '</span>' +
             '<span class="ll-ask-preview-row"><span><b>' + H.peso(4500) + '</b> ' + H.esc(t('/ month')) + '</span>' +
               '<span class="ll-ask-status"><i></i>' + H.esc(t('Available now')) + '</span></span>' +
           '</div>' +

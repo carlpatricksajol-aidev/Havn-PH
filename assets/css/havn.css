@@ -3026,12 +3026,12 @@ body { font-size: 16px; }
 .top.hero.uh .hero-near a:focus-visible { outline: 0; box-shadow: var(--ring); }
 @media (min-width: 640px) {
   .top.hero.uh .top-in { padding-block: 28px 8px; }
-  .top.hero.uh h1 { font-size: 36px; }
+  .top.hero.uh h1 { font-size: 40px; }
   .top.hero.uh .hero-sub { font-size: 17px; }
 }
 @media (min-width: 1024px) {
   .top.hero.uh .top-in { padding-block: 40px 8px; }
-  .top.hero.uh h1 { font-size: 44px; line-height: 1.08; letter-spacing: -0.025em; }
+  .top.hero.uh h1 { font-size: 40px; line-height: 1.1; letter-spacing: -0.025em; }
   .top.hero.uh .hero-sub { margin-top: 12px; font-size: 18px; line-height: 1.55; }
   .top.hero.uh .top-search { margin-top: 28px; }
   .top.hero.uh .search { border-radius: var(--r-card); box-shadow: 0 0 0 1px var(--hair), 0 8px 24px rgba(23, 34, 29, .06); }
@@ -3138,7 +3138,7 @@ body { font-size: 16px; }
 .card-st { font-style: normal; font-weight: 500; color: var(--green); }
 .card-st.st-few { color: var(--amber); }
 .card-st.st-full { color: var(--red); }
-.card-in { margin-top: 2px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card-in { margin-top: 2px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chip-label { display: none; }
 .chip-group + .chip-group { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--hair); }
 .chips { -webkit-mask-image: none; mask-image: none; }
@@ -3163,16 +3163,16 @@ body { font-size: 16px; }
 :is(.browse #results-body, .similar) .card-in { display: block; }
 :is(.browse #results-body, .similar) .heart { top: 0; right: 0; width: 40px; height: 40px; }
 :is(.browse #results-body, .similar) .heart .i { width: 22px; height: 22px; }
-:is(.browse #results-body, .similar) .card-title { font-size: 16px; }
+:is(.browse #results-body, .similar) .card-title { font-size: 18px; }
 :is(.browse #results-body, .similar) .card-name, :is(.browse #results-body, .similar) .card-near, :is(.browse #results-body, .similar) .card-meta { font-size: 14px; }
 :is(.browse #results-body, .similar) .card-price { margin-top: 4px; font-size: 14px; }
-:is(.browse #results-body, .similar) .card-price b { font-size: 17px; }
+:is(.browse #results-body, .similar) .card-price b { font-size: 18px; }
 .browse #sample-slot { margin-top: 20px; }
 .empty { border-radius: var(--r-card); }
 @media (min-width: 640px) {
   :is(.browse #results-body, .similar) .card { grid-template-columns: 200px minmax(0, 1fr); gap: 20px; padding: 16px 0; }
   :is(.browse #results-body, .similar) .card-title { font-size: 18px; }
-  :is(.browse #results-body, .similar) .card-name, :is(.browse #results-body, .similar) .card-near, :is(.browse #results-body, .similar) .card-meta { font-size: 15px; }
+  :is(.browse #results-body, .similar) .card-name, :is(.browse #results-body, .similar) .card-near, :is(.browse #results-body, .similar) .card-meta { font-size: 16px; }
   :is(.browse #results-body, .similar) .card-price b { font-size: 18px; }
   :is(.browse #results-body, .similar) .card-in { display: inline; margin-left: 8px; font-size: 14px; }
 }
@@ -3197,7 +3197,7 @@ body:has(.browse.is-saved) .chips-row { display: none; }
 @media (max-width: 639px) {
   .hr a, :is(.browse #results-body, .similar) .card { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px 0; }
   .hr img, :is(.browse #results-body, .similar) .card-media { aspect-ratio: 16 / 10; }
-  .hr-t b, :is(.browse #results-body, .similar) .card-title { font-size: 17px; }
+  .hr-t b, :is(.browse #results-body, .similar) .card-title { font-size: 18px; }
   :is(.browse #results-body, .similar) .heart { top: 4px; right: 4px; width: 44px; height: 44px; }
   :is(.browse #results-body, .similar) .heart .i { width: 26px; height: 26px; }
 }
@@ -3217,6 +3217,91 @@ body:has(.browse.is-saved) .chips-row { display: none; }
 }
 /* Map credit: one compact line that does not cover the map. */
 .map .maplibregl-ctrl-attrib { font-size: 11px; background: rgba(249, 246, 240, .88); }
+/* ---- Round 4: the open list ---- */
+/* The Keeper with the price: who you are about to write to, right above the button. */
+.pc-keeper { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--hair); }
+.pc-keeper .avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--surface); color: var(--evergreen); font: 500 20px/1 var(--font-serif); }
+.pc-keeper div { min-width: 0; display: grid; gap: 2px; }
+.pc-keeper b { font: 600 16px/1.3 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
+.pc-keeper span:not(.avatar) { font-size: 14px; line-height: 1.4; color: var(--muted); }
+.price-card .host-rev { display: flex; align-items: flex-start; gap: 6px; margin-top: 12px; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.price-card .host-rev .i { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--green); }
+.price-card .pc-keeper ~ .btn[data-contact] { margin-top: 16px; }
+.pc-bills { margin-bottom: 0; }
+/* The message dialog names who gets the message. */
+.inq-to { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.inq-to .avatar { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); color: var(--evergreen); font: 500 16px/1 var(--font-serif); }
+.inq-to b { color: var(--text); font-weight: 600; }
+/* How the walking times are worked out, where the times are. */
+.dist-note { max-width: 62ch; margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.plan-cap { flex-wrap: wrap; }
+.plan-est { flex: 1 0 100%; font-size: 12px; line-height: 1.4; color: var(--muted); }
+
+/* About: the lead beside the street plan, two short paths (renter, Keeper), three promises. */
+.doc.doc-about > * { max-width: none; }
+.doc.doc-about > h1, .doc.doc-about > h2, .doc.doc-about > p { max-width: 720px; }
+.ab-top { display: grid; gap: 32px; }
+.ab-lead > p { margin: 0 0 16px; max-width: 62ch; }
+.ab-lead .ab-say { font: 500 22px/1.35 var(--font-serif); letter-spacing: -0.01em; color: var(--text); max-width: 30ch; margin-bottom: 24px; }
+.ab-lead .ab-now { margin: 24px 0 0; padding: 16px; border: 1px solid var(--hair); border-radius: var(--r-ctl); background: var(--surface); font-size: 15px; line-height: 1.55; }
+.ab-map .plan { display: block; position: static; margin: 0; }
+.ab-map:empty { display: none; }
+.ab-two { display: grid; gap: 0 64px; margin-top: 56px; }
+.ab-two h2 { margin-top: 0; padding-top: 32px; border-top: 1px solid var(--hair); }
+.ab-two section > p { max-width: 56ch; }
+.doc .ab-steps { list-style: none; margin: 16px 0 24px; counter-reset: ab; max-width: 56ch; }
+.doc .ab-steps li { counter-increment: ab; display: grid; grid-template-columns: 32px minmax(0, 1fr); margin: 0; padding: 12px 0; border-bottom: 1px solid var(--hair); line-height: 1.55; }
+.doc .ab-steps li::before { content: counter(ab); font: 500 22px/1.2 var(--font-serif); color: var(--brass-text); font-variant-numeric: lining-nums; }
+.ab-steps b { display: block; color: var(--text); font-weight: 600; }
+.doc.doc-about > h2 { margin-top: 56px; }
+.ab-pledge { margin-top: 16px; border-top: 1px solid var(--hair); max-width: 960px; }
+.ab-pledge > div { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+.ab-pledge dt { font-weight: 600; color: var(--text); }
+.ab-pledge dd { margin: 0; max-width: 62ch; }
+@media (min-width: 800px) {
+  .ab-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ab-pledge > div { grid-template-columns: 280px minmax(0, 1fr); gap: 32px; }
+}
+@media (min-width: 1024px) {
+  .ab-top { grid-template-columns: minmax(0, 1fr) 480px; gap: 64px; align-items: start; }
+  .ab-lead .ab-say { font-size: 28px; line-height: 1.3; }
+}
+@media (max-width: 639px) { .ab-map { display: none; } }
+
+/* The five facts on a narrow computer screen: the walk on its own line, the other four in a row under it
+   (five in one row left some of them on two lines). */
+@media (min-width: 1024px) and (max-width: 1299px) {
+  .facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr); row-gap: 16px; }
+  .facts .f-walk { grid-column: 1 / -1; }
+  .facts > div:nth-child(2) { padding-left: 0; border-left: 0; }
+}
+
+/* ---- One type scale for the renter pages: 12, 14, 16, 18 for text; 22, 28, 40, 48 for headings (was 24 sizes).
+   The logo wordmark keeps its own size: it is drawn to sit with the mark. ---- */
+:root .tag, :root .room-head h1 .tag, :root .plan-credit, :root .pc-note, :root .foot-note, :root .auth-legal, :root .g-count, :root .cb-status,
+:root .bottom-nav button > span, :root .tabs-band .tab { font-size: 12px; }
+:root .plan-price b, :root .facts dt, :root .field small, :root .dist small, :root .dist em, :root .ph-card-k, :root .ph-card-row em,
+:root .hr-price small, :root .hrow-all, :root .sample-note, :root .chip, :root .filter-btn-row, :root .sort label, :root .pc-status,
+:root .pc-bills, :root .ext-link, :root .pc-costs, :root .hdr-find, :root .back-link, :root .foot-cols a, :root .foot-brand,
+:root .ab-lead .ab-now, :root .lp-kicker, :root .sf-label output, :root .tabs-hdr .tab { font-size: 14px; }
+:root .hr-b { font-size: 14px; }
+:root .dist b, :root .pc-costs .total, :root .sf-go, :root .room-sub, :root .amenities li, :root .pc-price, :root .price-card .btn,
+:root .cb-act .btn, :root .empty .btn, :root .end-points li, :root .end-links a, :root .room-desc, :root .lp-steps p, :root .end-door .end-copy > p:not(.hero-eyebrow),
+:root .doc, :root .lp-ctas .btn { font-size: 16px; }
+:root .end-links h2, :root .hr-t b, :root .hr-price strong, :root .ph-card-row strong, :root .lp-steps h3, :root .lp-n,
+:root .pc-keeper .avatar, :root .ph-card > b, :root .foot-brand .logo-word, :root .results-head h1 { font-size: 18px; }
+:root .empty h2, :root .doc h2 { font-size: 22px; }
+:root .pc-price b, :root .room-head h1, :root .browse.is-saved .results-head h1, :root .doc h1, :root .end-copy h2 { font-size: 28px; }
+:root .lp-copy h1 { font-size: 40px; }
+@media (min-width: 640px) { :root .hr-b { font-size: 16px; } }
+@media (min-width: 1024px) {
+  :root .sf-label { font-size: 12px; }
+  :root .end-door .end-copy > p:not(.hero-eyebrow) { font-size: 18px; }
+  :root .results-head h1 { font-size: 22px; }
+  :root .doc h2, :root .h-head h2 { font-size: 28px; }
+  :root .room-head h1, :root .browse.is-saved .results-head h1, :root .doc h1 { font-size: 40px; }
+  :root .end-copy h2, :root .lp-copy h1 { font-size: 48px; }
+}
 /* ---- Home: the Keeper band, Kapi once at a flat evergreen door ---- */
 .end-door { border-radius: var(--r-panel); }
 .end-door h2 .end-open { display: block; color: var(--evergreen); }
