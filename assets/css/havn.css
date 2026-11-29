@@ -4522,7 +4522,7 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 .doc-two > * { max-width: 720px; }
 .doc-intro > :first-child { margin-top: 0; }
 /* The order page: what was chosen, for which place, the total, one button. */
-.co { max-width: 760px; }
+.pp.co { max-width: 760px; padding-bottom: 40px; }
 .co h1 { margin-top: 8px; font: 500 28px/1.15 var(--font-serif); letter-spacing: -0.015em; color: var(--text); }
 .co-sum { margin: 24px 0 0; border-top: 1px solid var(--hair); }
 .co-sum > div { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--hair); }
@@ -4544,3 +4544,6 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 .co-done .btn { margin-top: 12px; }
 @media (min-width: 640px) { .co-sum > div { grid-template-columns: 160px minmax(0, 1fr); gap: 24px; } }
 .pn-cost a.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; width: 100%; }
+/* Carl, 30 Nov: "the bottom part is already visible, why can we still scroll?" On a computer every signed-in page
+   was made as tall as the whole screen and then put under the header, so it was always one header (81px) too tall. */
+@media (min-width: 900px) { #view-page { min-height: calc(100dvh - 81px); } body.is-auth #view-page { min-height: 100dvh; } }

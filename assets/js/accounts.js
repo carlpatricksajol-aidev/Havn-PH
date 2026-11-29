@@ -68,6 +68,13 @@
   ECS.LIMIT_MSG = 'You have answered 5 new renters this month. A paid plan lets you answer every renter.';
   function manilaDay(d) { return new Date((d ? new Date(d) : new Date()).getTime() + 8 * 36e5).toISOString().slice(0, 10); }
   ECS.planOn = function (l) { return !!(l && l.plan && l.plan_until && l.plan_until >= manilaDay()); };
+  // What each plan holds (Carl, 30 Nov 2026). Places: how many boarding houses one Keeper may list, by their best
+  // active plan. Photos: per place, by that place's own plan. A place that already holds more keeps what it has.
+  // The database gets the same numbers when the redesign goes live (supabase/pending/plan_limits.sql).
+  ECS.PLAN_LIMITS = { free: { places: 1, photos: 5, videos: 0 }, basic: { places: 2, photos: 10, videos: 0 }, verified: { places: 3, photos: 15, videos: 1 }, premium: { places: 5, photos: 20, videos: 3 } };
+  ECS.planOf = function (l) { return ECS.planOn(l) && ECS.PLAN_LIMITS[l.plan] ? l.plan : 'free'; };
+  ECS.photoMax = function (l) { return ECS.PLAN_LIMITS[ECS.planOf(l)].photos; };
+  ECS.placeMax = function (ls) { var best = 1; (ls || []).forEach(function (l) { best = Math.max(best, ECS.PLAN_LIMITS[ECS.planOf(l)].places); }); return best; };
   // The day the Free count starts again, e.g. "December 1".
   ECS.quotaResets = function () { var p = manilaDay().split('-'); return new Date(+p[0], +p[1], 1).toLocaleDateString('en-PH', { month: 'long', day: 'numeric' }); };
   ECS.priceFrom = function (l) { var p = (l.rooms || []).map(function (r) { return r.price; }).filter(Boolean); return p.length ? Math.min.apply(null, p) : 0; };

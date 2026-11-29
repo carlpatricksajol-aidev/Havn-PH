@@ -61,7 +61,6 @@
     }).catch(function () { host.innerHTML = '<div class="host-wrap"><p class="host-error">' + esc(t('Something went wrong. Please try again.')) + '</p></div>'; });
   }
 
-  var MAX_PHOTOS = 10;   // per listing; the database holds the same limit
 
   /* One way to show a wrong field, the same as in the listing editor: the field turns red with the reason under it.
    * `checks` is a list of [the field's element, is it fine?, what to say]. Every wrong field is marked at once and
@@ -112,8 +111,8 @@
             step('Renters message you.', 'Their messages come to your email and your Keeper home. You answer there.') +
           '</ol></section>' +
           '<section><h2>' + esc(t('What it costs')) + '</h2>' +
-            '<p>' + esc(t('Listing is free, with no time limit. Your place is searchable, you can add up to 10 photos, and you can answer 5 new renters each month.')) + '</p>' +
-            '<p>' + esc(t('Paid plans add unlimited answers, Call and Text buttons and a higher place in search. You never need one to stay listed.')) + '</p>' +
+            '<p>' + esc(t('Listing is free, with no time limit. One place, searchable, with 5 photos, and you can answer 5 new renters each month.')) + '</p>' +
+            '<p>' + esc(t('Paid plans add unlimited answers, more photos and places, Call and Text buttons and a higher place in search. You never need one to stay listed.')) + '</p>' +
             '<h2>' + esc(t('What we ask of every listing')) + '</h2>' +
             '<p>' + esc(t('Real, recent photos of the actual rooms, an honest monthly price with every upfront cost, and the pin on the building itself.')) + ' <a href="/listing-standards" data-link>' + esc(t('Read the Keeper standards')) + '</a></p>' +
           '</section>' +
@@ -144,7 +143,7 @@
       return '<aside class="auth-side"><h2>' + esc(t('Listing your place')) + '</h2><ol class="auth-steps">' + steps.map(function (x, i) {
         return '<li class="' + (i < step ? 'done' : i === step ? 'on' : '') + '"' + (i === step ? ' aria-current="step"' : '') + '><span class="as-n">' + (i < step ? H.icon('check') : i + 1) + '</span><div><b>' + esc(t(x[0])) + '</b><small>' + esc(t(x[1])) + '</small></div></li>';
       }).join('') + '</ol>' +
-        '<p class="auth-free">' + esc(t('Listing is free: up to 10 photos and answers to 5 new renters a month. Paid plans are optional.')) + '</p></aside>';
+        '<p class="auth-free">' + esc(t('Listing is free: one place, 5 photos and answers to 5 new renters a month. Paid plans are optional.')) + '</p></aside>';
     }
     return '<aside class="auth-side"><h2>' + esc(t('With an account you can')) + '</h2><ul class="auth-points">' +
       ['Keep your messages with Keepers, and their replies, in one place.', 'List your own boarding house, for free.'].map(function (x) { return '<li>' + H.icon('check') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul></aside>';
@@ -539,7 +538,7 @@
         '<div class="kx-meter" role="img" aria-label="' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) + '"><i style="width:' + Math.round(used / d.quota.limit * 100) + '%"></i></div>' +
         '<p class="kx-muted">' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) + '. ' + esc(t('Starts again on {date}.', { date: ECS.quotaResets() })) + '</p>' :
         paid.length ? '' : '<p class="kx-plan-name">' + esc(t('Free plan')) + '</p>' +
-          '<p class="kx-muted">' + esc(t('Your place listed and searchable, up to 10 photos, and answers to 5 new renters a month. No payment, no time limit.')) + '</p>') +
+          '<p class="kx-muted">' + esc(t('One place listed and searchable, 5 photos, and answers to 5 new renters a month. No payment, no time limit.')) + '</p>') +
       '<a class="btn btn-ghost btn-sm" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div></section>';
   }
   function linkRows(keeper) {
@@ -840,7 +839,19 @@
       // "Add a listing" opens a draft nobody has typed in yet, if there is one, instead of making one more blank listing.
       var fresh = function () { return ECS.saveListing({ rooms: [], amenities: [], photos: [], rules: {} }); };
       var blank = function (x) { return (!x.status || x.status === 'draft') && !String(x.name || '').trim() && !String(x.area || '').trim() && !String(x.description || '').trim() && !(x.rooms || []).length && !(x.photos || []).length && typeof x.lat !== 'number'; };
-      var p = id ? ECS.listing(id) : ECS.myListings().then(function (ls) { var b = (ls || []).filter(blank)[0]; return b ? ECS.listing(b.id) : fresh(); }, fresh);
+      var full = function (ls) {   // the plan holds no more places: say so, with the way to more
+        var max = ECS.placeMax(ls);
+        host.innerHTML = HV.demoBar() + '<div class="host-wrap host-narrow kx-sub">' + HV.back('listings') +
+          '<h1>' + esc(max === 1 ? t('Your plan holds 1 place') : t('Your plan holds {n} places', { n: max })) + '</h1>' +
+          '<p class="host-muted">' + esc(t('You have listed as many places as your plan holds. A higher plan lets you add more: 2 with Basic, 3 with Verified, 5 with Premium.')) + '</p>' +
+          '<p><a class="btn btn-primary" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></p></div>';
+        return new Promise(function () {});   // nothing more to open
+      };
+      var p = id ? ECS.listing(id) : ECS.myListings().then(function (ls) {
+        ls = ls || []; var b = ls.filter(blank)[0];
+        if (b) return ECS.listing(b.id);
+        return ls.filter(function (x) { return x.status !== 'removed'; }).length >= ECS.placeMax(ls) ? full(ls) : fresh();
+      }, fresh);
       Promise.all([p, ECS.profile().catch(function () { return {}; })]).then(function (r) {
         var l = r[0], prof = r[1] || {};
         if (!id) { history.replaceState(null, '', '/host/edit/' + l.id); }
@@ -1190,7 +1201,9 @@
       },
       photos: function () {
         var shot = function (icon, label) { return '<li>' + H.icon(icon) + '<span>' + esc(t(label)) + '</span></li>'; };
-        return '<h1>' + esc(t('Photos')) + '</h1><p class="ed-help">' + esc(t('Add 5 to 10 recent photos, taken in daylight. The first photo is the cover renters see in search.')) + '</p>' +
+        var maxP = Math.max(ECS.photoMax(l), (l.photos || []).length);
+        return '<h1>' + esc(t('Photos')) + '</h1><p class="ed-help">' + esc(maxP <= 5 ? t('Add 5 recent photos, taken in daylight. The first photo is the cover renters see in search.') : t('Add 5 to {max} recent photos, taken in daylight. The first photo is the cover renters see in search.', { max: maxP })) +
+          (ECS.planOf(l) === 'free' ? ' ' + esc(t('The Free plan holds 5 photos for a place; paid plans hold 10 to 20.')) + ' <a href="/host/plans" data-link>' + esc(t('See plans')) + '</a>' : '') + '</p>' +
           '<div class="ex-shots"><p>' + esc(t('Renters look for these four:')) + '</p><ul>' +
             shot('door', 'The room, seen from the door') + shot('bed', 'The bed') + shot('bath', 'The CR') + shot('home', 'The outside and the gate') + '</ul></div>' +
           '<div class="field ed-ph-field" data-f="photos"><label class="ed-drop"><input type="file" class="vh" accept="image/*" multiple>' + H.icon('image') + '<span>' + esc(t('Add photos')) + '</span><small>' + esc(t('Choose them from your phone or computer. JPG or PNG, we resize them for you.')) + '</small></label>' +
@@ -1327,9 +1340,10 @@
               '<div class="ex-ph-act">' + (i === 0 ? '<span class="ex-cover">' + H.icon('check') + '<span>' + esc(t('Cover')) + '</span></span>' : '<button type="button" data-cover="' + i + '">' + esc(t('Make cover')) + '</button>') +
               '<button type="button" data-remove="' + i + '" aria-label="' + esc(t('Remove photo') + ' ' + (i + 1)) + '">' + esc(t('Remove')) + '</button></div></li>';
           }).join('');
-          n.textContent = ph.length >= 5 ? t('{n} of {max} photos', { n: ph.length, max: MAX_PHOTOS }) : ph.length === 1 ? t('1 photo') : ph.length ? t('{n} photos', { n: ph.length }) : '';
+          var MAXP = Math.max(ECS.photoMax(l), ph.length);
+          n.textContent = ph.length >= 5 ? t('{n} of {max} photos', { n: ph.length, max: MAXP }) : ph.length === 1 ? t('1 photo') : ph.length ? t('{n} photos', { n: ph.length }) : '';
           bar();
-          drop.hidden = ph.length >= MAX_PHOTOS;
+          drop.hidden = ph.length >= MAXP;
         }
         paint();
         /* Remove can be undone for a few seconds. The photo leaves the listing at once (and that is saved); its file
@@ -1346,9 +1360,9 @@
         function add(picked) {
           forget();
           picked = Array.prototype.slice.call(picked || []).filter(function (x) { return /^image\//.test(x.type || 'image/'); });
-          var files = picked.slice(0, Math.max(0, MAX_PHOTOS - (l.photos || []).length));
+          var room = Math.max(0, ECS.photoMax(l) - (l.photos || []).length), files = picked.slice(0, room);
+          if (picked.length > files.length) err(e, files.length ? t('Your plan holds {max} photos for this place, so only the first {n} were added.', { max: ECS.photoMax(l), n: files.length }) : t('Your plan holds {max} photos for this place.', { max: ECS.photoMax(l) })); else err(e, '');
           if (!files.length) return;
-          err(e, picked.length > files.length ? t('A listing holds up to {max} photos, so only the first {n} were added.', { max: MAX_PHOTOS, n: files.length }) : '');
           var holder = files.map(function () { var li = document.createElement('li'); li.className = 'is-up'; li.innerHTML = '<span class="spin"></span>'; list.appendChild(li); return li; });
           files.reduce(function (pr, file, i) {
             return pr.then(function () {
@@ -1541,11 +1555,11 @@
   var PLAN_PRICES = { basic: { 3: 1350, 6: 2400, 12: 4200 }, verified: { 3: 2160, 6: 3840, 12: 6720 }, premium: { 3: 3240, 6: 5760, 12: 10080 } };
   var PLAN_CARDS = [
     { id: 'basic', name: 'Basic', line: 'Answer every renter who writes.',
-      points: ['Unlimited answers to renters', 'Call and Text buttons on your listing: signed-in renters can see your number', 'Shown above free listings'] },
+      points: ['Unlimited answers to renters', '10 photos for your place, and room to list 2 places', 'Call and Text buttons on your listing: signed-in renters can see your number', 'Shown above free listings'] },
     { id: 'verified', name: 'Verified', line: 'Show renters we checked who you are.',
-      points: ['Everything in Basic', 'The Verified Keeper mark, after an ID and permit check', 'Shown above Basic listings', '1 video of your place', 'Views and saves for each room'] },
+      points: ['Everything in Basic', 'The Verified Keeper mark, after an ID and permit check', '15 photos and 1 video for your place, and room to list 3 places', 'Shown above Basic listings', 'Views and saves for each room'] },
     { id: 'premium', name: 'Premium', line: 'Be the first place renters see.',
-      points: ['Everything in Verified', 'Featured rooms: on top of every search, with a brass pin on the map', 'Featured in ECStay ads and Facebook posts', 'An ECStay visit every 3 months'] },
+      points: ['Everything in Verified', 'Featured rooms: on top of every search, with a brass pin on the map', '20 photos and 3 videos for your place, and room to list 5 places', 'Featured in ECStay ads and Facebook posts', 'An ECStay visit every 3 months'] },
   ];
   HV.plans = function (host) {
     needUser(host, function (user) {
@@ -1621,7 +1635,7 @@
             '<section class="pp-sec pn-now"><h2>' + esc(t('Your plan now')) + '</h2>' +
               '<div class="pn-free"><div><h3>' + esc(paidNow.length ? t('{plan} plan', { plan: t(paidNow[0].plan.charAt(0).toUpperCase() + paidNow[0].plan.slice(1)) }) : t('Free plan')) + '</h3>' +
               '<p>' + esc(paidNow.length ? t('Until {date}. After that your listing goes back to the Free plan and stays on ECStay.', { date: new Date(paidNow[0].plan_until + 'T12:00:00').toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }) })
-                : t('Your place listed and searchable, up to 10 photos, and answers to 5 new renters a month. No payment, no time limit.')) + '</p></div>' +
+                : t('One place listed and searchable, 5 photos, and answers to 5 new renters a month. No payment, no time limit.')) + '</p></div>' +
               '<p class="pn-zero"><b>' + H.peso(0) + '</b> ' + esc(t('always')) + '</p></div></section>' +
 
             '<section class="pp-sec"><div class="pn-head"><h2>' + esc(t('Paid plans')) + '</h2>' +
@@ -1662,8 +1676,9 @@
               row('Featured in ECStay ads and Facebook posts', [false, false, false, true]) +
               row('ECStay visit every 3 months', [false, false, false, 'With an "Availability checked" date on your listing']) +
               group('What your listing can hold') +
-              row('Photos', ['Up to 10', 'Up to 10', 'Up to 10', 'Up to 10']) +
-              row('Videos', ['None', 'None', '1 per location', 'Unlimited']) +
+              row('Places you can list', ['1', '2', '3', '5']) +
+              row('Photos for each place', ['5', '10', '15', '20']) +
+              row('Videos for each place', ['None', 'None', '1', '3']) +
               group('What you see') +
               row('How long each renter plans to stay', [true, true, true, true]) +
               row('Views and saves for each room', [false, false, true, true]) +
@@ -1674,6 +1689,7 @@
               faq('Who sees my mobile number?', 'On the Free plan, only our team. A paid plan adds Call and Text buttons to your listing, and renters who are signed in can then see the number and call or text you.') +
               faq('How do I pay?', 'Once, at the start of your term, by GCash or Maya. Choose a plan, check your order and pay. Nothing is charged automatically, and nothing renews by itself.') +
               faq('What happens when my term ends?', 'Your listing goes back to the Free plan and stays on ECStay. You can start a new term whenever you like.') +
+              faq('Does one plan cover all my places?', 'A plan is bought for one place. It also raises how many places you can list: 2 with Basic, 3 with Verified, 5 with Premium. A second place is on the Free plan unless you buy a plan for it too.') +
               faq('I have more than 3 rooms. What do I pay?', 'Each room after the third adds ₱100 for every month of your term. A second location is a separate plan.') +
             '</section>' +
           '</div>';
