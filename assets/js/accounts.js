@@ -573,7 +573,7 @@
     };
   };
   // The site was opened, or a place was searched: counted once a day per browser (per place), with no personal data.
-  var LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname);   // a developer's copy does not count as a visitor
+  var LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname) || /\.vercel\.app$/.test(location.hostname);   // a developer's copy or a draft preview does not count as a visitor
   ECS.track = function (kind, key) {
     if (ECS.mode !== 'live' || LOCAL) return;
     key = String(key || '').trim().toLowerCase().slice(0, 60);
