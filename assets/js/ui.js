@@ -40,6 +40,14 @@
   /* Walking minutes: straight line x1.3 for streets, at 4.8 km/h. */
   H.walkMin = function (km) { return Math.max(1, Math.round((km * 1.3) / 4.8 * 60)); };
 
+  /* The listings could not be fetched: say that, and offer to try again. Nothing is "gone". */
+  H.loadFailed = function () {
+    return '<div class="empty load-failed" role="alert"><h2>' + H.esc(t('The rooms could not load')) + '</h2>' +
+      '<p>' + H.esc(t('Check your connection, then try again. No room has been removed.')) + '</p>' +
+      '<button type="button" class="btn btn-primary" data-reload>' + H.esc(t('Try again')) + '</button></div>';
+  };
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-reload]')) location.reload(); });
+
   /* Rows shown while the listings are still on their way. */
   H.loadingRows = function (n) {
     var out = ''; for (var i = 0; i < (n || 3); i++) out += '<div class="load-row"><span class="lr-img"></span><span class="lr-t"><i></i><i></i><i></i></span></div>';

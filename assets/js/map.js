@@ -390,7 +390,7 @@
   M.pick = function (el, at, onMove) {
     var start = at && typeof at.lat === 'number' ? [at.lng, at.lat] : DAVAO;
     // "Use my current location" sits above this map as a button with words, so the map's own icon is left out.
-    return baseMap(el, { center: start, zoom: at && typeof at.lat === 'number' ? 16.5 : 13, cooperative: false, names: 14, locate: false }).then(function (b) {
+    return baseMap(el, { center: start, zoom: at && typeof at.lat === 'number' ? 16.5 : 13, cooperative: !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches), names: 14, locate: false }).then(function (b) {
       var pinEl = document.createElement('div');
       pinEl.className = 'home-pin pick-pin';
       pinEl.innerHTML = '<span>' + H.icon('home') + '</span>';

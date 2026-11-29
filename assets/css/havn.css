@@ -4418,3 +4418,43 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
   .hdr .signin-link { padding: 0 10px; font-size: 14px; }
   .hdr-actions { gap: 4px; }
 }
+
+/* ---- After the fresh reviews of 30 Nov ---- */
+/* The message form: the line on who gets your details and "never pay before you have seen the room" stays in view, under Send. */
+.inquire .dlg-foot { flex-direction: column; align-items: stretch; gap: 8px; }
+.inquire .dlg-foot .fine { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); text-align: center; }
+/* Home map: for a short walk the minutes sit above the price, clear of the line and the school at its end. */
+.plan-walk.by-pin { transform: translate(-50%, calc(-100% - 44px)); }
+.plan-price.down { transform: translate(-50%, 8px); }
+.plan-price.down::after { bottom: auto; top: -12px; }
+.plan-walk.by-pin.below { transform: translate(-50%, 44px); }
+.plan-pin.under, .plan-pin.under.flip { flex-direction: column; align-items: flex-start; gap: 3px; transform: translate(-4px, -4px); }
+/* A real listing's row says it was checked. */
+.card-chk, .hr-chk { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.card-chk .i, .hr-chk .i { flex: none; width: 16px; height: 16px; color: var(--green); }
+/* A Keeper looking at their own listing as a renter sees it. */
+.room-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 16px 0 0; padding: 4px 16px; border: 1px solid var(--hair); border-radius: var(--r-ctl); background: var(--surface); font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.room-mine .i { flex: none; width: 18px; height: 18px; color: var(--evergreen); }
+.room-mine a { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; color: var(--evergreen); font-weight: 600; text-underline-offset: 3px; }
+/* Room page on a phone: no empty band at the top of the price box, air under it, one rule between sections,
+   and the price in the bottom bar stays on one line. */
+.trust > div:last-child { border-bottom: 0; }
+@media (max-width: 1023px) {
+  .price-card .pc-costs { margin-top: 0; }
+  .price-card .pc-costs > div:first-child { padding-top: 0; }
+  .room-side { margin-bottom: 24px; }
+  .contact-bar > div:first-child { white-space: nowrap; }
+  .contact-bar .cb-status { display: block; white-space: normal; }
+}
+.ed-pin-who { margin-top: 8px; }
+.auth-legal .btn-link { font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; min-height: 0; padding: 0; }
+.load-failed h2 { font-size: 22px; }
+
+/* The last text off the scale (the maps' own credit line and hint, school names and price pins on the maps):
+   12, 14, 16 like everything else, and nothing heavier than 600. The logo wordmark keeps its own size and weight. */
+:root .maplibregl-ctrl-attrib-inner, :root .maplibregl-ctrl-attrib a, :root .school-name { font-size: 12px; }
+:root .school-name { font-weight: 600; }
+:root .maplibregl-desktop-message, :root .maplibregl-mobile-message { font-size: 16px; }
+:root .map .pin > span { font-size: 14px; font-weight: 600; }
+:root .plan-price b { font-weight: 600; }
+:root .end-links h2 { font-weight: 600; }

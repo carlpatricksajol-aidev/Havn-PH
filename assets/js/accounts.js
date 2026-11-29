@@ -56,7 +56,7 @@
     { id: 'place', label: 'Your place', done: function (l) { return !!(l.name && l.name.trim().length >= 4 && l.place_type && l.gender && (l.description || '').trim().length >= 40); } },
     { id: 'location', label: 'Location', done: function (l) { return !!(l.area && l.address && typeof l.lat === 'number' && typeof l.lng === 'number'); } },
     // Each room type carries its own advance and deposit (older listings: one pair for the whole place).
-    { id: 'rooms', label: 'Rooms and prices', done: function (l) { var r = l.rooms || []; return r.length > 0 && r.every(function (x) { return x.type && x.price >= 500 && x.count >= 1 && (x.advance != null ? x.advance : l.advance_months) != null && (x.deposit != null ? x.deposit : l.deposit_months) != null; }) && l.advance_months != null && l.deposit_months != null; } },
+    { id: 'rooms', label: 'Rooms and prices', done: function (l) { var r = l.rooms || []; return r.length > 0 && r.every(function (x) { return x.type && x.price >= 500 && x.count >= 1 && (x.advance != null ? x.advance : l.advance_months) != null && (x.deposit != null ? x.deposit : l.deposit_months) != null; }) && l.advance_months != null && l.deposit_months != null && !!(l.bills && l.bills.electric && l.bills.water); } },
     { id: 'amenities', label: 'Amenities and rules', done: function (l) { return (l.amenities || []).length >= 1 && !!(l.rules && l.rules.visitors); } },
     { id: 'photos', label: 'Photos', done: function (l) { return (l.photos || []).length >= 5; } },
     { id: 'contact', label: 'Contact and review', done: function (l) { return !!(ECS.mobile(l.contact_mobile) && l.confirmed); } },
@@ -596,11 +596,12 @@
   };
   // Live listings join the samples on the rooms list and map. Until they have arrived, pages show loading rows, not "nothing found".
   ECS.listingsLoaded = false;
+  ECS.listingsFailed = false;   // the listings could not be fetched (no connection): pages say so, they do not say "nothing here"
   if (ECS.mode !== 'off') {
     ECS.listingsReady = ECS.liveListings().then(function (rows) {
       var have = {}; HAVN_LISTINGS.forEach(function (l) { have[l.id] = true; });
       rows.map(ECS.toSite).filter(function (l) { return !have[l.id] && l.photos.length && typeof l.lat === 'number'; }).forEach(function (l) { HAVN_LISTINGS.unshift(l); });
-    }).catch(function () {}).then(function () { ECS.listingsLoaded = true; document.dispatchEvent(new CustomEvent('havn:listings')); });
+    }).catch(function () { ECS.listingsFailed = true; }).then(function () { ECS.listingsLoaded = true; document.dispatchEvent(new CustomEvent('havn:listings')); });
   } else { ECS.listingsLoaded = true; ECS.listingsReady = Promise.resolve(); }
 
   // The signed-in person, kept current for the header.

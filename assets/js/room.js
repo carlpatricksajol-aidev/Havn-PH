@@ -25,6 +25,11 @@
       host.innerHTML = '<article class="room" aria-busy="true"><div class="rl-photo"></div>' + H.loadingRows(1) + '</article>';
       return;
     }
+    if (!l && window.ECS && ECS.listingsFailed) {   // no connection: not "no longer listed"
+      host.innerHTML = '<div class="nf room-missing">' + H.loadFailed() + '</div>' + (window.App && App.footHtml ? App.footHtml() : '');
+      setMeta('ECStay', '', '/');
+      return;
+    }
     if (!l) {
       host.innerHTML = '<div class="nf room-missing"><img src="/assets/capy/kapi.webp" width="180" height="180" alt="">' +
         '<h1>' + H.esc(t('Room not found')) + '</h1><p>' + H.esc(t('This room is no longer listed. The Keeper may have filled it or taken it down.')) + '</p>' +
@@ -97,7 +102,9 @@
 
     host.innerHTML =
       '<article class="room">' +
-        (window.HavnBackLink ? window.HavnBackLink() : '') +
+        (/[?&]mine=1/.test(location.search)
+          ? '<p class="room-mine">' + H.icon('info') + '<span>' + H.esc(t('This is your listing, as renters see it.')) + '</span><a href="/host?tab=listings" data-link>' + H.esc(t('Back to Listings')) + '</a></p>'
+          : (window.HavnBackLink ? window.HavnBackLink() : '')) +
         '<div class="room-head">' +
           '<div><h1>' + H.esc(l.name) + (l.sample ? ' <span class="tag">' + H.esc(t('Sample')) + '</span>' : '') + '</h1>' +
           '<p class="room-sub">' + H.icon('pin') + '<span>' + H.esc(t('{type} in {area}', { type: t(l.type), area: l.area }) + ' · ' + [l.street, 'Davao City'].filter(Boolean).join(', ')) + '</span></p></div>' +

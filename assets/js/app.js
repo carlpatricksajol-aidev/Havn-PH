@@ -578,6 +578,7 @@
         (verified ? '<p class="card-ver">' + VER_ICON + '<span>' + H.esc(t('Verified Keeper')) + '</span></p>' : '') +
         '<p class="card-near">' + H.icon('walk') + '<span>' + H.esc(H.nearText(l, school)) + '</span></p>' +
         '<p class="card-meta">' + H.esc(meta) + '<em class="card-st st-' + l.status + '"> · <span>' + H.esc(H.statusLabel(l)) + '</span></em></p>' +
+        (!l.sample && l.reviewedAt ? '<p class="card-chk">' + H.icon('check') + '<span>' + H.esc(t('Checked by ECStay on {date}', { date: new Date(l.reviewedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) })) + '</span></p>' : '') +
         '<p class="card-price">' + (from ? '<small>' + H.esc(t('From')) + '</small> ' : '') + '<b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) +
           (adv + dep ? '<span class="card-in">' + H.esc(t('{amt} to move in', { amt: H.peso(l.price * (adv + dep)) })) + '</span>' : '') + '</p>' +
         (overBy ? '<p class="card-over">' + H.esc(t('{amt} over your budget', { amt: H.peso(overBy) })) + '</p>' : '') +
@@ -748,6 +749,9 @@
           '<button type="button" class="btn btn-primary" data-clear-map>' + H.esc(t('Show all rooms')) + '</button></div>' +
           '<h2 class="sub-head">' + H.esc(t('Nearest rooms')) + '</h2>' +
           '<div class="grid">' + near.map(function (l) { return A.cardHtml(l, false); }).join('') + '</div>';
+      } else if (!HAVN_LISTINGS.length && window.ECS && ECS.listingsFailed) {
+        $('#results-title').textContent = t('Rooms in Davao City');
+        box.innerHTML = H.loadFailed();
       } else if (!HAVN_LISTINGS.length) {
         // nothing is listed at all: say so, do not blame filters that are not set
         box.innerHTML = '<div class="empty">' + EMPTY_ART + '<h2>' + H.esc(t('The first boarding houses are being added')) + '</h2>' +
@@ -761,14 +765,15 @@
         var bud = one && (S.min || S.max) && L.filters[0] && L.filters[0].list.length ? Math.min.apply(null, L.filters[0].list.map(function (l) { return l.price; })) : 0;
         var alt = L.near.length ? L.near.slice(0, 6) : HAVN_LISTINGS.filter(function (l) { return l.status !== 'full'; }).slice(0, 3);
         altRooms = alt;
-        box.innerHTML = '<div class="empty empty-none"><h2>' + H.esc(t('No boarding houses match your filters')) + '</h2>' +
-          '<p>' + H.esc(help.length ? t('Take one filter off to see rooms:') : bud ? t('The lowest price listed is {p} a month.', { p: H.peso(bud) }) :
+        var typed = S.q && one;   // only a typed search, and nothing is called that
+        box.innerHTML = '<div class="empty empty-none"><h2>' + H.esc(typed ? t('Nothing found for “{q}”', { q: S.q }) : t('No boarding houses match your filters')) + '</h2>' +
+          '<p>' + H.esc(typed ? t('Check the spelling, or search for a school, a mall or a barangay.') : help.length ? t('Take one filter off to see rooms:') : bud ? t('The lowest price listed is {p} a month.', { p: H.peso(bud) }) :
             S.place ? t('Try removing the school filter or raising your budget.') : t('Try fewer filters or a higher budget.')) + '</p>' +
           (help.length ? '<ul class="empty-drop">' + help.map(function (f, i) {
             return '<li><button type="button" data-drop="' + i + '">' + H.esc(t('Remove “{filter}”', { filter: f.label })) + '</button>' +
               '<span>' + H.esc(f.list.length === 1 ? t('1 room matches without it') : t('{n} rooms match without it', { n: f.list.length })) + '</span></li>';
           }).join('') + '</ul>' : '') +
-          '<button type="button" class="btn btn-primary" data-clear-all>' + H.esc(t('Clear all filters')) + '</button></div>' +
+          '<button type="button" class="btn btn-primary" data-clear-all>' + H.esc(typed ? t('Show all rooms') : t('Clear all filters')) + '</button></div>' +
           (alt.length ? '<h2 class="sub-head">' + H.esc(t('Rooms you might like')) + '</h2>' +
           '<div class="grid">' + alt.map(function (l) { return A.cardHtml(l, false); }).join('') + '</div>' : '');
         $$('[data-drop]', box).forEach(function (b) {

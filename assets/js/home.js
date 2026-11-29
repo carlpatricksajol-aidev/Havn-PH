@@ -67,7 +67,11 @@
       shown.push({ l: l, a: a, b: b, min: min, school: walk ? d.school : null });
     });
     var placed = [], pins = '', walked = {};
-    shown.forEach(function (s) { if (s.school) walked[s.school.id] = true; });
+    // A room very close to its school: the minutes go above the price and the school's name under its dot, so nothing covers anything.
+    var near = function (s) { return Math.sqrt(Math.pow(s.a.x - s.b.x, 2) + Math.pow(s.a.y - s.b.y, 2)) < 11 && s.a.y > 20; }, under = {};
+    // ...and when the school is above the room, the price hangs below its point instead of standing on it.
+    var down = function (s) { return !!s.school && near(s) && s.b.y < s.a.y - 2 && s.a.y < 86; };
+    shown.forEach(function (s) { if (s.school) { walked[s.school.id] = true; if (near(s) && s.b.y >= s.a.y - 2) under[s.school.id] = true; } });
     Object.keys(walked).concat(PLAN_LABELS).forEach(function (id, n, all) {
       if (all.indexOf(id) !== n) return;
       var p = H.school(id); if (!p) return;
@@ -75,16 +79,17 @@
       for (var i = 0; i < placed.length; i++) if (Math.abs(placed[i].x - q.x) < 14 && Math.abs(placed[i].y - q.y) < 6) return;
       if (!walked[id]) for (var k = 0; k < shown.length; k++) if (Math.abs(shown[k].a.x - q.x) < 12 && Math.abs(shown[k].a.y - q.y) < 8) return;
       placed.push(q);
-      pins += '<span class="plan-pin' + (q.x > 82 ? ' flip' : '') + (walked[id] ? ' on' : '') + '" style="left:' + pc(q.x) + ';top:' + pc(q.y) + '"><i></i>' + H.esc(p.short) + '</span>';
+      pins += '<span class="plan-pin' + (q.x > 82 ? ' flip' : '') + (walked[id] ? ' on' : '') + (under[id] ? ' under' : '') + '" style="left:' + pc(q.x) + ';top:' + pc(q.y) + '"><i></i>' + H.esc(p.short) + '</span>';
     });
     var lines = '', marks = '';
     shown.forEach(function (s) {
       var l = s.l;
       if (s.school) {
         lines += '<line data-for="' + l.id + '" x1="' + s.b.x.toFixed(2) + '" y1="' + s.b.y.toFixed(2) + '" x2="' + s.a.x.toFixed(2) + '" y2="' + s.a.y.toFixed(2) + '" vector-effect="non-scaling-stroke"/>';
-        marks += '<span class="plan-walk" data-for="' + l.id + '" style="left:' + pc((s.a.x + s.b.x) / 2) + ';top:' + pc((s.a.y + s.b.y) / 2) + '">' + H.icon('walk') + H.esc(t('About {n} min', { n: s.min })) + '</span>';
+        var close = near(s);
+        marks += '<span class="plan-walk' + (close ? ' by-pin' : '') + (down(s) ? ' below' : '') + '" data-for="' + l.id + '" style="left:' + pc(close ? s.a.x : (s.a.x + s.b.x) / 2) + ';top:' + pc(close ? s.a.y : (s.a.y + s.b.y) / 2) + '">' + H.icon('walk') + H.esc(t('About {n} min', { n: s.min })) + '</span>';
       }
-      marks += '<a class="plan-price" data-for="' + l.id + '" href="/room/' + l.id + '" data-link style="left:' + pc(s.a.x) + ';top:' + pc(s.a.y) + '" aria-label="' + H.esc(App.cardTitle(l) + ', ' + H.peso(l.price) + ' ' + t('/ month')) + '"><b>' + H.peso(l.price) + '</b></a>';
+      marks += '<a class="plan-price' + (down(s) ? ' down' : '') + '" data-for="' + l.id + '" href="/room/' + l.id + '" data-link style="left:' + pc(s.a.x) + ';top:' + pc(s.a.y) + '" aria-label="' + H.esc(App.cardTitle(l) + ', ' + H.peso(l.price) + ' ' + t('/ month')) + '"><b>' + H.peso(l.price) + '</b></a>';
     });
     return '<figure class="plan" aria-label="' + H.esc(t('Street map of central Davao')) + '">' +
       '<div class="plan-map"><img class="plan-img" src="/assets/scene/davao-streets-920.webp" srcset="/assets/scene/davao-streets-920.webp 920w, /assets/scene/davao-streets.webp 1840w" sizes="(min-width: 1024px) 480px, 100vw" width="920" height="780" alt="" loading="lazy" decoding="async">' +
@@ -110,6 +115,7 @@
         (title !== l.name ? '<span class="hr-name">' + H.esc(l.name) + '</span>' : '') +
         '<span class="hr-walk">' + H.icon('walk') + '<span>' + H.esc(H.nearText(l)) + '</span></span>' +
         '<span class="hr-meta">' + H.esc(H.genderLabel(l.gender) + ' · ' + bath) + ' · <em class="st-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</em></span>' +
+        (!l.sample && l.reviewedAt ? '<span class="hr-chk">' + H.icon('check') + '<span>' + H.esc(t('Checked by ECStay on {date}', { date: new Date(l.reviewedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) })) + '</span></span>' : '') +
         '<span class="hr-price">' + (from ? H.esc(t('From')) + ' ' : '') + '<strong>' + H.peso(l.price) + '</strong> ' + H.esc(t('/ month')) +
           (adv + dep ? '<small>' + H.esc(t('{amt} to move in', { amt: H.peso(l.price * (adv + dep)) })) + '</small>' : '') + '</span>' +
       '</span></a></li>';
@@ -157,6 +163,7 @@
   function rooms(api) {
     var all = api.list({});
     if (!all.length && window.ECS && !ECS.listingsLoaded) return '<section class="h-loading">' + H.loadingRows(3) + '</section>';
+    if (!all.length && window.ECS && ECS.listingsFailed) return '<section class="h-loading">' + H.loadFailed() + '</section>';
     if (!all.length) {
       return '<section class="h-empty">' + ic('home', 'h-ic') + '<div><h2>' + H.esc(t('The first boarding houses are being added')) + '</h2>' +
         '<p>' + H.esc(t('We review every listing before it goes live. Have a place to rent out? You can list it now.')) + '</p></div>' +
