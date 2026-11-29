@@ -3871,3 +3871,159 @@ body:has(.browse.is-saved) .chips-row { display: none; }
   .kx *, .ex *, .kx-sub * { transition: none !important; animation: none !important; }
   .ex .spin, .kx .spin { animation: spin .7s linear infinite !important; }
 }
+
+/* ==== Round 5: sign-up without the plans wall, the room page says who and what was checked ==== */
+
+/* ---- Sign-in and first details: the form on the page itself, what the account is for beside it.
+   No picture behind it and no floating card. The logo sits where the site header has it. ---- */
+.auth { position: static; isolation: auto; flex: 1; display: block; padding: 0 var(--gut) 72px; }
+.auth-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: var(--wrap); min-height: 72px; margin: 0 auto; }
+.auth-logo { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.auth-leave { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; border: 0; background: none; font: 500 16px/1 var(--font-body); color: var(--ink-2); cursor: pointer; }
+.auth-leave .i { width: 18px; height: 18px; }
+.auth-leave:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.auth-main { display: grid; gap: 40px; max-width: var(--wrap); margin: 0 auto; padding-top: 24px; }
+.auth-card, .auth-card.auth-details { width: auto; max-width: 440px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+/* On a phone the three steps sit under the form, so the form says which step it is. */
+.auth-step { margin-bottom: 8px; font: 500 14px/1.4 var(--font-body); color: var(--muted); }
+@media (min-width: 900px) { .auth-step { display: none; } }
+.auth-card h1 { font: 500 28px/1.15 var(--font-serif); letter-spacing: -0.015em; text-align: left; color: var(--text); }
+.auth-sub, .auth-legal, .auth-resend, .auth-demo { text-align: left; }
+.auth-sub { margin-top: 12px; max-width: 40ch; }
+.auth-legal { margin-top: 20px; }
+.btn-google { margin-top: 24px; font-size: 16px; }
+.auth-or { margin: 20px 0 4px; }
+.auth-form .field { margin-top: 12px; }
+.auth-form .field > span { display: block; margin-bottom: 6px; font: 600 14px/1.4 var(--font-body); color: var(--text); }
+.auth-form .btn { margin-top: 16px; }
+.auth-details .host-form .field:first-child, .auth-details .host-form > .field-pair:first-child .field { margin-top: 24px; }
+.auth-side { max-width: 440px; padding-top: 32px; border-top: 1px solid var(--hair); color: var(--ink-2); }
+.auth-side h2 { font: 600 18px/1.3 var(--font-body); color: var(--text); }
+.auth-steps { list-style: none; display: grid; gap: 16px; margin: 20px 0 0; padding: 0; }
+.auth-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; }
+.as-n { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border-strong); border-radius: 50%; font: 600 14px/1 var(--font-body); color: var(--muted); }
+.as-n .i { width: 16px; height: 16px; }
+.auth-steps li.on .as-n { border-color: var(--evergreen); background: var(--evergreen); color: #fff; }
+.auth-steps li.done .as-n { border-color: var(--evergreen); color: var(--evergreen); }
+.auth-steps b { display: block; font-weight: 500; line-height: 28px; color: var(--ink-2); }
+.auth-steps li.on b { font-weight: 600; color: var(--text); }
+.auth-steps small { display: block; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.auth-free { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hair); font-size: 14px; line-height: 1.5; }
+.auth-points { list-style: none; display: grid; gap: 12px; margin: 16px 0 0; padding: 0; }
+.auth-points li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; line-height: 1.5; }
+.auth-points .i { width: 18px; height: 18px; margin-top: 3px; color: var(--evergreen); }
+@media (min-width: 900px) {
+  .auth-main { grid-template-columns: minmax(0, 440px) minmax(0, 420px); gap: 96px; align-items: start; padding-top: 56px; }
+  .auth-side { padding: 4px 0 4px 48px; border-top: 0; border-left: 1px solid var(--hair); }
+  .auth-card h1 { font-size: 40px; line-height: 1.1; }
+}
+@media (max-width: 479px) { .auth { padding-top: 0; } .auth-card { padding: 0; } .auth-top { min-height: 64px; } }
+
+/* One way to show a wrong field, on every form (the listing editor already does this). */
+.auth-card .f-msg, .host-form .f-msg, .inq-form .f-msg, .contact-form .f-msg { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font: 500 14px/1.4 var(--font-body); color: var(--red); }
+.auth-card .f-msg .i, .host-form .f-msg .i, .inq-form .f-msg .i, .contact-form .f-msg .i { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+:is(.auth-card, .host-form, .inq-form, .contact-form) .field.is-bad :is(input, textarea, select):not([type=checkbox]):not([type=radio]) { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); background-color: #fff; }
+.field-hint { display: block; margin-top: 8px; font: 400 14px/1.45 var(--font-body); color: var(--muted); }
+
+/* ---- /list: the copy beside the street plan with an example pin; then how it works and what it costs, in plain text. ---- */
+.lp-plan { min-width: 0; }
+.lp-plan .plan { display: block; position: static; margin: 0; }
+.lp-plan .plan-open, .lp-plan .plan-est { display: none; }
+.lp-plan-note { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.plan-price.plan-you { cursor: default; }
+.lp-ctas .btn-lg { box-shadow: none; }
+.lp-ctas .btn-lg:hover .i { translate: none; }
+.lp-two { display: grid; gap: 40px 64px; margin: 48px 16px 72px; padding-top: 32px; border-top: 1px solid var(--hair); }
+.lp-two h2 { font: 600 22px/1.3 var(--font-body); color: var(--text); }
+.lp-two h2 + p, .lp-two p + p { margin-top: 12px; }
+.lp-two p + h2 { margin-top: 32px; }
+.lp-two p { max-width: 56ch; line-height: 1.6; }
+.lp-two a { color: var(--evergreen); font-weight: 600; text-underline-offset: 3px; }
+.lp-how { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: lp; max-width: 56ch; }
+.lp-how li { counter-increment: lp; display: grid; grid-template-columns: 32px minmax(0, 1fr); padding: 12px 0; border-bottom: 1px solid var(--hair); line-height: 1.55; }
+.lp-how li::before { content: counter(lp); font: 500 22px/1.2 var(--font-serif); color: var(--brass-text); font-variant-numeric: lining-nums; }
+.lp-how b { display: block; font-weight: 600; color: var(--text); }
+@media (min-width: 1024px) {
+  .lp-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 64px 0 96px; padding-top: 40px; }
+}
+
+/* ---- Plans page: a page of the Keeper's account, not a pricing poster. Plans are rows, each with one plain button. ---- */
+.pn-page { max-width: 880px; }
+.pn-page .pp-top { text-align: left; align-items: flex-start; }
+.pn-page .pp-top h1 { max-width: none; }
+.pn-page .pp-lede { max-width: 56ch; margin-top: 12px; font-size: 16px; line-height: 1.6; text-wrap: pretty; }
+.pn-page .pp-sec { max-width: none; margin: 48px 0 0; }
+.pn-notyet { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; margin-top: 24px; padding: 16px; border: 1px solid var(--hair); border-radius: var(--r-ctl); background: var(--surface); line-height: 1.5; color: var(--ink-2); }
+.pn-notyet .i { width: 20px; height: 20px; margin-top: 2px; color: var(--evergreen); }
+.pn-notyet b { color: var(--text); font-weight: 600; }
+.pn-free { display: grid; gap: 8px 32px; margin-top: 12px; padding: 16px 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.pn-free h3, .pn h3 { font: 600 18px/1.3 var(--font-body); color: var(--text); }
+.pn-free p { margin-top: 4px; max-width: 56ch; line-height: 1.55; color: var(--ink-2); }
+.pn-zero { margin: 0; white-space: nowrap; color: var(--ink-2); }
+.pn-zero b, .pn-price b { font: 600 22px/1.2 var(--font-body); color: var(--text); font-variant-numeric: tabular-nums lining-nums; }
+.pn-head { display: grid; gap: 12px; align-items: end; }
+.pn-head h2 { font: 600 22px/1.3 var(--font-body); letter-spacing: 0; color: var(--text); }
+.pn-list { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--hair); }
+.pn { display: grid; gap: 16px 32px; padding: 24px 0; border-bottom: 1px solid var(--hair); }
+.pn-what > p { margin-top: 4px; color: var(--ink-2); line-height: 1.5; }
+.pn-what ul { list-style: none; display: grid; gap: 6px; margin: 12px 0 0; padding: 0; }
+.pn-what li { position: relative; padding-left: 18px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.pn-what li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
+.pn-price { margin: 0; color: var(--ink-2); }
+.pn-total { margin: 2px 0 12px; font-size: 14px; color: var(--muted); }
+.pn-cost .btn { min-height: 44px; width: 100%; white-space: normal; }
+.pn-page .pp-sub { margin: 12px 0 0; font-size: 14px; }
+.pn-page .pp-sec > h2 + .pp-sub { margin: 4px 0 16px; }
+.pn-page .pp-term { display: inline-flex; width: auto; max-width: none; background: var(--surface); }
+.pn-page .pp-term button { flex: none; flex-direction: row; gap: 6px; min-height: 44px; padding: 0 14px; }
+.pn-page .pp-term em, .pn-page .pp-term button[aria-pressed="true"] em { padding: 0; background: none; font-weight: 500; color: var(--muted); }
+.pn-page .pp-term button[aria-pressed="true"] em { color: rgba(255, 255, 255, .8); }
+.pn-page .pp-rank li { border-radius: var(--r-ctl); }
+.pn-page .pp-rank .pp-rank-premium { background: #fff; border-color: var(--border); color: inherit; }
+.pn-page .pp-rank .pp-rank-premium small { color: var(--muted); }
+.pn-page .pp-rank .pp-rank-premium i, .pn-page .pp-rank .pp-rank-premium em { background: var(--linen); color: var(--ink-2); }
+.pn-page .pp-rank .pp-rank-premium i { background: var(--brass); color: #1B1408; }
+@media (min-width: 720px) {
+  .pn-free { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  .pn { grid-template-columns: minmax(0, 1fr) 240px; align-items: start; }
+  .pn-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .pn-cost { text-align: left; }
+}
+@media (max-width: 479px) {
+  .pn-page .pp-term { display: flex; width: 100%; }
+  .pn-page .pp-term button { flex: 1; flex-direction: column; gap: 0; min-height: 52px; padding: 4px 6px; }
+}
+
+/* ---- Room page ---- */
+/* Who rents it out and what was checked: a plain list, right after the house rules. */
+.trust { margin: 0; border-top: 1px solid var(--hair); }
+.trust > div { display: grid; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--hair); }
+.trust dt { font-weight: 600; color: var(--text); }
+.trust dd { margin: 0; max-width: 62ch; line-height: 1.55; color: var(--ink-2); }
+.trust a { color: var(--evergreen); font-weight: 600; text-underline-offset: 3px; white-space: nowrap; }
+.trust-links { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 4px; }
+.trust-links a { display: inline-flex; align-items: center; min-height: 32px; }
+@media (max-width: 1023px) { .trust-links a { min-height: 44px; } }
+@media (min-width: 640px) { .trust > div { grid-template-columns: 180px minmax(0, 1fr); gap: 24px; } }
+/* Four facts (curfew is a house rule, said there). */
+@media (min-width: 1024px) {
+  .facts { grid-template-columns: 1.7fr 1fr 1fr 1.5fr; }
+}
+@media (min-width: 1024px) and (max-width: 1299px) {
+  .facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); }
+}
+/* The price box: the bills as a plain line, not a box inside the box. */
+.pc-bills { display: block; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; line-height: 1.5; }
+.pc-bills b { color: var(--text); font-weight: 600; }
+.pc-keeper .avatar img { width: 27px; height: 18px; }
+.price-card .pc-costs { margin-top: 12px; }
+/* Share and Save sit on the title's line. */
+@media (min-width: 1024px) { .room-head { align-items: flex-start; } .room-actions { padding-top: 4px; } }
+/* Similar rooms end on the same line as the column above them. */
+.similar .grid { max-width: none; }
+/* The footer under the room: clear of the fixed Contact bar and the bottom bar on a phone. */
+#view-room > .foot { margin-top: 64px; }
+@media (max-width: 1023px) { #view-room > .foot { padding-bottom: 88px; } }
+.nf.room-missing { max-width: 560px; padding: 56px 16px 72px; }
+.nf.room-missing h1 { font-size: 28px; margin-bottom: 0; }
+.nf.room-missing p { margin: 12px auto 24px; color: var(--ink-2); }

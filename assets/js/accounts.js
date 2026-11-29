@@ -564,9 +564,11 @@
       status: 'available', slots: rooms.reduce(function (n, x) { return n + (x.count || 0); }, 0), size: null,
       bath: (r.amenities || []).indexOf('own-cr') >= 0 ? 'own' : 'shared',
       bills: 'Electricity: ' + (BILL_TXT[bills.electric] || 'ask the landlord') + ' · Water: ' + (BILL_TXT[bills.water] || 'ask the landlord'),
+      billsKey: { electric: BILL_TXT[bills.electric] || 'ask the Keeper', water: BILL_TXT[bills.water] || 'ask the Keeper' },   // the same, in parts the room page can translate
       amenities: r.amenities || [], advance: first.advance != null ? first.advance : r.advance_months, deposit: first.deposit != null ? first.deposit : r.deposit_months,
       rules: { curfew: curfew, visitors: RULE_TXT[rules.visitors] || '', cooking: RULE_TXT[rules.cooking] || '' },
       desc: r.description || '', host: { name: r.host_name || 'ECStay landlord', since: new Date(r.created_at || Date.now()).getFullYear() },
+      reviewedAt: r.published_at || null,   // when ECStay last approved it (the day it went live)
       photos: (r.photos || []).map(function (p) { return p.url; }).filter(Boolean),
     };
   };

@@ -729,6 +729,8 @@
     '</footer>';
   }
 
+  A.footHtml = footHtml;   // the room page ends with the same footer
+
   /* ---------------- Home ---------------- */
   function homeApi() {
     return {

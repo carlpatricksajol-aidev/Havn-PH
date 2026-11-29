@@ -102,7 +102,7 @@
     '</figure>';
   }
 
-  HV.streetPlan = function () { return plan({ url: function () { return '/rooms'; } }, []); };
+  HV.streetPlan = function (list) { return plan({ url: function () { return '/rooms'; } }, list || []); };
 
   /* One room as a row: the photo, what and where, the walk, who can stay, and what it costs to move in. */
   function findRow(l, first) {

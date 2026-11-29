@@ -26,9 +26,10 @@
       return;
     }
     if (!l) {
-      host.innerHTML = '<div class="room-missing">' +
-        '<h1>' + H.esc(t('Room not found')) + '</h1><p>' + H.esc(t('This room may have been removed.')) + '</p>' +
-        '<a class="btn btn-primary" href="/rooms" data-link data-home>' + H.esc(t('Back to all rooms')) + '</a></div>';
+      host.innerHTML = '<div class="nf room-missing"><img src="/assets/capy/kapi.webp" width="180" height="180" alt="">' +
+        '<h1>' + H.esc(t('Room not found')) + '</h1><p>' + H.esc(t('This room is no longer listed. The Keeper may have filled it or taken it down.')) + '</p>' +
+        '<div class="nf-btns"><a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('See all rooms')) + '</a><a class="btn btn-ghost" href="/" data-link data-home>' + H.esc(t('Go to the home page')) + '</a></div></div>' +
+        (window.App && App.footHtml ? App.footHtml() : '');
       setMeta(t('Room not found') + ' · ECStay', '', '/');
       return;
     }
@@ -68,9 +69,25 @@
     }).join('');
 
     var amen = l.amenities.map(function (k) {
-      var a = HAVN_AMENITIES[k]; if (!a) return '';
+      var a = HAVN_AMENITIES[k]; if (!a || k === 'own-cr') return '';
       return '<li>' + H.icon(a.icon) + '<span>' + H.esc(t(a.label)) + '</span></li>';
     }).join('');
+
+    var day = function (d) { return new Date(d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }); };
+    var report = '/contact?topic=report&room=' + encodeURIComponent(l.id);
+    var trust = '<section class="room-sec room-trust" id="listing"><h2>' + H.esc(t('About this listing')) + '</h2><dl class="trust">' +
+      (l.sample
+        ? '<div><dt>' + H.esc(t('Sample listing')) + '</dt><dd>' + H.esc(t('This is not a real room. It shows what a listing looks like while the first boarding houses are being added. The photos are stock photos.')) + '</dd></div>' +
+          '<div><dt>' + H.esc(t('Your message')) + '</dt><dd>' + H.esc(t('It comes to the ECStay team. We can point you to real rooms like this one.')) + '</dd></div>'
+        : '<div><dt>' + H.esc(t('Listed by')) + '</dt><dd>' + H.esc(kname ? t('{name}, the Keeper. On ECStay since {year}.', { name: kname, year: l.host.since }) : t('The Keeper. On ECStay since {year}.', { year: l.host.since })) + '</dd></div>' +
+          '<div><dt>' + H.esc(t('Checked by ECStay')) + '</dt><dd>' + H.esc(l.reviewedAt ? t('On {date} we checked the photos, the price with its upfront costs and the pin on the map against our Keeper standards.', { date: day(l.reviewedAt) })
+              : t('We checked the photos, the price with its upfront costs and the pin on the map against our Keeper standards before it went live.')) + ' ' +
+            H.esc(t('Our review checks what the Keeper sends us. We have not visited the place.')) + '<span class="trust-links"><a href="/listing-standards" data-link>' + H.esc(t('What we check')) + '</a></span></dd></div>') +
+        '<div><dt>' + H.esc(t('Before you pay')) + '</dt><dd>' + H.esc(t('See the room in person first, and ask for a receipt.')) + '<span class="trust-links"><a href="/help#stay-safe" data-link>' + H.esc(t('Stay safe')) + '</a>' +
+          (l.sample ? '' : '<a href="' + report + '" data-link>' + H.esc(t('Report this listing')) + '</a>') + '</span></dd></div>' +
+      '</dl></section>';
+    // Bills: the same words in the chosen language when they come in parts.
+    var bills = l.billsKey ? t('Electricity') + ': ' + t(l.billsKey.electric) + ' · ' + t('Water') + ': ' + t(l.billsKey.water) : l.bills;
 
     var dist = near.slice(0, 3).map(function (d) {
       var min = H.walkMin(d.km);
@@ -100,7 +117,6 @@
               '<div class="f-walk"><dt>' + H.esc(t('Walk')) + '</dt><dd>' + H.icon('walk') + H.esc(H.nearText(l, App.placeSchoolId(), true)) + '</dd></div>' +
               '<div><dt>' + H.esc(t('Who can stay')) + '</dt><dd>' + H.esc(H.genderLabel(l.gender)) + '</dd></div>' +
               '<div><dt>' + H.esc(t('Bathroom')) + '</dt><dd>' + H.esc(bath + (l.size ? ' · ' + l.size + ' m²' : '')) + '</dd></div>' +
-              '<div><dt>' + H.esc(t('Curfew')) + '</dt><dd>' + H.esc(l.rules.curfew || t('No curfew')) + '</dd></div>' +
               '<div class="f-avail s-' + l.status + '"><dt>' + H.esc(t('Available')) + '</dt><dd><i aria-hidden="true"></i>' + H.esc(kinds.length === 1 ? [fromText(kinds[0].from) === t('Available now') && kinds[0].count ? '' : fromText(kinds[0].from), kinds[0].count ? countText(kinds[0]) : ''].filter(Boolean).join(' · ') : H.statusLabel(l)) + '</dd></div>' +
             '</dl></section>' +
             '<section class="room-sec"><h2>' + H.esc(t('About this room')) + '</h2><p class="room-desc">' + H.esc(l.desc) + '</p></section>' +
@@ -108,9 +124,10 @@
             '<section class="room-sec"><h2>' + H.esc(t('What\'s included')) + '</h2><ul class="amenities">' + amen + '</ul></section>' +
             '<section class="room-sec"><h2>' + H.esc(t('House rules')) + '</h2><dl class="rules">' +
               '<div>' + H.icon('clock') + '<dt>' + H.esc(t('Curfew')) + '</dt><dd>' + H.esc(l.rules.curfew || t('No curfew')) + '</dd></div>' +
-              '<div>' + H.icon('door') + '<dt>' + H.esc(t('Visitors')) + '</dt><dd>' + H.esc(l.rules.visitors) + '</dd></div>' +
-              '<div>' + H.icon('utensils') + '<dt>' + H.esc(t('Cooking')) + '</dt><dd>' + H.esc(l.rules.cooking) + '</dd></div>' +
+              '<div>' + H.icon('door') + '<dt>' + H.esc(t('Visitors')) + '</dt><dd>' + H.esc(t(l.rules.visitors || '')) + '</dd></div>' +
+              '<div>' + H.icon('utensils') + '<dt>' + H.esc(t('Cooking')) + '</dt><dd>' + H.esc(t(l.rules.cooking || '')) + '</dd></div>' +
             '</dl></section>' +
+            trust +
             '<section class="room-sec" id="where"><h2>' + H.esc(t('Where you will live')) + '</h2>' +
               '<p class="room-addr">' + H.esc([l.street, l.area, 'Davao City'].filter(Boolean).join(', ')) + '</p>' +
               '<div class="room-map map" id="rmap"><div class="map-loading"></div></div>' +
@@ -122,18 +139,18 @@
           '<aside class="room-side"><div class="price-card">' +
             '<p class="pc-price">' + (kinds.length > 1 ? '<small>' + H.esc(t('From')) + '</small> ' : '') + '<b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) + '</p>' +
             (kinds.length > 1 ? '<p class="pc-for">' + H.esc(t('Move-in costs below are for the {type}.', { type: t(l.type).toLowerCase() })) + '</p>' : '') +
-            '<p class="pc-status s-' + l.status + '"><i aria-hidden="true"></i>' + H.esc(H.statusLabel(l)) + '</p>' +
             '<dl class="pc-costs">' +
-              '<div><dt>' + H.esc(t('Monthly rent')) + '</dt><dd>' + H.peso(l.price) + '</dd></div>' +
               (adv ? '<div><dt>' + H.esc(termText(adv, 'advance')) + '</dt><dd>' + H.peso(l.price * adv) + '</dd></div>' : '') +
               (dep ? '<div><dt>' + H.esc(termText(dep, 'deposit')) + '</dt><dd>' + H.peso(l.price * dep) + '</dd></div>' : '') +
               '<div class="total"><dt>' + H.esc(t('Move-in total')) + '</dt><dd>' + H.peso(l.price * (adv + dep)) + '</dd></div>' +
             '</dl>' +
-            '<p class="pc-bills">' + H.icon('zap') + '<span><b>' + H.esc(t('Bills')) + ':</b> ' + H.esc(l.bills) + '</span></p>' +
-            '<div class="pc-keeper"><span class="avatar" aria-hidden="true">' + H.esc(initials(kname || t('Keeper'))) + '</span>' +
-              '<div><b>' + H.esc(kname || t('Keeper')) + '</b><span>' + H.esc((kname ? t('Keeper') + ' · ' : '') + (l.sample ? t('Renting out since {year}', { year: l.host.since }) : t('On ECStay since {year}', { year: l.host.since }))) + '</span></div></div>' +
-            (l.sample ? '' : '<p class="host-rev">' + H.icon('check') + '<span>' + H.esc(t('Every listing is reviewed by ECStay before it goes live.')) + '</span></p>') +
-            '<button type="button" class="btn btn-primary btn-block" data-contact>' + H.icon('message') + '<span>' + H.esc(t('Contact Keeper')) + '</span></button>' +
+            '<p class="pc-bills"><b>' + H.esc(t('Bills')) + ':</b> ' + H.esc(bills) + '</p>' +
+            (l.sample
+              ? '<div class="pc-keeper"><span class="avatar" aria-hidden="true"><img src="/assets/brand/ecstay-mark.svg" width="27" height="18" alt=""></span>' +
+                '<div><b>' + H.esc(t('ECStay team')) + '</b><span>' + H.esc(t('Sample listing: messages come to us')) + '</span></div></div>'
+              : '<div class="pc-keeper"><span class="avatar" aria-hidden="true">' + H.esc(initials(kname || t('Keeper'))) + '</span>' +
+                '<div><b>' + H.esc(kname || t('Keeper')) + '</b><span>' + H.esc((kname ? t('Keeper') + ' · ' : '') + (l.reviewedAt ? t('Checked by ECStay on {date}', { date: day(l.reviewedAt) }) : t('On ECStay since {year}', { year: l.host.since }))) + '</span></div></div>') +
+            '<button type="button" class="btn btn-primary btn-block" data-contact>' + H.icon('message') + '<span>' + H.esc(t(l.sample ? 'Ask the ECStay team' : 'Contact Keeper')) + '</span></button>' +
             (l.plan ? '<div class="pc-reach"><button type="button" class="btn btn-ghost" data-reach="tel">' + H.icon('phone') + '<span>' + H.esc(t('Call')) + '</span></button>' +
               '<button type="button" class="btn btn-ghost" data-reach="sms">' + H.icon('message') + '<span>' + H.esc(t('Text')) + '</span></button></div>' +
               '<p class="pc-num" data-reach-num hidden></p>' : '') +
@@ -145,9 +162,9 @@
         '<div class="contact-bar">' +
           '<div><b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) + '<span class="cb-status s-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</span></div>' +
           '<div class="cb-act">' + (l.plan ? '<button type="button" class="btn btn-ghost cb-call" data-reach="tel" aria-label="' + H.esc(t('Call the Keeper')) + '">' + H.icon('phone') + '</button>' : '') +
-          '<button type="button" class="btn btn-primary" data-contact>' + H.esc(t('Contact Keeper')) + '</button></div>' +
+          '<button type="button" class="btn btn-primary" data-contact>' + H.esc(t(l.sample ? 'Ask the ECStay team' : 'Contact Keeper')) + '</button></div>' +
         '</div>' +
-      '</article>';
+      '</article>' + (window.App && App.footHtml ? App.footHtml() : '');
 
     H.bindSlides(host);
     host.onclick = function (e) {

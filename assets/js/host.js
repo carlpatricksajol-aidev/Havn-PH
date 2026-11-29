@@ -61,82 +61,117 @@
     }).catch(function () { host.innerHTML = '<div class="host-wrap"><p class="host-error">' + esc(t('Something went wrong. Please try again.')) + '</p></div>'; });
   }
 
-  /* A real room photo with an optional overlay (the painted house belongs to the home page only). */
   var MAX_PHOTOS = 10;   // per listing; the database holds the same limit
-  var LIST_PHOTO ='/assets/photos/u-bab0e564-2000.webp';
-  function photoPanel(cls, src, overlay) {
-    return '<div class="ph-panel ' + cls + '"><img src="' + src + '" alt="" width="2000" height="1500" decoding="async">' + (overlay || '') + '</div>';
-  }
-  // What their listing will look like to renters (a preview of the product, not a real listing).
-  function listingPreview() {
-    return '<div class="ph-card" aria-hidden="true"><span class="ph-card-k">' + esc(t('Your listing')) + '</span>' +
-      '<b>' + esc(t('Your boarding house')) + '</b>' +
-      '<span class="ph-card-near">' + H.icon('walk') + esc(t('About {n} min walk to {school}', { n: 5, school: 'AdDU' })) + '</span>' +
-      '<span class="ph-card-row"><strong>' + H.peso(4500) + '</strong> ' + esc(t('/ month')) + '<em><i></i>' + esc(t('Available now')) + '</em></span></div>';
+
+  /* One way to show a wrong field, the same as in the listing editor: the field turns red with the reason under it.
+   * `checks` is a list of [the field's element, is it fine?, what to say]. Every wrong field is marked at once and
+   * the first one gets the cursor. Returns the first wrong field, or null when all are fine. */
+  function markFields(checks) {
+    var first = null;
+    checks.forEach(function (c) {
+      var el = c[0]; if (!el) return;
+      var m = el.querySelector(':scope > .f-msg'), bad = !c[1];
+      el.classList.toggle('is-bad', bad);
+      $$('input:not([type=checkbox]):not([type=radio]), textarea, select', el).forEach(function (x) { if (bad) x.setAttribute('aria-invalid', 'true'); else x.removeAttribute('aria-invalid'); });
+      if (bad) {
+        if (!m) { m = document.createElement('p'); m.className = 'f-msg'; m.setAttribute('role', 'alert'); el.insertBefore(m, el.querySelector(':scope > .field-hint')); }   // right under the box, above any hint
+        m.innerHTML = H.icon('info') + '<span>' + esc(c[2]) + '</span>';
+        first = first || el;
+      } else if (m) m.remove();
+    });
+    if (first) { var x = first.querySelector('input:not([type=hidden]), textarea, select'); if (x) x.focus(); }
+    return first;
   }
 
-  /* ================= /list: for landlords ================= */
+  /* ================= /list: for landlords =================
+   * The picture is the street plan of central Davao with its schools and one example pin: where a listing sits on
+   * the map renters search, with the walk to the nearest school. (No room photo: the real ones are the Keepers' own.) */
+  var LIST_EXAMPLE = { id: 'your-place', name: 'Your place', type: 'Bedspace', area: 'Poblacion', rooms: [], lat: 7.0752, lng: 125.6102, price: 0 };
   HV.landing = function (host) {
     var start = ECS.enabled()
       ? '<a class="btn btn-primary btn-lg" href="/signin?next=/host/new" data-link data-start>' + '<span>' + esc(t('List my place for free')) + '</span>' + H.icon('arrow-right') + '</a>'
       : '<button type="button" class="btn btn-primary btn-lg" data-ll-open>' + '<span>' + esc(t('List my place for free')) + '</span>' + H.icon('arrow-right') + '</button>';
-    var step = function (n, title, text) { return '<li><span class="lp-n">' + n + '</span><div><h3>' + esc(t(title)) + '</h3><p>' + esc(t(text)) + '</p></div></li>'; };
+    var step = function (title, text) { return '<li><span><b>' + esc(t(title)) + '</b> ' + esc(t(text)) + '</span></li>'; };
     host.innerHTML = HV.demoBar() +
       '<div class="lp">' +
         '<section class="lp-hero">' +
           '<div class="lp-copy">' +
-            '<p class="lp-kicker">' + esc(t('Become a Keeper')) + '</p>' +
             '<h1>' + esc(t('List your boarding house on ECStay')) + '</h1>' +
-            '<p class="lp-lead">' + esc(t('Open your door to students and young workers looking for a room near their school or work. We review every listing before it goes live.')) + '</p>' +
+            '<p class="lp-lead">' + esc(t('Open your door to students and young workers looking for a room near their school or work. Owners and managers who list here are called Keepers.')) + '</p>' +
             '<div class="lp-ctas">' + start + '</div>' +
             '<p class="lp-fine">' + esc(t('Free to list. No card needed. About 10 minutes.')) + '</p>' +
           '</div>' +
-          photoPanel('lp-photo', LIST_PHOTO, listingPreview()) +
+          '<div class="lp-plan">' + (window.HomeView && HomeView.streetPlan ? HomeView.streetPlan([LIST_EXAMPLE]) : '') +
+            '<p class="lp-plan-note">' + esc(t('An example pin. Renters search by school or workplace and see each place with its walk, which is an estimate.')) + '</p></div>' +
         '</section>' +
-        '<ol class="lp-steps">' +
-          step(1, 'Create your account', 'Google, or a 6-digit code by email.') +
-          step(2, 'Add your place', 'Photos, prices and the exact spot on the map.') +
-          step(3, 'We review it, renters reach you', 'Messages come to your email and dashboard.') +
-        '</ol>' +
+        '<div class="lp-two">' +
+          '<section><h2>' + esc(t('How it works')) + '</h2><ol class="lp-how">' +
+            step('Create your account.', 'With Google, or a 6-digit code we send you. No password.') +
+            step('Add your place.', 'Six short steps: the place, the pin on the map, rooms and prices, what is included, photos, your contact. It saves as you go.') +
+            step('We review it.', 'We check every listing against the Keeper standards before renters see it. This takes up to 1 day.') +
+            step('Renters message you.', 'Their messages come to your email and your Keeper home. You answer there.') +
+          '</ol></section>' +
+          '<section><h2>' + esc(t('What it costs')) + '</h2>' +
+            '<p>' + esc(t('Listing is free, with no time limit. Your place is searchable, you can add up to 10 photos, and you can answer 5 new renters each month.')) + '</p>' +
+            '<p>' + esc(t('Paid plans are not open yet. They add unlimited answers, Call and Text buttons and a higher place in search. You never need one to stay listed.')) + '</p>' +
+            '<h2>' + esc(t('What we ask of every listing')) + '</h2>' +
+            '<p>' + esc(t('Real, recent photos of the actual rooms, an honest monthly price with every upfront cost, and the pin on the building itself.')) + ' <a href="/listing-standards" data-link>' + esc(t('Read the Keeper standards')) + '</a></p>' +
+          '</section>' +
+        '</div>' +
       '</div>';
+    // The example pin says "Your place", not a price, and leads nowhere.
+    var you = $('.plan-price[data-for="your-place"]', host);
+    if (you) { var sp = document.createElement('span'); sp.className = 'plan-price plan-you'; sp.style.cssText = you.style.cssText; sp.setAttribute('data-for', 'your-place'); sp.innerHTML = '<b>' + esc(t('Your place')) + '</b>'; you.parentNode.replaceChild(sp, you); }
+    // Signed in already: straight to the listing (or, for someone who has one, to their Keeper home).
     var s = $('[data-start]', host);
-    if (s) ECS.session().then(function (x) { if (x) s.setAttribute('href', '/host/plans?start=1'); });
+    if (s) ECS.session().then(function (x) {
+      if (!x) return;
+      s.setAttribute('href', '/host/new');
+      ECS.myListings().then(function (ls) {
+        if (!(ls || []).length || !document.body.contains(s)) return;
+        s.setAttribute('href', '/host'); $('span', s).textContent = t('Go to Keeper home');
+        var fine = $('.lp-fine', host); if (fine) fine.textContent = t('You already have a listing here.');
+      }).catch(function () {});
+    });
   };
 
-  /* Backdrop for the sign-in steps: tilted rows of real room photos, all drifting slowly the same way (bottom left to upper right) behind a soft
-   * ivory veil (still when "reduce motion" is on). Decorative only. */
-  var BG_PHOTOS = ['r-76fbd04a', 'r-a7ecbd80', 'u-6a9f6d5f', 's-56af3e05', 'r-e2c8eb45', 'u-0d45ed16', 'r-739c2161', 'r-4a0f0f98', 'u-72a75649',
-    'r-8f9ec210', 'r-d48d41fc', 's-002abe42', 'r-e9bd5b70', 'u-0eb0c9a3', 'r-69add83d', 'r-62de96e3', 'r-c3f664ea', 'u-bab0e564'];
-  function authBg() {
-    var rows = [], n = BG_PHOTOS.length;
-    for (var k = 0; k < 9; k++) {
-      var set = [];
-      for (var j = 0; j < 6; j++) set.push(BG_PHOTOS[(k * 2 + j) % n]);
-      rows.push('<div class="auth-row"><div class="auth-strip">' + set.concat(set).map(function (id) {
-        return '<img src="/assets/photos/' + id + '-640.webp" alt="" loading="lazy">';
-      }).join('') + '</div></div>');
+  /* The sign-in pages: the form sits on the page itself (no floating card, no picture behind it), and beside it is
+   * what the account is for and what comes next. The words depend on where the person was going. */
+  function keeperNext(next) { return /^\/(host|list)(\/|\?|$)/.test(next) && !/^\/host\/profile/.test(next); }
+  function authSide(keeper, step) {
+    if (keeper) {
+      var steps = [['Your account', 'Google, or a 6-digit code we send you. No password.'], ['Your details', 'Your name and a mobile number our team can reach you on.'], ['Add your place', 'Six short steps, about 10 minutes. It saves as you go.']];
+      return '<aside class="auth-side"><h2>' + esc(t('Listing your place')) + '</h2><ol class="auth-steps">' + steps.map(function (x, i) {
+        return '<li class="' + (i < step ? 'done' : i === step ? 'on' : '') + '"' + (i === step ? ' aria-current="step"' : '') + '><span class="as-n">' + (i < step ? H.icon('check') : i + 1) + '</span><div><b>' + esc(t(x[0])) + '</b><small>' + esc(t(x[1])) + '</small></div></li>';
+      }).join('') + '</ol>' +
+        '<p class="auth-free">' + esc(t('Listing is free: up to 10 photos and answers to 5 new renters a month. Paid plans are optional and not open yet.')) + '</p></aside>';
     }
-    return '<div class="auth-bg" aria-hidden="true"><div class="auth-tilt">' + rows.join('') + '</div></div>';
+    return '<aside class="auth-side"><h2>' + esc(t('With an account you can')) + '</h2><ul class="auth-points">' +
+      ['Save rooms and come back to them.', 'Keep your messages with Keepers, and their replies, in one place.', 'List your own boarding house, for free.'].map(function (x) { return '<li>' + H.icon('check') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul></aside>';
+  }
+  function authShell(keeper, step, cls, back) {
+    return '<div class="auth">' +
+      '<header class="auth-top"><a href="/" class="auth-logo" data-link data-home aria-label="ECStay, home"><img src="/assets/brand/ecstay-mark.svg" width="54" height="36" alt=""><span class="logo-word">ECStay</span></a>' +
+        (back ? '<button type="button" class="auth-leave" data-auth-leave>' + H.icon('arrow-left') + '<span>' + esc(t('Back')) + '</span></button>' : '') + '</header>' +
+      '<div class="auth-main"><div class="auth-col">' + (keeper ? '<p class="auth-step">' + esc(t('Step {n} of 3', { n: step + 1 })) + '</p>' : '') + '<div class="auth-card' + (cls ? ' ' + cls : '') + '" aria-live="polite"></div></div>' + authSide(keeper, step) + '</div>' +
+    '</div>';
   }
 
   /* ================= /signin ================= */
   HV.signin = function (host) {
     if (!ECS.enabled()) { go('/list'); return; }
     var next = nextParam(), email = '', timer = 0;
-    host.innerHTML = HV.demoBar() +
-      '<div class="auth">' + authBg() +
-        '<a href="/" class="auth-logo" data-link data-home aria-label="ECStay, home"><img src="/assets/brand/ecstay-mark.svg" width="54" height="36" alt=""><span class="logo-word">ECStay</span></a>' +
-        '<div class="auth-card" aria-live="polite"></div>' +
-      '</div>';
+    host.innerHTML = HV.demoBar() + authShell(keeperNext(next), 0, '', true);
     var card = $('.auth-card', host);
+    // Back: to where the person came from; someone who opened the sign-in page directly goes to the home page.
+    $('[data-auth-leave]', host).addEventListener('click', function () { clearInterval(timer); if (history.length > 1) history.back(); else go('/'); });
     var legal = '<p class="auth-legal">' + t('By continuing, you agree to the {terms} and the {privacy}.', {
       terms: '<a href="/terms" data-link>' + esc(t('Terms of Use')) + '</a>', privacy: '<a href="/privacy" data-link>' + esc(t('Privacy Notice')) + '</a>' }) + '</p>';
     function done() {
       clearInterval(timer);
-      // First sign-in: ask for the details renters need, then carry on.
+      // First sign-in: ask for a name and a mobile number, then carry on to where the person was going.
       ECS.profile().then(function (p) {
-        var nx = next === '/host/new' ? '/host/plans?start=1' : next;
-        go(!p || !p.full_name || !p.mobile ? '/host/profile?welcome=1&next=' + encodeURIComponent(nx) : nx);
+        go(!p || !p.full_name || !p.mobile ? '/host/profile?welcome=1&next=' + encodeURIComponent(next) : next);
       }).catch(function () { go(next); });
     }
 
@@ -144,14 +179,15 @@
       clearInterval(timer);
       card.innerHTML =
         '<h1>' + esc(t('Log in or sign up')) + '</h1>' +
+        '<p class="auth-sub">' + esc(t(ECS.sms_on ? 'No password. We send a 6-digit code to your email or mobile.' : 'No password. We send a 6-digit code to your email.')) + '</p>' +
         (ECS.google_on ? '<button type="button" class="btn btn-google btn-block" data-google>' + GOOGLE_G + '<span>' + esc(t('Continue with Google')) + '</span></button>' +
         '<div class="auth-or"><span>' + esc(t('or')) + '</span></div>' : '') +
         '<form class="auth-form" novalidate>' +
           (ECS.sms_on
-            ? '<label class="field"><span class="vh">' + esc(t('Email or mobile number')) + '</span><input type="text" name="email" autocomplete="username" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' + esc(t('Email or mobile number')) + '" value="' + esc(/@/.test(email) ? email : ECS.showMobile(email)) + '" required></label>'
-            : '<label class="field"><span class="vh">' + esc(t('Email address')) + '</span><input type="email" name="email" autocomplete="email" inputmode="email" placeholder="' + esc(t('Email address')) + '" value="' + esc(email) + '" required></label>') +
+            ? '<label class="field"><span>' + esc(t('Email or mobile number')) + '</span><input type="text" name="email" autocomplete="username" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(/@/.test(email) ? email : ECS.showMobile(email)) + '" required></label>'
+            : '<label class="field"><span>' + esc(t('Email address')) + '</span><input type="email" name="email" autocomplete="email" inputmode="email" value="' + esc(email) + '" required></label>') +
           '<p class="field-err" role="alert" hidden></p>' +
-          '<button type="submit" class="btn btn-primary btn-block">' + esc(t(ECS.sms_on ? 'Continue' : 'Continue with email')) + '</button>' +
+          '<button type="submit" class="btn btn-primary btn-block">' + esc(t(ECS.sms_on ? 'Send me a code' : 'Email me a code')) + '</button>' +
         '</form>' + legal;
       var f = $('form', card), e = $('.field-err', card), input = $('input', f);
       if ($('[data-google]', card)) $('[data-google]', card).addEventListener('click', function () {
@@ -161,8 +197,8 @@
       f.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var v = ECS.loginId(input.value);
-        if (!v) { input.setAttribute('aria-invalid', 'true'); err(e, t(ECS.sms_on ? 'Please enter a valid email address, or a mobile number like 0917 123 4567.' : 'Please enter a valid email address.')); input.focus(); return; }
-        input.removeAttribute('aria-invalid'); err(e, '');
+        if (markFields([[input.closest('.field'), !!v, t(ECS.sms_on ? 'Please enter a valid email address, or a mobile number like 0917 123 4567.' : 'Please enter a valid email address.')]])) return;
+        err(e, '');
         var b = $('button[type=submit]', f); busy(b, true, t('Sending'));
         ECS.sendCode(v).then(function () { email = v; stepCode(); }).catch(function (x) { busy(b, false); err(e, x.message); });
       });
@@ -478,7 +514,8 @@
       (d.onFree ? '<p class="kx-plan-name">' + esc(t('Free plan')) + '</p>' +
         '<div class="kx-meter" role="img" aria-label="' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) + '"><i style="width:' + Math.round(used / d.quota.limit * 100) + '%"></i></div>' +
         '<p class="kx-muted">' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) + '. ' + esc(t('Starts again on {date}.', { date: ECS.quotaResets() })) + '</p>' :
-        paid.length ? '' : '<p class="kx-muted">' + esc(t('Plans add the Verified mark, a higher place in search and no limit on answers.')) + '</p>') +
+        paid.length ? '' : '<p class="kx-plan-name">' + esc(t('Free plan')) + '</p>' +
+          '<p class="kx-muted">' + esc(t('Your place listed and searchable, up to 10 photos, and answers to 5 new renters a month. No payment, no time limit.')) + '</p>') +
       '<a class="btn btn-ghost btn-sm" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div></section>';
   }
   function linkRows(keeper) {
@@ -639,12 +676,14 @@
         p = p || {};
         // Keeper or renter: on first sign-in, by where they were going (listing a place, or the Keeper home);
         // later, by whether they have listings. It picks the wording and the welcome email.
-        var keeper = welcome ? /^\/(host|list)(\/|\?|$)/.test(next) && !/^\/host\/profile/.test(next)
-          : !!(H.store.get('ecs-keeper', false) || p.joined_as === 'keeper');
+        var keeper = welcome ? keeperNext(next) : !!(H.store.get('ecs-keeper', false) || p.joined_as === 'keeper');
         var nm = splitName(p, user);
-        host.innerHTML = HV.demoBar() +
-          (welcome ? '<div class="auth">' + authBg() + '<a href="/" class="auth-logo" data-link data-home aria-label="ECStay, home"><img src="/assets/brand/ecstay-mark.svg" width="54" height="36" alt=""><span class="logo-word">ECStay</span></a>' + '<div class="auth-card auth-details">' : '<div class="host-wrap host-narrow kx-sub">') +
-            (welcome ? '<h1>' + esc(t('A few details first')) + '</h1><p class="auth-sub">' + esc(keeper ? t('So our team can reach you about your listing. Your mobile number is never shown publicly.') : t('So Keepers and our team can reach you. Your mobile number is never shown publicly.')) + '</p>'
+        // Who gets the number, said once and the same everywhere: our team; renters only through the Call and Text
+        // buttons of a listing on a paid plan (and only when signed in). A renter's number is never on the site.
+        var whoSees = keeper ? 'Our team uses it to reach you about your listing. Renters see it only if your listing is on a paid plan, which adds Call and Text buttons for signed-in renters.'
+          : 'It is never shown on the site. A Keeper gets a number from you only when you message them about a room.';
+        var form =
+            (welcome ? '<h1>' + esc(t('A few details first')) + '</h1><p class="auth-sub">' + esc(keeper ? t('So our team can reach you about your listing.') : t('So Keepers and our team can reach you.')) + '</p>'
               : HV.back('account') + '<h1>' + esc(t('Your details')) + '</h1>') +
             '<form class="host-form" novalidate>' +
               '<div class="field-pair">' +
@@ -652,27 +691,28 @@
                 '<label class="field"><span>' + esc(t('Last name')) + '</span><input name="last_name" autocomplete="family-name" autocapitalize="words" maxlength="40" value="' + esc(nm[1]) + '" required></label>' +
               '</div>' +
               (welcome || !(p.email || user.email) ? '' : '<label class="field"><span>' + esc(t('Email')) + '</span><input value="' + esc(p.email || user.email || '') + '" disabled></label>') +
-              '<label class="field"><span>' + esc(t('Mobile number')) + '</span><input name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="0917 123 4567" value="' + esc(ECS.showMobile(p.mobile || user.phone || '')) + '" required></label>' +
+              '<label class="field"><span>' + esc(t('Mobile number')) + '</span><input name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="0917 123 4567" value="' + esc(ECS.showMobile(p.mobile || user.phone || '')) + '" required aria-describedby="mob-who">' +
+                '<small class="field-hint" id="mob-who">' + esc(t(whoSees)) + '</small></label>' +
               '<fieldset class="field"><legend>' + esc(t(keeper ? 'How should renters and our team reach you?' : 'How should Keepers and our team reach you?')) + '</legend><div class="chip-wrap">' +
                 chip('radio', 'contact_pref', 'text', t('Text me'), p.contact_pref === 'text') + chip('radio', 'contact_pref', 'call', t('Call me'), p.contact_pref === 'call') + chip('radio', 'contact_pref', 'either', t('Either'), !p.contact_pref || p.contact_pref === 'either') +
               '</div></fieldset>' +
               (keeper ? '<label class="check"><input type="checkbox" name="marketing_ok"' + (p.marketing_ok !== false ? ' checked' : '') + '><span>' + esc(t('Send me tips and reminders about my listings by email. I can turn this off anytime.')) + '</span></label>' : '') +
               '<p class="field-err" role="alert" hidden></p>' +
-              '<button type="submit" class="btn btn-primary ' + (welcome ? 'btn-block' : 'btn-lg') + '">' + esc(t(welcome ? 'Continue' : 'Save')) + '</button>' +
+              '<button type="submit" class="btn btn-primary ' + (welcome ? 'btn-block' : 'btn-lg') + '">' + esc(t(welcome ? (keeper ? 'Continue to my listing' : 'Continue') : 'Save')) + '</button>' +
             '</form>' +
-            (welcome ? '<p class="auth-legal">' + esc(t('Signed in as {email}', { email: p.email || ECS.who(user) })) + '</p></div>' : '') +
+            (welcome ? '<p class="auth-legal">' + esc(t('Signed in as {email}', { email: p.email || ECS.who(user) })) + '</p>' : '') +
             (welcome ? '' : '<section class="host-sec"><h2>' + esc(t('Account')) + '</h2>' +
               '<button type="button" class="btn btn-ghost" data-signout>' + H.icon('logout') + '<span>' + esc(t('Log out')) + '</span></button>' +
-              '<p class="host-muted">' + t('To delete your account and listings, {link}. We\'ll confirm by email.', { link: '<a href="/contact?topic=privacy" data-link>' + esc(t('send us a request')) + '</a>' }) + '</p></section>') +
-          '</div>';
+              '<p class="host-muted">' + t('To delete your account and listings, {link}. We\'ll confirm by email.', { link: '<a href="/contact?topic=privacy" data-link>' + esc(t('send us a request')) + '</a>' }) + '</p></section>');
+        if (welcome) { host.innerHTML = HV.demoBar() + authShell(keeper, 1, 'auth-details', false); $('.auth-card', host).innerHTML = form; }
+        else host.innerHTML = HV.demoBar() + '<div class="host-wrap host-narrow kx-sub">' + form + '</div>';
         var f = $('form', host), e = $('.field-err', f);
         f.addEventListener('submit', function (ev) {
           ev.preventDefault();
           var tidy = function (v) { return v.trim().replace(/\s+/g, ' '); };
           var first = tidy(f.first_name.value), last = tidy(f.last_name.value), mob = ECS.mobile(f.mobile.value);
-          if (!first) { err(e, t('Please enter your first name.')); f.first_name.focus(); return; }
-          if (!last) { err(e, t('Please enter your last name.')); f.last_name.focus(); return; }
-          if (!mob) { err(e, t('Please enter a mobile number like 0917 123 4567.')); f.mobile.focus(); return; }
+          if (markFields([[f.first_name.closest('.field'), !!first, t('Please enter your first name.')], [f.last_name.closest('.field'), !!last, t('Please enter your last name.')],
+            [f.mobile.closest('.field'), !!mob, t('Please enter a mobile number like 0917 123 4567.')]])) return;
           err(e, '');
           var b = $('button[type=submit]', f); busy(b, true, t('Saving'));
           var row = { first_name: first, last_name: last, full_name: (first + ' ' + last).slice(0, 80), mobile: mob, contact_pref: (f.querySelector('[name=contact_pref]:checked') || {}).value || 'either' };
@@ -1072,7 +1112,7 @@
       contact: function () {
         return '<h1>' + esc(t('Contact and review')) + '</h1>' +
           (l.status === 'changes' && l.review_note ? '<p class="ed-note">' + H.icon('info') + '<span><b>' + esc(t('Our note:')) + '</b> ' + esc(l.review_note) + '</span></p>' : '') +
-          '<label class="field" data-f="mobile"><span>' + esc(t('Mobile number for this listing')) + ' <small>' + esc(t('we send renters\' messages here by email too; it is not shown on the listing')) + '</small></span><input name="contact_mobile" type="tel" inputmode="tel" value="' + esc(ECS.showMobile(l.contact_mobile || '')) + '" placeholder="0917 123 4567"></label>' +
+          '<label class="field" data-f="mobile"><span>' + esc(t('Mobile number for this listing')) + ' <small>' + esc(t('our team uses it to reach you; renters see it only on a paid plan, through the Call and Text buttons')) + '</small></span><input name="contact_mobile" type="tel" inputmode="tel" value="' + esc(ECS.showMobile(l.contact_mobile || '')) + '" placeholder="0917 123 4567"></label>' +
           reviewHtml() +
           '<label class="check ed-confirm" data-f="confirmed"><input type="checkbox" name="confirmed"' + (l.confirmed ? ' checked' : '') + '><span>' + t('These details are true, the photos are of this place, and I have the right to rent it out. I have read the {link}.', { link: '<a href="/listing-standards" target="_blank">' + esc(t('Keeper standards')) + '</a>' }) + '</span></label>' +
           (l.status === 'live' || l.status === 'paused' ? '<p class="ed-help">' + esc(t('Changes to a live listing are checked again before they show.')) + '</p>' : '') +
@@ -1308,11 +1348,18 @@
       focus: '[name=renter_name]',
     });
     var root = dlg.el, f = $('form', root), e = $('.field-err', root), btn = $('[data-inq-send]', root);
+    // Signed in: the name, number and email from their details, so nothing is typed twice (they can change them here).
+    if (ECS.user) ECS.profile().then(function (p) {
+      if (!p || !document.body.contains(f)) return;
+      if (!f.renter_name.value && p.full_name) f.renter_name.value = p.full_name;
+      if (!f.renter_mobile.value && p.mobile) f.renter_mobile.value = ECS.showMobile(p.mobile);
+      if (!f.renter_email.value && (p.email || ECS.user.email)) f.renter_email.value = p.email || ECS.user.email;
+    }).catch(function () {});
     function send() {
       var name = f.renter_name.value.trim(), mob = ECS.mobile(f.renter_mobile.value), mail = f.renter_email.value.trim();
-      if (name.length < 2) { err(e, t('Please enter your name.')); f.renter_name.focus(); return; }
-      if (!mob) { err(e, t('Please enter a mobile number like 0917 123 4567.')); f.renter_mobile.focus(); return; }
-      if (mail && !ECS.email(mail)) { err(e, t('Please enter a valid email address, or leave it empty.')); f.renter_email.focus(); return; }
+      if (markFields([[f.renter_name.closest('.field'), name.length >= 2, t('Please enter your name.')],
+        [f.renter_mobile.closest('.field'), !!mob, t('Please enter a mobile number like 0917 123 4567.')],
+        [f.renter_email.closest('.field'), !mail || !!ECS.email(mail), t('Please enter a valid email address, or leave it empty.')]])) return;
       err(e, ''); busy(btn, true, t('Sending'));
       ECS.sendInquiry({
         listing_ref: l.id, listing_id: l.dbId || null, listing_name: l.name,
@@ -1337,21 +1384,21 @@
         '<a class="btn btn-primary" target="_blank" rel="noopener" href="https://m.me/' + esc(HAVN_CONFIG.messenger) + '">' + H.icon('message') + '<span>' + esc(t('Message us')) + '</span></a>';
       return;
     }
-    var topic = new URLSearchParams(location.search).get('topic') || 'question';
+    var qs = new URLSearchParams(location.search), topic = qs.get('topic') || 'question';
+    var about = qs.get('room') && H.byId(qs.get('room')), aboutText = about ? t('About this listing: {name}', { name: about.name }) + '\n' + HAVN_CONFIG.siteUrl + '/room/' + about.id + '\n\n' : '';
     el.innerHTML = '<form class="contact-form" novalidate>' +
       '<label class="field"><span>' + esc(t('Your name')) + '</span><input name="name" autocomplete="name" maxlength="80"></label>' +
       '<label class="field"><span>' + esc(t('Email')) + ' <small>' + esc(t('we reply here')) + '</small></span><input name="email" type="email" autocomplete="email" inputmode="email" value="' + esc((ECS.user && ECS.user.email) || '') + '"></label>' +
       '<label class="field"><span>' + esc(t('What is it about?')) + '</span><select name="topic">' + TOPICS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === topic ? ' selected' : '') + '>' + esc(t(o[1])) + '</option>'; }).join('') + '</select></label>' +
-      '<label class="field"><span>' + esc(t('Message')) + '</span><textarea name="message" rows="6" maxlength="3000"></textarea></label>' +
+      '<label class="field"><span>' + esc(t('Message')) + '</span><textarea name="message" rows="6" maxlength="3000">' + esc(aboutText) + '</textarea></label>' +
       '<p class="field-err" role="alert" hidden></p>' +
       '<button type="submit" class="btn btn-primary btn-lg">' + esc(t('Send')) + '</button></form>';
     var f = $('form', el), e = $('.field-err', el);
     f.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var name = f.name.value.trim(), mail = ECS.email(f.email.value), msg = f.message.value.trim();
-      if (name.length < 2) { err(e, t('Please enter your name.')); f.name.focus(); return; }
-      if (!mail) { err(e, t('Please enter a valid email address.')); f.email.focus(); return; }
-      if (msg.length < 5) { err(e, t('Please write your message.')); f.message.focus(); return; }
+      if (markFields([[f.name.closest('.field'), name.length >= 2, t('Please enter your name.')], [f.email.closest('.field'), !!mail, t('Please enter a valid email address.')],
+        [f.message.closest('.field'), msg.replace(aboutText.trim(), '').trim().length >= 5, t('Please write your message.')]])) return;
       err(e, ''); var b = $('button', f); busy(b, true, t('Sending'));
       ECS.sendContact({ name: name, email: mail, topic: f.topic.value, message: msg }).then(function () {
         el.innerHTML = '<div class="inq-done"><img src="/assets/capy/kapi.webp" width="120" height="120" alt=""><h3>' + esc(t('Thanks, we got your message')) + '</h3><p>' + esc(t('We\'ll reply to {email}.', { email: mail })) + '</p></div>';
@@ -1359,39 +1406,38 @@
     });
   };
 
-  /* ================= /host/plans: what the paid plans cost. For Keepers (and people starting a listing); renters are never sent here. ================= */
+  /* ================= /host/plans: what the paid plans cost. Opened from Account and from the Messages hints, never
+   * as a step of signing up: a new Keeper goes from their details straight to the listing. ================= */
   var PLAN_PRICES = { basic: { 3: 1350, 6: 2400, 12: 4200 }, verified: { 3: 2160, 6: 3840, 12: 6720 }, premium: { 3: 3240, 6: 5760, 12: 10080 } };
   var PLAN_CARDS = [
-    { id: 'basic', name: 'Basic', line: 'Never leave a renter unanswered.', cta: 'Answer every renter', above: 'Everything in Free, plus',
-      points: ['Unlimited replies to renters', 'Call and Text buttons on your listing', 'Shown above free listings'] },
-    { id: 'verified', name: 'Verified', line: 'Show renters your place is the real thing.', cta: 'Get the Verified mark', above: 'Everything in Basic, plus', flag: 'Recommended',
-      points: ['The Verified Keeper mark on your listing', 'Shown above Basic listings', '1 video of your place', 'Views and saves for each room'] },
-    { id: 'premium', name: 'Premium', line: 'Be the first place renters see.', cta: 'Put my place on top', above: 'Everything in Verified, plus',
-      points: ['Featured rooms: on top of every search', 'A brass pin on the map', 'Featured in ECStay ads and Facebook posts', 'An ECStay visit every 3 months'] },
+    { id: 'basic', name: 'Basic', line: 'Answer every renter who writes.',
+      points: ['Unlimited answers to renters', 'Call and Text buttons on your listing: signed-in renters can see your number', 'Shown above free listings'] },
+    { id: 'verified', name: 'Verified', line: 'Show renters we checked who you are.',
+      points: ['Everything in Basic', 'The Verified Keeper mark, after an ID and permit check', 'Shown above Basic listings', '1 video of your place', 'Views and saves for each room'] },
+    { id: 'premium', name: 'Premium', line: 'Be the first place renters see.',
+      points: ['Everything in Verified', 'Featured rooms: on top of every search, with a brass pin on the map', 'Featured in ECStay ads and Facebook posts', 'An ECStay visit every 3 months'] },
   ];
   HV.plans = function (host) {
-    var start = /[?&]start=1/.test(location.search);
     needUser(host, function (user) {
       Promise.all([ECS.profile().catch(function () { return {}; }), ECS.myListings().catch(function () { return []; })]).then(function (r) {
         var p = r[0] || {}, ls = r[1] || [], term = 6;
-        if (!start && !ls.length && p.role !== 'admin') { go('/host'); return; }
-        var CHECK = H.icon('check');
+        if (!ls.length && p.role !== 'admin') { go('/host'); return; }
+        var paidNow = ls.filter(function (l) { return ECS.planOn(l); });
         var Y = '<span class="pl-yes">' + esc(t('Yes')) + '</span>', N = '<span class="pl-no">' + esc(t('No')) + '</span>';
         // Each cell carries its plan's name, so on a phone the table can read as one short list per feature.
         var PLAN_COLS = ['Free', 'Basic', 'Verified', 'Premium'];
         var row = function (label, cells) { return '<tr><th scope="row">' + esc(t(label)) + '</th>' + cells.map(function (c, i) { return '<td data-plan="' + esc(t(PLAN_COLS[i])) + '">' + (c === true ? Y : c === false ? N : esc(t(c))) + '</td>'; }).join('') + '</tr>'; };
         var group = function (label) { return '<tr class="pl-group"><th colspan="5">' + esc(t(label)) + '</th></tr>'; };
         var head = function (cols) { return '<thead><tr>' + cols.map(function (c) { return '<th>' + esc(t(c)) + '</th>'; }).join('') + '</tr></thead>'; };
-        var card = function (c) {
-          return '<article class="pp-card pp-' + c.id + (c.flag ? ' pp-pick' : '') + '">' +
-            (c.flag ? '<span class="pp-flag">' + esc(t(c.flag)) + '</span>' : '') +
-            '<h2>' + esc(t(c.name)) + '</h2><p class="pp-line">' + esc(t(c.line)) + '</p>' +
-            '<p class="pp-price"><b data-price="' + c.id + '"></b><span>' + esc(t('a month')) + '</span></p>' +
-            '<p class="pp-total" data-total="' + c.id + '"></p>' +
-            '<button type="button" class="btn ' + (c.flag ? 'btn-brass' : 'btn-primary') + ' btn-block" data-choose="' + c.id + '"><span>' + esc(t(c.cta)) + '</span>' + H.icon('arrow-right') + '</button>' +
-            '<p class="pp-above">' + esc(t(c.above)) + '</p>' +
-            '<ul class="pp-points">' + c.points.map(function (x) { return '<li>' + CHECK + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul>' +
-          '</article>';
+        // One plan, one row: what it is, what it adds, what it costs, and one button that says what it does.
+        var plan = function (c) {
+          return '<li class="pn pn-' + c.id + '">' +
+            '<div class="pn-what"><h3>' + esc(t(c.name)) + '</h3><p>' + esc(t(c.line)) + '</p>' +
+              '<ul>' + c.points.map(function (x) { return '<li>' + esc(t(x)) + '</li>'; }).join('') + '</ul></div>' +
+            '<div class="pn-cost"><p class="pn-price"><b data-price="' + c.id + '"></b> ' + esc(t('a month')) + '</p>' +
+              '<p class="pn-total" data-total="' + c.id + '"></p>' +
+              '<button type="button" class="btn btn-ghost" data-choose="' + c.id + '">' + esc(t('Ask for {plan}', { plan: t(c.name) })) + '</button></div>' +
+          '</li>';
         };
         var faq = function (q, a) { return '<details class="pp-q"><summary>' + esc(t(q)) + H.icon('chev-right') + '</summary><p>' + esc(t(a)) + '</p></details>'; };
         var rank = function (n, cls, title, text, plan) {
@@ -1399,27 +1445,27 @@
         };
 
         host.innerHTML = HV.demoBar() +
-          '<div class="pp">' +
-            '<header class="pp-top">' +
-              (start ? '<ol class="pp-steps"><li class="done">' + CHECK + '<span>' + esc(t('Your details')) + '</span></li><li class="on"><i>2</i><span>' + esc(t('Choose a plan')) + '</span></li><li><i>3</i><span>' + esc(t('Add your place')) + '</span></li></ol>'
-                     : HV.back('account')) +
-              '<h1>' + esc(t('Listing is free. Pay only to be seen first.')) + '</h1>' +
-              '<p class="pp-lede">' + esc(t('Start free today. Move up any time to answer every renter and show higher in search.')) + '</p>' +
+          '<div class="pp pn-page">' +
+            '<header class="pp-top">' + HV.back('account') +
+              '<h1>' + esc(t('Plans for Keepers')) + '</h1>' +
+              '<p class="pp-lede">' + esc(t('Listing is free and stays free. A paid plan lets you answer every renter and puts your place higher in search.')) + '</p>' +
             '</header>' +
 
-            '<div class="pp-pick-term"><span>' + esc(t('Pay for')) + '</span>' +
+            '<p class="pn-notyet">' + H.icon('info') + '<span><b>' + esc(t('Paid plans are not open yet.')) + '</b> ' + esc(t('You can ask for one now. Asking costs nothing: we message you first, and nothing is charged until you agree.')) + '</span></p>' +
+
+            '<section class="pp-sec pn-now"><h2>' + esc(t('Your plan now')) + '</h2>' +
+              '<div class="pn-free"><div><h3>' + esc(paidNow.length ? t('{plan} plan', { plan: t(paidNow[0].plan.charAt(0).toUpperCase() + paidNow[0].plan.slice(1)) }) : t('Free plan')) + '</h3>' +
+              '<p>' + esc(paidNow.length ? t('Until {date}. After that your listing goes back to the Free plan and stays on ECStay.', { date: new Date(paidNow[0].plan_until + 'T12:00:00').toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }) })
+                : t('Your place listed and searchable, up to 10 photos, and answers to 5 new renters a month. No payment, no time limit.')) + '</p></div>' +
+              '<p class="pn-zero"><b>' + H.peso(0) + '</b> ' + esc(t('always')) + '</p></div></section>' +
+
+            '<section class="pp-sec"><div class="pn-head"><h2>' + esc(t('Paid plans')) + '</h2>' +
               '<div class="pp-term" role="group" aria-label="' + esc(t('How long')) + '">' +
-                [[3, '3 months', ''], [6, '6 months', 'Save 11%'], [12, '12 months', 'Save 22%']].map(function (o) {
-                  return '<button type="button" data-term="' + o[0] + '" aria-pressed="' + (o[0] === term) + '">' + esc(t(o[1])) + (o[2] ? '<em>' + esc(t(o[2])) + '</em>' : '') + '</button>';
+                [[3, '3 months', ''], [6, '6 months', '11% less'], [12, '12 months', '22% less']].map(function (o) {
+                  return '<button type="button" data-term="' + o[0] + '" aria-pressed="' + (o[0] === term) + '">' + esc(t(o[1])) + (o[2] ? ' <em>' + esc(t(o[2])) + '</em>' : '') + '</button>';
                 }).join('') + '</div></div>' +
-
-            '<div class="pp-cards">' + PLAN_CARDS.map(card).join('') + '</div>' +
-
-            '<div class="pp-free"><div><h2>' + esc(t('Free')) + ' <span>' + H.peso(0) + ' ' + esc(t('always')) + '</span></h2>' +
-              '<p>' + esc(t('Your place listed and searchable, up to 10 photos, and replies to 5 new renters a month. No payment, no time limit.')) + '</p></div>' +
-              '<button type="button" class="btn btn-ghost" data-choose="free"><span>' + esc(start ? t('Start free') : t('Stay on Free')) + '</span>' + H.icon('arrow-right') + '</button></div>' +
-
-            '<p class="pp-soon">' + H.icon('info') + '<span>' + esc(t('Paid plans open soon. Choosing one now costs nothing: we will message you before any payment. Prices are per location, for up to 3 rooms, paid once by GCash or Maya.')) + '</span></p>' +
+              '<ul class="pn-list">' + PLAN_CARDS.map(plan).join('') + '</ul>' +
+              '<p class="pp-sub">' + esc(t('Prices are per location, for up to 3 rooms, paid once for the whole term by GCash or Maya.')) + '</p></section>' +
 
             '<section class="pp-sec"><h2>' + esc(t('Where renters see you')) + '</h2>' +
             '<p class="pp-sub">' + esc(t('Search results show rooms in this order, top to bottom.')) + '</p>' +
@@ -1442,7 +1488,7 @@
             '<section class="pp-sec"><details class="pp-compare"><summary><span>' + esc(t('Compare every feature')) + '</span>' + H.icon('chev-right') + '</summary>' +
             '<div class="tbl-wrap"><table class="tbl pl-tbl">' + head(['', 'Free', 'Basic', 'Verified', 'Premium']) + '<tbody>' +
               group('Talking to renters') +
-              row('Replies to new renters', ['5 a month', 'Unlimited', 'Unlimited', 'Unlimited']) +
+              row('Answers to new renters', ['5 a month', 'Unlimited', 'Unlimited', 'Unlimited']) +
               row('Call and Text buttons on your listing', [false, true, true, true]) +
               group('Where your listing shows') +
               row('Place in search', ['Normal', 'Above free listings', 'Above Basic', 'Featured rooms, on top of every search']) +
@@ -1460,7 +1506,8 @@
 
             '<section class="pp-sec pp-faq"><h2>' + esc(t('Questions Keepers ask')) + '</h2>' +
               faq('Is listing really free?', 'Yes. The Free plan has no payment and no time limit. Your place stays listed whether or not you ever buy a plan.') +
-              faq('How do I pay?', 'Once, at the start of your term, by GCash or Maya. After you choose a plan we message you the details. Nothing is charged automatically.') +
+              faq('Who sees my mobile number?', 'On the Free plan, only our team. A paid plan adds Call and Text buttons to your listing, and renters who are signed in can then see the number and call or text you.') +
+              faq('How do I pay?', 'Once, at the start of your term, by GCash or Maya. After you ask for a plan we message you the details. Nothing is charged automatically.') +
               faq('What happens when my term ends?', 'Your listing goes back to the Free plan and stays on ECStay. You can start a new term whenever you like.') +
               faq('I have more than 3 rooms. What do I pay?', 'Each room after the third adds ₱100 for every month of your term. A second location is a separate plan.') +
             '</section>' +
@@ -1480,14 +1527,13 @@
           if (b) { term = +b.getAttribute('data-term'); paint(); return; }
           b = e.target.closest('[data-choose]'); if (!b) return;
           var id = b.getAttribute('data-choose');
-          if (id === 'free') { go(start ? '/host/new' : '/host'); return; }
           var name = id.charAt(0).toUpperCase() + id.slice(1);
           b.disabled = true;
           ECS.sendContact({ name: (p.full_name || user.name || 'Keeper').slice(0, 80), email: user.email || null, mobile: ECS.mobile(p.mobile || user.phone) || null, topic: 'partner',
             message: 'Plan request: ' + name + ', ' + term + ' months (' + H.peso(PLAN_PRICES[id][term]) + '). Sent from the plans page' + (p.mobile ? '. Mobile: ' + p.mobile : '') + '.' })
             .then(function () {
               H.toast(t('Got it. We will message you about the {plan} plan.', { plan: t(name) }));
-              if (start) go('/host/new'); else { b.textContent = t('Request sent'); }
+              b.textContent = t('Asked. We will message you.');
             }).catch(function (x) { b.disabled = false; H.toast(x.message || t('Something went wrong. Please try again.')); });
         });
       }).catch(function () { host.innerHTML = '<div class="host-wrap"><p class="host-error">' + esc(t('Something went wrong. Please try again.')) + '</p></div>'; });
