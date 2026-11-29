@@ -4027,3 +4027,6 @@ body:has(.browse.is-saved) .chips-row { display: none; }
 .nf.room-missing { max-width: 560px; padding: 56px 16px 72px; }
 .nf.room-missing h1 { font-size: 28px; margin-bottom: 0; }
 .nf.room-missing p { margin: 12px auto 24px; color: var(--ink-2); }
+
+/* Round 5, worker C: the one Tagalog line on top of the English legal pages (Privacy Notice, Terms of Use) when TL is on. */
+.doc .doc-lang-note { margin: 0 0 24px; padding: 12px 16px; background: var(--surface); border-radius: var(--r-ctl); color: var(--text); font-size: 14px; line-height: 1.5; }

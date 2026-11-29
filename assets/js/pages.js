@@ -82,7 +82,7 @@ window.ECS_PAGES = {
 <section>
 <h2>For Keepers</h2>
 <details><summary>How do I create an account?</summary>
-<p>Tap List your place. Sign in with Google, or type your email and we will send you a 6-digit code. Your account is set up the first time you sign in.</p>
+<p>Tap Become a Keeper. Sign in with Google, or type your email and we will send you a 6-digit code. Your account is set up the first time you sign in.</p>
 </details>
 <details><summary>How does signing in with a code work?</summary>
 <p>We email you a 6-digit code. Enter it on the site and you are in, with no password to remember. If it does not arrive within a few minutes, check your spam folder, then ask for a new one. Each code works once, for a short time. Never share it with anyone, even someone who says they are from ECStay.</p>
