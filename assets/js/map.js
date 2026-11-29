@@ -129,6 +129,47 @@
       var markers = {}, shown = {}, list = [], listKey = null, hoverId = null, selectedId = null, popup = null;
       var wantBox = null, moveT = 0, placeMarker = null;
 
+      /* Schools on the rooms map, phones included: each keeps its name where there is room for it. Price pins come
+         first, then the school the search is near, then the rest in order. A name goes to its usual side, else the
+         other side, else under the mark; with no room at all the mark stays without it. A mark that a price pin or
+         an earlier school sits on is not drawn (its name may still fit under the pin), and comes back on zooming in. */
+      var schoolEls = Array.prototype.slice.call(el.querySelectorAll('.school-pin')), nearName = '', tidyQ = 0;
+      function hits(a, b, pad) { return a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad; }
+      function tidySchools() {
+        tidyQ = 0;
+        var box = el.getBoundingClientRect();
+        var taken = Array.prototype.map.call(el.querySelectorAll('.pin > span, .cluster-pin > span'), function (p) { return p.getBoundingClientRect(); })
+          .concat(Array.prototype.map.call(el.querySelectorAll('.place-dot, .place-name'), function (p) { return p.getBoundingClientRect(); }));
+        var pins = el.querySelectorAll('.pin > span, .cluster-pin > span').length;
+        var order = schoolEls.slice().sort(function (a, b) { return (b.title === nearName ? 1 : 0) - (a.title === nearName ? 1 : 0); });
+        order.forEach(function (s) {
+          var d = s.querySelector('.school-dot').getBoundingClientRect(), n = s.querySelector('.school-name').getBoundingClientRect();
+          var w = n.width, h = n.height, cy = (d.top + d.bottom) / 2, cx = (d.left + d.right) / 2;
+          var free = function (r, pad) { return !taken.some(function (t) { return hits(r, t, pad); }); };
+          var over = taken.filter(function (t) { return hits(d, t, 1); })[0], dotOk = !over;
+          // under the mark; or, when a price pin sits on the mark, under that pin's tail
+          var bTop = dotOk ? d.bottom + 4 : Math.max(cy + 4, over.bottom + 11);
+          var spots = {
+            r: { left: d.right + 5, right: d.right + 5 + w, top: cy - h / 2, bottom: cy + h / 2 },
+            l: { left: d.left - 5 - w, right: d.left - 5, top: cy - h / 2, bottom: cy + h / 2 },
+            b: { left: cx - w / 2, right: cx + w / 2, top: bTop, bottom: bTop + h },
+          };
+          // a name with no mark makes sense under a price pin only (under another school's mark it would read as that school's)
+          var tries = dotOk ? (s.classList.contains('left') ? ['l', 'r', 'b'] : ['r', 'l', 'b']) : taken.indexOf(over) < pins ? ['b'] : [], at = '';
+          if (dotOk) taken.push(d);
+          for (var i = 0; i < tries.length && !at; i++) {
+            var r = spots[tries[i]];
+            if (r.left >= box.left + 2 && r.right <= box.right - 2 && free(r, 3)) { at = tries[i]; taken.push(r); }
+          }
+          s.classList.toggle('sp-nodot', !dotOk);
+          s.classList.toggle('sp-bare', !at);
+          s.style.setProperty('--sp-b', at === 'b' ? (bTop - d.top) + 'px' : '');
+          ['l', 'r', 'b'].forEach(function (k) { s.classList.toggle('sp-' + k, at === k); });
+        });
+      }
+      function tidySoon() { if (!tidyQ) tidyQ = requestAnimationFrame(tidySchools); }
+      el.classList.add('map-tidy');
+
       function geo(items) {
         return {
           type: 'FeatureCollection',
@@ -177,6 +218,7 @@
         Object.keys(shown).forEach(function (k) { if (!next[k]) shown[k].remove(); });
         shown = next;
         paintStates();
+        tidySoon();
       }
 
       function paintStates() {
@@ -280,8 +322,10 @@
         map.addSource('rooms', { type: 'geojson', data: geo(list), cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
         map.addLayer({ id: 'rooms-hit', type: 'circle', source: 'rooms', paint: { 'circle-radius': 1, 'circle-opacity': 0 } });
         map.on('render', sync);
+        map.on('move', tidySoon);
         map.on('click', function () { closeCard(); });
         if (wantBox) fitBox(wantBox); else fit(list, false);
+        tidySoon();
       });
       document.addEventListener('havn:saved', paintStates);
 
@@ -302,6 +346,7 @@
         hover: function (id, on) { hoverId = on ? id : (hoverId === id ? null : hoverId); paintStates(); },
         // The mall / hospital / office the search is "near" (schools already have their own markers).
         setPlace: function (p) {
+          nearName = p && !p.kind ? p.name : ''; tidySoon();
           if (placeMarker && placeMarker._havnId === (p && p.id)) return;
           if (placeMarker) { placeMarker.remove(); placeMarker = null; }
           if (!p || !p.kind) return;

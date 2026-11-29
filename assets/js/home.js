@@ -8,21 +8,15 @@
 
   var KIND_ICON = { mall: 'bag', hospital: 'hospital', work: 'briefcase' };
 
-  // Room types as tabs (header on computers, under the search on phones).
-  var TABS = [
-    { icon: 'grid', label: 'All rooms', type: '' },
-    { icon: 'bed', label: 'Bedspace', type: 'Bedspace' },
-    { icon: 'users', label: 'Shared room', type: 'Shared room' },
-    { icon: 'door', label: 'Private room', type: 'Private room' },
-    { icon: 'sofa', label: 'Studio', type: 'Studio' },
-  ];
-  HV.tabs = function (api, cls) {
-    return '<nav class="tabs ' + (cls || '') + '" aria-label="' + H.esc(t('Room type')) + '">' + TABS.map(function (x) {
-      var on = !x.type;
-      return '<a class="tab' + (on ? ' on' : '') + '" href="' + (x.type ? api.url({ types: [x.type] }) : '/') + '" data-link' + (on ? ' aria-current="page"' : '') + '>' +
-        H.icon(x.icon) + '<span>' + H.esc(t(x.label)) + '</span></a>';
-    }).join('') + '</nav>';
-  };
+  /* Room types. On a computer the search has its own "Room type" box, so the header carries no second set (the app
+   * shell still asks for one: it gets nothing). On phones and tablets, where that box is not shown, the types are a
+   * plain row of links under the search, in the same style as the "Rooms near" places. No icons: the words say it. */
+  HV.tabs = function () { return ''; };
+  function typeLinks(api) {
+    return '<p class="hero-near hero-types"><span>' + H.esc(t('Room type')) + '</span><span class="hp-c">' + HAVN_ROOM_TYPES.map(function (x) {
+      return '<a href="' + api.url({ types: [x] }) + '" data-link>' + H.esc(t(x)) + '</a>';
+    }).join('') + '</span></p>';
+  }
 
   function rows() {
     var near = function (id) { var p = H.school(id); return { icon: p.kind ? KIND_ICON[p.kind] : 'cap', title: t('Rooms near {place}', { place: p.short }), s: { place: 'school:' + id }, school: id }; };
@@ -46,11 +40,11 @@
         '<h1 id="top-t">' + H.esc(t('Boarding houses, bedspaces and rooms for rent in Davao City')) + '</h1>' +
         '<p class="hero-sub">' + H.esc(t('Find a place near your school or work, with the walking time, the monthly price and the exact spot on the map.')) + '</p></div>' +
       '<div class="top-search">' + api.searchHtml + '</div>' +
-      (near.length ? '<p class="hero-near"><span>' + H.esc(t('Rooms near')) + '</span>' + near.map(function (p) {
+      (near.length ? '<p class="hero-near"><span>' + H.esc(t('Rooms near')) + '</span><span class="hp-c">' + near.map(function (p) {
         return '<a href="' + api.url({ place: 'school:' + p.id }) + '" data-link>' + H.esc(p.short) + '</a>';
-      }).join('') + '</p>' : '') +
-    '</div></section>' +
-    HV.tabs(api, 'tabs-band');
+      }).join('') + '</span></p>' : '') +
+      typeLinks(api) +
+    '</div></section>';
   }
 
   /* The street plan (/assets/scene/davao-streets.webp): the real streets of central Davao (OpenStreetMap), drawn
