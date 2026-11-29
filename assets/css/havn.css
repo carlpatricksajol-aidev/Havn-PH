@@ -3276,6 +3276,38 @@ body:has(.browse.is-saved) .chips-row { display: none; }
   .facts > div:nth-child(2) { padding-left: 0; border-left: 0; }
 }
 
+/* Keeper editor on a phone: a field alone in its row takes the whole row (the curfew choice was cut to "Gate closes at 1"). */
+@media (max-width: 639px) { .ed-grid > .field:only-child { grid-column: 1 / -1; } }
+.acct-av .i { width: 16px; height: 16px; }
+/* While the listings are on their way: rows in the shape of the list, not "nothing found". */
+.load-rows { display: grid; }
+.load-row { display: grid; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+.lr-img { aspect-ratio: 16 / 10; border-radius: var(--r-card); background: var(--surface); }
+.lr-t { display: grid; gap: 12px; align-content: start; }
+.lr-t i { height: 14px; width: 60%; border-radius: 4px; background: var(--surface); }
+.lr-t i:first-child { height: 18px; width: 44%; }
+.lr-t i:last-child { width: 28%; }
+.rl-photo { aspect-ratio: 16 / 9; margin-top: 24px; border-radius: var(--r-card); background: var(--surface); }
+.h-loading { padding-top: 32px; }
+@media (min-width: 640px) {
+  .load-row { grid-template-columns: 220px minmax(0, 1fr); gap: 24px; }
+  .lr-img { aspect-ratio: 4 / 3; }
+  .rl-photo { aspect-ratio: 16 / 6; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lr-img, .lr-t i, .rl-photo { animation: lr-wait 1.2s ease-in-out infinite alternate; }
+  @keyframes lr-wait { to { opacity: .5; } }
+}
+/* Room page on a phone: air between the photo and the title (a rule for the Back link was closing it), the price
+   said once (the bar at the bottom has it), and a school's full name on two lines instead of cut off. */
+@media (max-width: 1023px) {
+  .room-back + .room-head { padding-top: 20px; }
+  .price-card .pc-price, .price-card .pc-status { display: none; }
+  .price-card .pc-costs { margin-top: 0; }
+  .room-intro { margin-bottom: 24px; }
+}
+@media (max-width: 639px) { .dist small { white-space: normal; } }
+
 /* ---- One type scale for the renter pages: 12, 14, 16, 18 for text; 22, 28, 40, 48 for headings (was 24 sizes).
    The logo wordmark keeps its own size: it is drawn to sit with the mark. ---- */
 :root .tag, :root .room-head h1 .tag, :root .plan-credit, :root .pc-note, :root .foot-note, :root .auth-legal, :root .g-count, :root .cb-status,

@@ -162,6 +162,7 @@
    * a short note instead of an empty page. */
   function rooms(api) {
     var all = api.list({});
+    if (!all.length && window.ECS && !ECS.listingsLoaded) return '<section class="h-loading">' + H.loadingRows(3) + '</section>';
     if (!all.length) {
       return '<section class="h-empty">' + ic('home', 'h-ic') + '<div><h2>' + H.esc(t('The first boarding houses are being added')) + '</h2>' +
         '<p>' + H.esc(t('We review every listing before it goes live. Have a place to rent out? You can list it now.')) + '</p></div>' +

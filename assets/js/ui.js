@@ -40,6 +40,12 @@
   /* Walking minutes: straight line x1.3 for streets, at 4.8 km/h. */
   H.walkMin = function (km) { return Math.max(1, Math.round((km * 1.3) / 4.8 * 60)); };
 
+  /* Rows shown while the listings are still on their way. */
+  H.loadingRows = function (n) {
+    var out = ''; for (var i = 0; i < (n || 3); i++) out += '<div class="load-row"><span class="lr-img"></span><span class="lr-t"><i></i><i></i><i></i></span></div>';
+    return '<div class="load-rows" role="status" aria-label="' + H.esc(t('Loading rooms')) + '">' + out + '</div>';
+  };
+
   H.schoolsByDistance = function (l) {
     return HAVN_SCHOOLS.map(function (s) { return { school: s, km: H.km(l, s) }; })
       .sort(function (a, b) { return a.km - b.km; });

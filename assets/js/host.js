@@ -644,7 +644,7 @@
         var nm = splitName(p, user);
         host.innerHTML = HV.demoBar() +
           (welcome ? '<div class="auth">' + authBg() + '<a href="/" class="auth-logo" data-link data-home aria-label="ECStay, home"><img src="/assets/brand/ecstay-mark.svg" width="54" height="36" alt=""><span class="logo-word">ECStay</span></a>' + '<div class="auth-card auth-details">' : '<div class="host-wrap host-narrow kx-sub">') +
-            (welcome ? '<h1>' + esc(t('A few details first')) + '</h1><p class="auth-sub">' + esc(t('So Keepers and our team can reach you. Your mobile number is never shown publicly.')) + '</p>'
+            (welcome ? '<h1>' + esc(t('A few details first')) + '</h1><p class="auth-sub">' + esc(keeper ? t('So our team can reach you about your listing. Your mobile number is never shown publicly.') : t('So Keepers and our team can reach you. Your mobile number is never shown publicly.')) + '</p>'
               : HV.back('account') + '<h1>' + esc(t('Your details')) + '</h1>') +
             '<form class="host-form" novalidate>' +
               '<div class="field-pair">' +
@@ -679,7 +679,7 @@
           if (f.marketing_ok) row.marketing_ok = f.marketing_ok.checked;
           if (welcome && !p.joined_as) row.joined_as = keeper ? 'keeper' : 'renter';
           ECS.saveProfile(row)
-            .then(function () { if (welcome) go(next); else { busy(b, false); H.toast(t('Saved')); } })
+            .then(function () { if (ECS.user) ECS.user.name = row.full_name; document.dispatchEvent(new CustomEvent('ecs:auth')); if (welcome) go(next); else { busy(b, false); H.toast(t('Saved')); } })
             .catch(function (x) { busy(b, false); err(e, x.message); });
         });
       });
@@ -704,7 +704,13 @@
   }
   function areaAt(v) {
     var one = function (x) { var k = areaKey(x); return k.length < 3 ? null : AREA_HAND[k] || (AREAS && AREAS[k]) || null; };
-    return one(v) || one(String(v || '').split(',')[0]);
+    // part of a name ("Catalunan" for Catalunan Grande): the shortest name that starts with what was typed
+    var part = function (x) {
+      var k = areaKey(x), best = ''; if (k.length < 5 || !AREAS) return null;
+      for (var n in AREAS) if (n.lastIndexOf(k, 0) === 0 && (!best || n.length < best.length)) best = n;
+      return best ? AREAS[best] : null;
+    };
+    return one(v) || one(String(v || '').split(',')[0]) || part(String(v || '').split(',')[0]);
   }
   var AREA_AT = { 'poblacion': [7.0700, 125.6090], 'bajada': [7.0880, 125.6120], 'obrero': [7.0840, 125.6150], 'matina': [7.0600, 125.5900], 'ma-a': [7.0890, 125.5830], 'mintal': [7.0910, 125.5020], 'buhangin': [7.1110, 125.6150] };
   var AREA_HAND = {}; Object.keys(AREA_AT).forEach(function (k) { AREA_HAND[areaKey(k)] = AREA_AT[k]; });
@@ -712,7 +718,10 @@
   HV.editor = function (host, id) {
     HV.leave();
     needUser(host, function () {
-      var p = id ? ECS.listing(id) : ECS.saveListing({ rooms: [], amenities: [], photos: [], rules: {} });
+      // "Add a listing" opens a draft nobody has typed in yet, if there is one, instead of making one more blank listing.
+      var fresh = function () { return ECS.saveListing({ rooms: [], amenities: [], photos: [], rules: {} }); };
+      var blank = function (x) { return (!x.status || x.status === 'draft') && !String(x.name || '').trim() && !String(x.area || '').trim() && !String(x.description || '').trim() && !(x.rooms || []).length && !(x.photos || []).length && typeof x.lat !== 'number'; };
+      var p = id ? ECS.listing(id) : ECS.myListings().then(function (ls) { var b = (ls || []).filter(blank)[0]; return b ? ECS.listing(b.id) : fresh(); }, fresh);
       Promise.all([p, ECS.profile().catch(function () { return {}; })]).then(function (r) {
         var l = r[0], prof = r[1] || {};
         if (!id) { history.replaceState(null, '', '/host/edit/' + l.id); }
@@ -948,8 +957,8 @@
       return '<section class="ed-room" data-type="' + esc(r.type) + '">' +
         '<div class="ed-room-h"><h3>' + esc(t(r.type)) + '</h3><button type="button" class="ed-room-x" data-remove-type="' + esc(r.type) + '">' + H.icon('trash') + '<span>' + esc(t('Remove')) + '</span></button></div>' +
         '<div class="ed-grid">' +
-          '<label class="field" data-f="price"><span>' + esc(t(bed ? 'Price per person a month (₱)' : studio ? 'Price per unit a month (₱)' : 'Price per room a month (₱)')) + '</span><input type="number" inputmode="numeric" min="500" step="50" data-k="price" value="' + (r.price || '') + '" placeholder="' + (bed ? '2500' : '6000') + '"></label>' +
-          '<label class="field" data-f="count"><span>' + esc(t(bed ? 'Beds available' : studio ? 'Units available' : 'Rooms available')) + '</span><input type="number" inputmode="numeric" min="1" max="200" data-k="count" value="' + (r.count || '') + '" placeholder="1"></label>' +
+          '<label class="field" data-f="price"><span>' + esc(t(bed ? 'Price per person a month (₱)' : studio ? 'Price per unit a month (₱)' : 'Price per room a month (₱)')) + '</span><input type="number" inputmode="numeric" min="500" step="50" data-k="price" value="' + (r.price || '') + '" placeholder="' + esc(t('e.g. {n}', { n: bed ? '2500' : '6000' })) + '"></label>' +
+          '<label class="field" data-f="count"><span>' + esc(t(bed ? 'Beds available' : studio ? 'Units available' : 'Rooms available')) + '</span><input type="number" inputmode="numeric" min="1" max="200" data-k="count" value="' + (r.count || '') + '" placeholder="' + esc(t('e.g. {n}', { n: 1 })) + '"></label>' +
           '<label class="field" data-f="advance"><span>' + esc(t('Advance')) + '</span>' + sel('advance', r.advance) + '</label>' +
           '<label class="field" data-f="deposit"><span>' + esc(t('Deposit')) + '</span>' + sel('deposit', r.deposit) + '</label>' +
           '<label class="field ed-wide" data-f="from"><span>' + esc(t('Available from')) + '</span><select data-k="from">' + monthsAhead(13).map(function (m, i) { return '<option value="' + m.v + '"' + (r.from === m.v || (i === 0 && (!r.from || r.from < m.v)) ? ' selected' : '') + '>' + esc(m.l) + '</option>'; }).join('') + '</select></label>' +
@@ -1293,7 +1302,7 @@
           '<label class="field"><span>' + esc(t('Move-in month')) + '</span><select name="move_in">' + ms.map(function (m, i) { return '<option' + (i === 0 ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '<option value="">' + esc(t('Not sure yet')) + '</option></select></label>' +
           '<label class="field"><span>' + esc(t('Your message')) + '</span><textarea name="message" rows="4" maxlength="1000">' + esc(t('Hi! Is this still available? I\'d like to see the room.')) + '</textarea></label>' +
           '<p class="field-err" role="alert" hidden></p>' +
-          '<p class="fine">' + t('The Keeper gets your name, mobile and message. See our {privacy}. Never pay before you\'ve seen the room.', { privacy: '<a href="/privacy" target="_blank">' + esc(t('Privacy Notice')) + '</a>' }) + '</p>' +
+          '<p class="fine">' + t(l.sample ? 'The ECStay team gets your name, mobile and message. See our {privacy}. Never pay before you\'ve seen the room.' : 'The Keeper gets your name, mobile and message. See our {privacy}. Never pay before you\'ve seen the room.', { privacy: '<a href="/privacy" target="_blank">' + esc(t('Privacy Notice')) + '</a>' }) + '</p>' +
         '</form>',
       foot: '<button type="button" class="btn btn-primary btn-block" data-inq-send>' + H.icon('message') + '<span>' + esc(t('Send message')) + '</span></button>',
       focus: '[name=renter_name]',

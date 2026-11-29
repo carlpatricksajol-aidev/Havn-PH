@@ -21,6 +21,10 @@
 
   R.render = function (host, l) {
     R.destroy();
+    if (!l && window.ECS && !ECS.listingsLoaded) {   // still loading: not "removed"
+      host.innerHTML = '<article class="room" aria-busy="true"><div class="rl-photo"></div>' + H.loadingRows(1) + '</article>';
+      return;
+    }
     if (!l) {
       host.innerHTML = '<div class="room-missing">' +
         '<h1>' + H.esc(t('Room not found')) + '</h1><p>' + H.esc(t('This room may have been removed.')) + '</p>' +

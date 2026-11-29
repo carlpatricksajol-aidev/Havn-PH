@@ -192,7 +192,7 @@
       // Account menu, at every width: a button that opens a short list, with Log out at the end.
       '<div class="acct">' +
         '<button type="button" class="acct-btn' + (/^\/host/.test(location.pathname) ? ' on' : '') + '" aria-expanded="false" aria-controls="acct-menu" aria-label="' + H.esc(t('Account menu')) + '" data-acct>' +
-          '<span class="acct-av" aria-hidden="true">' + H.esc((nm || who || '?').charAt(0).toUpperCase()) + '</span>' +
+          '<span class="acct-av" aria-hidden="true">' + (/^[a-z\u00c0-\u024f]/i.test(nm || who) ? H.esc((nm || who).charAt(0).toUpperCase()) : H.icon('user')) + '</span>' +
           '<span class="acct-lbl">' + H.esc(t('Account')) + '</span>' + H.icon('chev-down', 'acct-chev') +
         '</button>' +
         '<div class="acct-menu" id="acct-menu" hidden>' +
@@ -656,7 +656,11 @@
     var sortSel = $('#sort');
     if (sortSel) sortSel.value = S.sort;
     if (!list.length) {
-      if (S.saved) {
+      var waiting = window.ECS && !ECS.listingsLoaded && !HAVN_LISTINGS.length;
+      if (waiting && (!S.saved || H.saved.count())) {
+        if (!S.saved) $('#results-title').textContent = t('Rooms in Davao City');
+        box.innerHTML = H.loadingRows(3);
+      } else if (S.saved) {
         box.innerHTML = '<div class="empty">' + EMPTY_ART + '<h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</p>' +
           '<a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('Browse rooms')) + '</a></div>';
       } else if (boxOn(S) && results(S, true).length) {
@@ -667,6 +671,11 @@
           '<button type="button" class="btn btn-primary" data-clear-map>' + H.esc(t('Show all rooms')) + '</button></div>' +
           '<h2 class="sub-head">' + H.esc(t('Nearest rooms')) + '</h2>' +
           '<div class="grid">' + near.map(function (l) { return A.cardHtml(l, false); }).join('') + '</div>';
+      } else if (!HAVN_LISTINGS.length) {
+        // nothing is listed at all: say so, do not blame filters that are not set
+        box.innerHTML = '<div class="empty">' + EMPTY_ART + '<h2>' + H.esc(t('The first boarding houses are being added')) + '</h2>' +
+          '<p>' + H.esc(t('We review every listing before it goes live. Have a place to rent out? You can list it now.')) + '</p>' +
+          '<a class="btn btn-primary" href="/list" data-link>' + H.esc(t('Become a Keeper')) + '</a></div>';
       } else {
         var alt = HAVN_LISTINGS.filter(function (l) { return l.status !== 'full'; }).slice(0, 3);
         box.innerHTML = '<div class="empty">' + EMPTY_ART + '<h2>' + H.esc(t('No boarding houses match your filters')) + '</h2>' +

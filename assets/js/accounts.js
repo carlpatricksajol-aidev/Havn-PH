@@ -571,8 +571,9 @@
     };
   };
   // The site was opened, or a place was searched: counted once a day per browser (per place), with no personal data.
+  var LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname);   // a developer's copy does not count as a visitor
   ECS.track = function (kind, key) {
-    if (ECS.mode !== 'live') return;
+    if (ECS.mode !== 'live' || LOCAL) return;
     key = String(key || '').trim().toLowerCase().slice(0, 60);
     if (kind === 'search' && key.length < 2) return;
     var day = manilaDay(), m = H.store.get('ecs-tracked', null);
@@ -584,21 +585,21 @@
   setTimeout(function () { ECS.track('visit'); }, 1500);
   // A renter opened or saved a real listing: counted for its Keeper, once a day per browser.
   ECS.count = function (l, kind) {
-    if (ECS.mode !== 'live' || !l || !l.live || !l.dbId) return;
+    if (ECS.mode !== 'live' || LOCAL || !l || !l.live || !l.dbId) return;
     var day = manilaDay(), m = H.store.get('ecs-counted', null);
     if (!m || m.day !== day) m = { day: day, ids: {} };
     var k = kind + ':' + l.dbId; if (m.ids[k]) return;
     m.ids[k] = 1; H.store.set('ecs-counted', m);
     ECS.countListing(l.dbId, kind);
   };
-  // Live listings join the samples on the rooms list and map.
+  // Live listings join the samples on the rooms list and map. Until they have arrived, pages show loading rows, not "nothing found".
+  ECS.listingsLoaded = false;
   if (ECS.mode !== 'off') {
     ECS.listingsReady = ECS.liveListings().then(function (rows) {
       var have = {}; HAVN_LISTINGS.forEach(function (l) { have[l.id] = true; });
       rows.map(ECS.toSite).filter(function (l) { return !have[l.id] && l.photos.length && typeof l.lat === 'number'; }).forEach(function (l) { HAVN_LISTINGS.unshift(l); });
-      document.dispatchEvent(new CustomEvent('havn:listings'));
-    }).catch(function () {});
-  } else ECS.listingsReady = Promise.resolve();
+    }).catch(function () {}).then(function () { ECS.listingsLoaded = true; document.dispatchEvent(new CustomEvent('havn:listings')); });
+  } else { ECS.listingsLoaded = true; ECS.listingsReady = Promise.resolve(); }
 
   // The signed-in person, kept current for the header.
   ECS.user = null;
