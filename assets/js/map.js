@@ -98,6 +98,11 @@
       if (opts.names) st.layers.forEach(function (l) { if (l.id === 'highway-name-minor') l.minzoom = opts.names; else if (l.id === 'highway-name-path') l.minzoom = opts.names + 1; });
       var map = new ml.Map({
         container: el,
+        // the map's own buttons and hints, in the chosen language
+        locale: { 'NavigationControl.ZoomIn': t('Zoom in'), 'NavigationControl.ZoomOut': t('Zoom out'), 'GeolocateControl.FindMyLocation': t('Find my location'),
+          'AttributionControl.ToggleAttribution': t('Toggle attribution'), 'Map.Title': t('Map'), 'Marker.Title': t('Map marker'),
+          'CooperativeGesturesHandler.WindowsHelpText': t('Use Ctrl + scroll to zoom the map'), 'CooperativeGesturesHandler.MacHelpText': t('Use ⌘ + scroll to zoom the map'),
+          'CooperativeGesturesHandler.MobileHelpText': t('Use two fingers to move the map') },
         style: st,
         interactive: !opts.still,
         center: opts.center || DAVAO,

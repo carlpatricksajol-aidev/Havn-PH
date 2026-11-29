@@ -234,7 +234,7 @@
     }
     hdr.innerHTML =
       '<div class="hdr">' +
-        '<a href="/" class="logo" data-link data-home aria-label="ECStay, home"><img class="logo-icon" src="/assets/brand/ecstay-mark.svg" width="45" height="30" alt=""><span class="logo-word">ECStay</span></a>' +
+        '<a href="/" class="logo" data-link data-home aria-label="' + H.esc(t('ECStay, home')) + '"><img class="logo-icon" src="/assets/brand/ecstay-mark.svg" width="45" height="30" alt=""><span class="logo-word">ECStay</span></a>' +
         middle +
         '<div class="hdr-actions">' +
           accountLinks(savedN) +
@@ -807,7 +807,7 @@
           '<div>' + a('/about', 'About') + a('/help', 'Help') + a('/contact', 'Contact') +
             (HAVN_CONFIG.facebook ? '<a href="' + H.esc(HAVN_CONFIG.facebook) + '" target="_blank" rel="noopener">Facebook</a>' : '') + '</div>' +
           '<div>' + a('/rooms', 'All rooms') + a('/rooms?saved=1', 'Saved rooms') + a('/help#stay-safe', 'Stay safe') + '</div>' +
-          '<div>' + a('/list', 'Become a Keeper') + a('/listing-standards', 'Keeper standards') + (window.ECS && ECS.enabled() ? a('/signin?next=/host', 'Sign in') : '') + '</div>' +
+          '<div>' + a('/list', 'Become a Keeper') + a('/listing-standards', 'Keeper standards') + (window.ECS && ECS.enabled() ? (ECS.user ? a('/host', H.store.get('ecs-keeper', false) ? 'Keeper home' : 'Your account') : a('/signin?next=/host', 'Sign in')) : '') + '</div>' +
           '<div>' + a('/privacy', 'Privacy Notice') + a('/terms', 'Terms of Use') + '</div>' +
         '</nav>' +
         '<div class="foot-bar">' +
@@ -938,7 +938,7 @@
     renderHeader();
     renderHome();
     renderNav();
-    document.title = 'Boarding houses, bedspaces and rooms for rent in Davao City · ECStay';
+    document.title = t('Boarding houses, bedspaces and rooms for rent in Davao City') + ' · ECStay';   // search engines read it in English: they never have Tagalog switched on
     A.canon('/', false);
     window.scrollTo(0, fromRoom ? homeScroll : 0);
   }
@@ -1047,8 +1047,8 @@
       return '<section class="f-sec"><h3>' + H.esc(t('Price per month')) + '</h3>' +
           '<div class="range" style="--a:' + pct(D.min) + '%;--b:' + pct(D.max) + '%">' +
             '<div class="range-track"></div>' +
-            '<input type="range" id="f-min" min="' + PRICE_MIN + '" max="' + PRICE_MAX + '" step="' + PRICE_STEP + '" value="' + D.min + '" aria-label="Minimum price">' +
-            '<input type="range" id="f-max" min="' + PRICE_MIN + '" max="' + PRICE_MAX + '" step="' + PRICE_STEP + '" value="' + D.max + '" aria-label="Maximum price">' +
+            '<input type="range" id="f-min" min="' + PRICE_MIN + '" max="' + PRICE_MAX + '" step="' + PRICE_STEP + '" value="' + D.min + '" aria-label="' + H.esc(t('Minimum price')) + '">' +
+            '<input type="range" id="f-max" min="' + PRICE_MIN + '" max="' + PRICE_MAX + '" step="' + PRICE_STEP + '" value="' + D.max + '" aria-label="' + H.esc(t('Maximum price')) + '">' +
           '</div><p class="range-out" id="f-range-out">' + rangeText() + '</p></section>' +
         '<label class="f-switch"><span>' + H.esc(t('Only rooms available now')) + '</span><input type="checkbox" id="f-avail"' + (D.avail ? ' checked' : '') + '><i aria-hidden="true"></i></label>' +
         '<section class="f-sec"><h3>' + H.esc(t('Near school')) + '</h3><div class="chip-wrap">' + schools + '</div></section>' +

@@ -151,7 +151,7 @@
   }
   function authShell(keeper, step, cls, back) {
     return '<div class="auth">' +
-      '<header class="auth-top"><a href="/" class="auth-logo" data-link data-home aria-label="ECStay, home"><img src="/assets/brand/ecstay-mark.svg" width="54" height="36" alt=""><span class="logo-word">ECStay</span></a>' +
+      '<header class="auth-top"><a href="/" class="auth-logo" data-link data-home aria-label="' + esc(t('ECStay, home')) + '"><img src="/assets/brand/ecstay-mark.svg" width="54" height="36" alt=""><span class="logo-word">ECStay</span></a>' +
         (back ? '<button type="button" class="auth-leave" data-auth-leave>' + H.icon('arrow-left') + '<span>' + esc(t('Back')) + '</span></button>' : '') + '</header>' +
       '<div class="auth-main"><div class="auth-col">' + (keeper ? '<p class="auth-step">' + esc(t('Step {n} of 3', { n: step + 1 })) + '</p>' : '') + '<div class="auth-card' + (cls ? ' ' + cls : '') + '" aria-live="polite"></div></div>' + authSide(keeper, step) + '</div>' +
     '</div>';

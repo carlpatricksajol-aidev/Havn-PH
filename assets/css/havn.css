@@ -4030,3 +4030,391 @@ body:has(.browse.is-saved) .chips-row { display: none; }
 
 /* Round 5, worker C: the one Tagalog line on top of the English legal pages (Privacy Notice, Terms of Use) when TL is on. */
 .doc .doc-lang-note { margin: 0 0 24px; padding: 12px 16px; background: var(--surface); border-radius: var(--r-ctl); color: var(--text); font-size: 14px; line-height: 1.5; }
+
+
+/* ================= Round 5, worker A: the renter's account page and the phone details of the renter side ================= */
+
+/* ---- 1. "Your account" for a renter: one plain column, the Keeper side's own blocks (kx-sec, kx-card, kl) ---- */
+.kx.kx-renter { display: block; --kx-bar: 0px; }
+.kx-renter .kx-main { max-width: calc(760px + 2 * var(--gut)); margin-inline: auto; padding: 24px var(--gut) 64px; }
+.kx-renter .kx-main > * { max-width: none; }
+.kx-renter .kx-head h1 { font-size: 28px; line-height: 1.15; }
+@media (min-width: 1024px) { .kx-renter .kx-main { padding-top: 40px; padding-bottom: 96px; } }
+/* if the phone bottom bar is shown on this page, the last line clears it */
+@media (max-width: 1023px) { body:has(#bottom-nav:not([hidden])) .kx-renter .kx-main { padding-bottom: calc(var(--nav-h) + 40px); } }
+
+/* a room they asked about: photo, name, area and price, the last message, where it stands */
+.kx-renter .ra { align-items: start; }
+.kx-renter .ra > .i { align-self: center; }
+.ra-last { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+.ra-state { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: 4px; font-size: 14px; font-weight: 600; line-height: 1.45; color: var(--ink-2); }
+.ra-state i { flex: none; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; }
+.ra-state.new { color: var(--evergreen); }
+.ra-state.new i { background: currentColor; }
+.ra-state time { font-weight: 400; color: var(--muted); }
+
+/* nothing asked yet: say so, and the one way forward */
+.rx-empty { display: grid; justify-items: start; gap: 16px; padding: 20px 16px; }
+.rx-empty p { max-width: 52ch; color: var(--ink-2); }
+.rx-empty b { font-weight: 600; color: var(--text); }
+.kx-renter .rx-none .i { color: var(--muted); }
+
+/* saved rooms: the rooms list's own row (photo left, facts right, the heart on the photo), sized for this column */
+.rx-saved .card { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px 16px; }
+.rx-saved .card + .card { border-top: 1px solid var(--hair); }
+.rx-saved .card-media { aspect-ratio: 4 / 3; border-radius: var(--r-chip); }
+.rx-saved .card-body { padding-top: 0; min-width: 0; }
+.rx-saved .status { display: none; }
+.rx-saved .card-st { display: inline; }
+.rx-saved .card-title { justify-content: flex-start; font-size: 16px; }
+.rx-saved .card-name, .rx-saved .card-near, .rx-saved .card-meta { font-size: 14px; }
+.rx-saved .card-price { margin-top: 4px; font-size: 14px; }
+.rx-saved .card-price b { font-size: 16px; }
+.rx-saved .card-in { display: block; margin-left: 0; font-size: 14px; }
+@media (min-width: 640px) {
+  .rx-saved .card { grid-template-columns: 176px minmax(0, 1fr); gap: 20px; padding: 16px; }
+  .rx-saved .card-title { font-size: 18px; }
+  .rx-saved .card-price b { font-size: 18px; }
+  .rx-saved .card-in { display: inline; margin-left: 8px; }
+}
+
+/* their own details: label and value, one Edit link in the section head */
+.rx-facts > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 12px 16px; }
+.rx-facts > div + div { border-top: 1px solid var(--hair); }
+.rx-facts dt { font-size: 14px; line-height: 1.45; color: var(--muted); }
+.rx-facts dd { margin: 0; overflow-wrap: anywhere; }
+.rx-facts dd.none { color: var(--muted); }
+@media (min-width: 640px) { .rx-facts > div { grid-template-columns: 160px minmax(0, 1fr); align-items: baseline; gap: 16px; } .rx-facts dt { font-size: 16px; } }
+a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; }
+.rx-links a, .rx-links button { min-width: 44px; }
+
+/* Help and Log out as plain links; then one line for people with a place to rent out */
+.rx-links { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 24px; }
+.rx-links a, .rx-links button { display: inline-flex; align-items: center; min-height: 44px; font: 600 16px/1.2 var(--font-body); color: var(--evergreen); text-decoration: underline; text-underline-offset: 3px; }
+.rx-keeper { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--hair); color: var(--ink-2); }
+.rx-keeper a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--evergreen); text-decoration: underline; text-underline-offset: 3px; }
+
+/* demo only, kept quiet at the very end */
+.rx-demo { margin-top: 48px; padding-top: 8px; border-top: 1px dashed var(--border-strong); color: var(--muted); }
+.rx-demo .kx-sec { margin-top: 16px; }
+.rx-demo .kx-sec h2 { font-size: 14px; color: var(--muted); }
+.rx-demo .kx-muted a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- 2. Rooms list: empty states are plain words and one action (no drawing, no tinted slab) ---- */
+.browse .empty { padding: 24px 0 8px; border-top: 1px solid var(--hair); border-radius: 0; background: none; text-align: left; }
+:root .browse .empty h2 { margin: 0 0 8px; font: 600 22px/1.25 var(--font-body); letter-spacing: 0; color: var(--text); text-wrap: balance; }
+.browse .empty p { max-width: 56ch; margin: 0 0 16px; color: var(--ink-2); }
+.browse .empty .btn { margin: 4px 0 16px; }
+.empty-saved p .i { width: 20px; height: 20px; margin: 0 8px 0 0; vertical-align: -4px; color: var(--muted); }
+.empty-drop { display: grid; gap: 0; max-width: 560px; margin: -8px 0 16px; }
+.empty-drop li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; border-bottom: 1px solid var(--hair); }
+.empty-drop button { min-height: 44px; padding: 0; font: 600 16px/1.3 var(--font-body); color: var(--evergreen); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.empty-drop span { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.browse.is-none .sort { display: none; }
+.browse .sub-head { margin: 24px 0 12px; font: 600 18px/1.3 var(--font-body); letter-spacing: 0; }
+.browse.is-saved .empty { border-top: 0; padding-top: 0; }
+
+/* ---- 3. The site footer at the end of the list column ---- */
+.results-foot { margin: 40px -16px -24px; }
+.browse.mode-list, .browse.is-saved { padding-bottom: 0; }
+@media (min-width: 640px) { .results-foot { margin: 48px -24px -24px; } }
+@media (min-width: 640px) and (max-width: 1023px) { .results-foot .foot-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1024px) {
+  /* beside the map the footer is a quiet part of the column: hairline, ink on ivory, no dark slab next to the map */
+  .browse:not(.is-saved) .results-foot { margin: 48px 0 -8px; }
+  .browse:not(.is-saved) .foot { background: none; color: var(--ink-2); border-top: 1px solid var(--hair); }
+  .browse:not(.is-saved) .foot-in { max-width: none; padding: 24px 0 0; }
+  .browse:not(.is-saved) .foot-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; }
+  :root .browse:not(.is-saved) .foot-cols a { color: var(--text); }
+  .browse:not(.is-saved) .foot-cols a:hover { color: var(--evergreen); }
+  .browse:not(.is-saved) .foot-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; margin-top: 24px; padding-top: 16px; border-top-color: var(--hair); color: var(--muted); }
+  .browse:not(.is-saved) .foot-brand { grid-column: 1; color: var(--ink-2); }
+  .browse:not(.is-saved) .foot-brand img { display: none; }
+  :root .browse:not(.is-saved) .foot-brand .logo-word { color: var(--evergreen); }
+  .browse:not(.is-saved) .foot-copy { grid-column: 1; color: var(--muted); }
+  .browse:not(.is-saved) .foot .lang { grid-column: 2; grid-row: 1 / span 2; align-self: center; border-color: var(--border-strong); }
+  .browse:not(.is-saved) .foot .lang button { color: var(--ink-2); }
+  .browse:not(.is-saved) .foot .lang button[aria-pressed="true"] { background: var(--evergreen); color: #fff; }
+  .browse:not(.is-saved) .foot-note { color: var(--muted); }
+}
+/* Saved rooms has no map: the usual footer, edge to edge and at the bottom of a short page. The page width moves
+   from the whole view to the pieces above the footer. */
+.browse.is-saved { display: flex; flex-direction: column; max-width: none; min-height: calc(100vh - var(--hdr-h, 80px)); min-height: calc(100dvh - var(--hdr-h, 80px)); }
+.browse.is-saved .results { flex: 1; display: flex; flex-direction: column; padding-inline: 0; padding-bottom: 0; }
+.browse.is-saved .results > :not(.results-foot) { width: min(100% - 2 * var(--gut), var(--wrap)); max-width: none; margin-inline: auto; }
+.browse.is-saved #results-body, .browse.is-saved #sample-slot { max-width: none; }
+.browse.is-saved #results-body > *, .browse.is-saved #sample-slot > * { max-width: 860px; margin-inline: 0; }
+.browse.is-saved .results-foot { margin: auto 0 0; padding-top: 64px; }
+
+/* ---- 4. Phone map: the count is a label (the Rooms tab opens the list) ---- */
+.browse.mode-map .map-count { left: 12px; top: 12px; bottom: auto; translate: none; height: auto; max-width: calc(100% - 76px); padding: 8px 12px; border: 1px solid var(--hair); border-radius: var(--r-chip); background: var(--card); color: var(--text); font: 600 14px/1.3 var(--font-body); white-space: normal; box-shadow: 0 1px 3px rgba(23, 34, 29, .12); pointer-events: none; }
+.browse.mode-map .map-count:active { transform: none; }
+@media (min-width: 1024px) { .browse.mode-map .map-count { display: none; } }
+
+/* school marks on the rooms map: names at every width, placed by map.js where they do not sit on a pin or each other */
+.map-tidy .school-name, .map-tidy.far .school-name { display: block; font: 600 12px/1 var(--font-body); }
+.map-tidy .school-pin.sp-r .school-name { left: calc(100% + 5px); right: auto; top: 50%; translate: 0 -50%; }
+.map-tidy .school-pin.sp-l .school-name { left: auto; right: calc(100% + 5px); top: 50%; translate: 0 -50%; }
+.map-tidy .school-pin.sp-b .school-name { left: 50%; right: auto; top: var(--sp-b, calc(100% + 4px)); translate: -50% 0; }
+.map-tidy .school-pin.sp-bare .school-name, .map-tidy .school-pin.sp-nodot .school-dot { visibility: hidden; }
+
+/* the card a price pin opens: the title with its Sample label, the walk, then price and status as two whole pieces */
+.mini-t { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mini-t b { min-width: 0; }
+.mini-t .tag { flex: none; }
+.mini-p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.mini-p em { white-space: nowrap; }
+:root .mini-b { font-size: 14px; line-height: 1.4; }
+:root .mini-b b, :root .mini-b strong { font-size: 16px; }
+.room-popup .mini-t { padding-right: 32px; }
+.map-card .mini-b { padding: 12px 48px 12px 12px; }
+.map-card .mini-t { flex-wrap: wrap; gap: 4px 8px; }
+.map-card .mini-t b { white-space: normal; }
+.map-card .mini img { width: 112px; }
+.map-card-x { top: 2px; right: 2px; width: 44px; height: 44px; background: none; }
+/* the map's own info button would poke out from behind the card: it waits until the card is closed */
+.map-pane:has(.map-card) .maplibregl-ctrl-bottom-right { display: none; }
+.browse.mode-map .map-pane:has(.map-card) .map-count { display: inline-flex; }
+
+/* a status ("Available now", "2 slots left") never breaks in two, and a row cuts nothing off: in a narrow column the
+   title, the facts line and the move-in cost wrap as whole pieces instead of ending in "..." */
+.card-st span, .hr-meta em { white-space: nowrap; }
+:is(.browse #results-body, .similar, .rx-saved) .card-meta { white-space: normal; overflow: visible; }
+:is(.browse #results-body, .similar, .rx-saved) .card-title { flex-wrap: wrap; gap: 4px 8px; }
+:is(.browse #results-body, .similar, .rx-saved) .card-title span:first-child { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+:is(.browse #results-body, .similar, .rx-saved) .card-in { white-space: nowrap; }
+@media (min-width: 640px) { :is(.browse #results-body, .similar, .rx-saved) .card-in { display: inline-block; } }
+
+/* ---- 5. The save heart: a small white disc with an ink heart reads on any photo; saved fills the heart ---- */
+.heart::before { content: ""; position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; background: rgba(255, 255, 255, .94); box-shadow: 0 0 0 1px rgba(23, 34, 29, .08), 0 1px 3px rgba(23, 34, 29, .22); transition: transform .15s var(--ease-out); }
+:root .heart .i, :root :is(.browse #results-body, .similar) .heart .i { position: relative; width: 18px; height: 18px; fill: none; stroke: var(--text); stroke-width: 2; }
+:root .heart[aria-pressed="true"] .i, :root :is(.browse #results-body, .similar) .heart[aria-pressed="true"] .i { fill: var(--heart); stroke: var(--heart); }
+:root .heart, :root :is(.browse #results-body, .similar) .heart { top: 2px; right: 2px; width: 44px; height: 44px; }
+.heart:focus-visible { outline: 0; }
+.heart:focus-visible::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--evergreen); }
+@media (hover: hover) and (pointer: fine) { .heart:hover::before { transform: scale(1.08); } }
+.heart:active::before { transform: scale(.94); }
+@media (prefers-reduced-motion: reduce) { .heart::before { transition: none; } .heart[aria-pressed="true"] .i { animation: none; } }
+.rx-saved .heart { top: -4px; right: -4px; }
+.rx-saved .heart::before { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+:root .rx-saved .heart .i { width: 16px; height: 16px; }
+
+/* ---- 6. Photo viewer on a phone: the photo fills the width of the screen; every thumbnail is fully lit ---- */
+@media (max-width: 767px) {
+  .viewer { --vw: 100vw; --vgap: 12px; }
+  .viewer-track { padding-inline: 0; }
+  .viewer-track img { border-radius: 0; }
+  .viewer-track figure:not(.on) { opacity: 1; scale: 1; }
+}
+.viewer-thumbs button, .viewer-thumbs button:hover { width: 60px; height: 45px; opacity: 1; background: rgba(255, 255, 255, .16); }
+.viewer-thumbs img, .viewer-thumbs img.ok { opacity: 1; }
+.viewer-thumbs button[aria-current] { outline: 2px solid #fff; outline-offset: 2px; }
+@media (min-width: 768px) { .viewer-thumbs button, .viewer-thumbs button:hover { width: 72px; height: 54px; } }
+
+/* ---- 7. Phone: 44px targets (the shape may stay smaller; the tap area does not), and rows that scroll say so ---- */
+.lang button, .chip { position: relative; }
+.lang button::after { content: ""; position: absolute; top: -8px; bottom: -8px; left: 0; right: 0; }
+.lang button:first-child::after { left: -8px; }
+.lang button:last-child::after { right: -8px; }
+.chip::after { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
+.chips { padding-block: 4px; margin-block: -4px; }
+.slide-btn::after { content: ""; position: absolute; inset: -6px; }
+.pin::before { content: ""; position: absolute; inset: -8px -2px -4px; }
+.hrow-all { min-height: 44px; }
+@media (max-width: 1023px) {
+  .sort select { height: 44px; }
+  .foot-cols a, .end-links a { display: flex; align-items: center; width: fit-content; min-width: 44px; min-height: 44px; padding-block: 0; }
+  .foot-cols { gap: 16px 20px; }
+  .end-links ul { gap: 0 20px; }
+  .room-actions .btn-sm, .ext-link { min-height: 44px; }
+}
+/* the quick filters scroll sideways on a phone: the edge fades where more chips wait */
+.chips.more-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.chips.more-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 12px), transparent); }
+.chips.more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 40px), transparent); }
+
+/* search suggestions: plain icons, the type scale; on a phone the list is as wide as the screen and scrolls inside */
+.suggest li .i { width: 20px; height: 20px; padding: 0; border-radius: 0; background: none; color: var(--muted); flex: none; }
+.suggest li { min-height: 52px; gap: 12px; }
+.suggest li b { font: 600 16px/1.3 var(--font-body); }
+.suggest li small { font-size: 14px; line-height: 1.4; }
+.suggest { overscroll-behavior: contain; }
+@media (max-width: 639px) {
+  .suggest { top: calc(100% + 8px); padding: 4px 0 8px; border-top: 1px solid var(--hair); border-radius: 0 0 var(--r-card) var(--r-card); box-shadow: 0 16px 24px rgba(23, 34, 29, .12); }
+  .suggest li { padding: 8px var(--gut); border-radius: 0; }
+}
+
+/* ---- 8. Home: room types and places as two plain rows of links under the search (no icon tabs); they wrap ---- */
+.top.hero.uh .hero-near { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 6px; margin: 16px 0 0; padding: 0; overflow: visible; white-space: normal; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.top.hero.uh .hero-near + .hero-near { margin-top: 12px; }
+.top.hero.uh .hero-near .hp-c { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.top.hero.uh .hero-near a { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; font-size: 14px; }
+.top.hero.uh .hero-near a::after { content: ""; position: absolute; left: 0; right: 0; top: -5px; bottom: -5px; }
+@media (min-width: 1024px) {
+  .top.hero.uh .hero-near { grid-template-columns: max-content minmax(0, 1fr); gap: 12px; }
+  .top.hero.uh .hero-near > span:first-child { line-height: 36px; }
+  .top.hero.uh .hero-types { display: none; }
+}
+/* section headings are sans; the serif is for the page title. A long heading (Tagalog) wraps as a whole, and the
+   count and "See all" stay in one piece each. */
+:root .h-head h2 { font: 600 22px/1.25 var(--font-body); letter-spacing: 0; color: var(--text); }
+.hfind .h-head { flex-wrap: wrap; gap: 0 12px; }
+.hfind-n, .hrow-all { white-space: nowrap; }
+.top.hero.uh .top-in { padding-bottom: 16px; }
+
+/* ==== end r5a ==== */
+
+
+/* ==========================================================================================================
+   Round 5, worker B: the Keeper's tools (editor, pin map, Keeper home, listings, messages), the site header and
+   the phone bottom bar. Appended last by r5_build.py.
+   ========================================================================================================== */
+
+/* ---- Header: one rule for its width on wide screens. It follows the page under it: the 1200 container on centred
+   pages, edge to edge only over the full-width tools (rooms list with its map, Keeper home with its side menu,
+   the listing editor, the inbox, the admin desk). ---- */
+@media (min-width: 1024px) {
+  body:has(.kh, .ed, .kx-first) .site-header .hdr { max-width: calc(var(--wrap) + 2 * var(--gut)); margin-inline: auto; padding-inline: var(--gut); }
+  body:has(.kx:not(.kx-first), .ex, .inbox:not(.is-empty), .adm) .site-header .hdr { max-width: none; margin-inline: 0; padding-inline: 24px; }
+}
+
+/* ---- Phone bottom bar: links (a Keeper's way back to the Keeper home, and the Keeper's sections on pages opened
+   from it) look and measure the same as the buttons beside them. ---- */
+.bottom-nav a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; font: 600 12px/1.2 var(--font-body); color: var(--muted); text-decoration: none; }
+.bottom-nav a .i { width: 22px; height: 22px; }
+/* A long label ("Home ng Keeper" on a small phone) takes a second line instead of being cut. */
+.bottom-nav a > span, .bottom-nav button > span { max-width: 100%; padding-inline: 2px; text-align: center; line-height: 1.2; }
+.bottom-nav a:focus-visible { outline-offset: -4px; }
+.bottom-nav.is-keeper { border-top-color: var(--hair); }
+.bottom-nav.is-keeper a { gap: 4px; font-weight: 500; }
+.bottom-nav.is-keeper a[aria-current="page"] { color: var(--evergreen); font-weight: 600; }
+.bottom-nav.is-keeper a[aria-current="page"]::before { content: ""; position: absolute; top: -1px; left: 50%; width: 32px; height: 2px; margin-left: -16px; background: var(--evergreen); }
+.kx-bar button > span { max-width: 100%; padding-inline: 2px; text-align: center; }
+/* The first-run page has the Keeper's bar too, so its content ends above it. */
+@media (max-width: 1023px) {
+  .kx.kx-first { --kx-bar: calc(64px + env(safe-area-inset-bottom)); }
+  .kx-first .kx-main { padding-bottom: calc(var(--kx-bar) + 32px); }
+}
+
+/* The first-run page starts on the header's line (the page container), like the other centred pages. */
+@media (min-width: 1024px) {
+  .kx-first .kx-main { max-width: calc(var(--wrap) + 2 * var(--gut)); padding-inline: var(--gut); }
+  .kx-first .kx-main > * { max-width: 968px; }
+}
+
+/* ---- Keeper home and Listings ---- */
+.kx-add { min-height: 44px; }
+
+/* ---- Messages ---- */
+/* The title sits on the same line as the other sections' titles (48px from the side menu, 32px from the top). */
+.kx-inbox .msg-side-top h1 { display: flex; align-items: center; min-height: 44px; }
+@media (min-width: 1024px) {
+  .kx-inbox .inbox { grid-template-columns: 408px minmax(0, 1fr); }
+  .kx-inbox .msg-side, .kx-inbox .inbox.is-open .msg-side { padding: 32px 16px 24px 48px; }
+}
+/* The inbox on its own page starts on the header's line (24px), not 18px. */
+@media (min-width: 1024px) {
+  .page-in > .inbox .msg-side, .page-in > .inbox.is-open .msg-side { padding-inline: 24px 16px; }
+}
+/* Nothing yet: one column, the title and what will show here. No blank conversation pane. */
+.inbox.is-empty, .kx-inbox .inbox.is-empty { display: block; height: auto; min-height: 0; }
+.inbox.is-empty .msg-side { display: block; max-width: 808px; border-right: 0; overflow: visible; }
+.page-in > .inbox.is-empty .msg-side { margin-inline: auto; }
+@media (min-width: 1024px) {
+  .kx-inbox .inbox.is-empty .msg-side { padding-right: 48px; max-width: 856px; }
+}
+.msg-empty-k { display: flex; align-items: flex-start; gap: 12px; justify-items: initial; margin-top: 20px; padding: 16px; }
+.msg-empty-k > .i { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--muted); }
+.msg-empty-k h2 { font: 600 16px/1.5 var(--font-body); }
+.msg-empty-k p { margin-top: 2px; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
+/* Quick replies: stacked on a phone so neither is cut off at the screen edge. */
+@media (max-width: 899px) {
+  .msg-quick { flex-direction: column; overflow: visible; gap: 8px; }
+  .msg-quick button { flex: none; width: 100%; max-width: none; }
+}
+
+/* ---- Listing editor ---- */
+/* "Saved" is said once: in the side list on wide screens, beside the buttons on a phone. */
+@media (min-width: 1024px) { .ex .ed-saved.is-saved { display: none; } }
+@media (max-width: 1023px) { .ex-auto { display: none; } }
+/* The bar with the step picker keeps the page's side gutter, so its edges sit on the same lines as the form. */
+@media (max-width: 1023px) {
+  .ex-top { gap: 4px; padding-inline: calc(var(--gut) - 16px) var(--gut); }   /* the arrow itself (not its 44px tap area) stands on the gutter line */
+  .ex.steps-open .ex-side { padding-inline: var(--gut); }
+}
+/* A toast never lands on a field: in the editor (no bottom bar, fields to the foot of the screen) it shows at the
+   top on a phone; on the Keeper home it stays above the bar. */
+@media (max-width: 1023px) {
+  body:has(.ex) .toast { top: calc(env(safe-area-inset-top) + 8px); bottom: auto; translate: -50% -16px; }
+  body:has(.ex) .toast.show { translate: -50% 0; }
+}
+/* The photo count, and beside it "Photo removed. Undo" for a few seconds. The row keeps its height, so the photos
+   under it do not jump when Undo comes and goes. */
+.ed-ph-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 8px; }
+.ed-ph-bar[hidden] { display: none; }
+.ex .ed-ph-bar .ed-photo-n { margin-top: 0; }
+.ed-undo { display: flex; align-items: center; gap: 4px; margin-left: auto; font: 400 14px/1.5 var(--font-body); color: var(--ink-2); }
+.ed-undo[hidden] { display: none; }
+.ed-undo button { flex: none; min-height: 44px; margin-right: -8px; padding: 0 8px; border-radius: var(--r-chip); font: 600 14px/1 var(--font-body); color: var(--evergreen); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .ed-undo button:hover { background: var(--surface); } }
+/* The review step: a still picture of the map with the pin. */
+.rvw-map { position: relative; height: 200px; border: 1px solid var(--hair); border-radius: var(--r-chip); overflow: hidden; background: var(--surface); }
+.rvw-map-off { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--muted); }
+.rvw-map.is-on .rvw-map-off { display: none; }
+.rvw-map .maplibregl-canvas { cursor: default; }
+.rvw-map .maplibregl-ctrl-attrib { font: 400 12px/1.4 var(--font-body); }
+.rvw-map .school-name { font-size: 12px; font-weight: 600; }
+.rvw .rvw-pin dd small { margin-top: 8px; }
+
+/* ---- Type scale on the Keeper's tools, the header menu and the back link: 12, 14, 16, 18 for text and 28 for the
+   page title (they carried 30, 15, 14.5, 13 and 12.5). Weights stay between 400 and 600. ---- */
+.kx-head h1, .msg-side h1, .ex .ed-form > h1 { font-size: 28px; line-height: 1.15; }
+.ex .field > span small, .ex .field > legend small, .ex .ed-type small, .ex .rvw dt { font-size: 14px; line-height: 1.5; }
+.ex-kind, .ex-auto, .ex .ed-saved { font-size: 14px; }
+.kx-row-t time, .msg-row-top time, .bub-who { font-size: 12px; line-height: 1.5; }
+.kh-back { min-height: 44px; font-size: 14px; }
+.acct-menu a, .acct-menu button { font-size: 16px; }
+.acct-who b { font-weight: 600; font-size: 16px; }
+.acct-who small { font-size: 14px; }
+/* Tap targets on a phone: the account button is 44px tall, and the two small controls (language, the smiley beside a
+   message) take taps on a larger area than they show. */
+@media (max-width: 1023px) {
+  .acct-btn { min-height: 44px; }
+  .lang button, .bub-react { position: relative; }
+  .lang button::after { content: ""; position: absolute; inset: -9px -3px; }
+  .bub-react::after { content: ""; position: absolute; inset: -5px; }
+}
+.ex-live-n, .ex-lv-img small { font-size: 14px; }
+.msg-facts div { font-size: 14px; }
+.msg-card h3, .msg-box .btn { font-size: 16px; }
+.msg-card .fine { font-size: 14px; }
+.msg-person b, .msg-facts dd, .msg-hint a { font-weight: 600; }
+/* Below the wide layout the inbox keeps the page gutter too (24px from 640px), so "Messages" stands on the same line
+   as "Keeper home" and "Listings" on a tablet. */
+@media (max-width: 1023px) {
+  .kx-inbox .msg-side, .kx-inbox .inbox.is-open .msg-side, .page-in > .inbox .msg-side, .page-in > .inbox.is-open .msg-side { padding-inline: var(--gut); }
+}
+@media (min-width: 900px) and (max-width: 1023px) {
+  .kx-inbox .msg-side, .kx-inbox .inbox.is-open .msg-side, .page-in > .inbox .msg-side, .page-in > .inbox.is-open .msg-side { padding-right: 16px; }
+}
+
+/* ==== Round 5, joining the four parts (comes last) ==== */
+/* The renter's account page is a centred page, so the header keeps the page container over it
+   (the Keeper home rule would stretch it edge to edge, since both are built from the same blocks). */
+@media (min-width: 1024px) {
+  body:has(.kx.kx-renter) .site-header .hdr { max-width: calc(var(--wrap) + 2 * var(--gut)); margin-inline: auto; padding-inline: var(--gut); }
+}
+/* Listing editor on a phone: Electricity and Water one under the other, so the chosen words are not cut
+   (in Tagalog "Kasama na sa upa" did not fit in half the screen). */
+@media (max-width: 479px) {
+  .ex .ed-grid:has(select[name="bill_electric"]) { grid-template-columns: minmax(0, 1fr); }
+}
+/* The narrowest phones (320px): in Tagalog "Mag-sign in" ran into the wordmark. The wordmark is a little smaller
+   there and the button a little tighter; on every phone the Sign in button is 44px tall. */
+@media (max-width: 1023px) { .hdr .signin-link { min-height: 44px; } }
+@media (max-width: 359px) {
+  .hdr .logo-word { font-size: 18px; }
+  .hdr .logo-icon { width: 36px; height: 24px; }
+  .hdr .signin-link { padding: 0 10px; font-size: 14px; }
+  .hdr-actions { gap: 4px; }
+}
