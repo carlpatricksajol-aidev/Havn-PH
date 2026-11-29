@@ -114,7 +114,7 @@ window.ECS_PAGES = {
 </details>
 </section>
 
-<section>
+<section id="stay-safe">
 <h2>Stay safe</h2>
 <ul>
 <li><strong>Always see the room before you pay.</strong> Check the room, the CR, the water and the locks.</li>

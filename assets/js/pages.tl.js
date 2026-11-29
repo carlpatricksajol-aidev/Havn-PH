@@ -1,0 +1,234 @@
+/* ECStay — business pages in Tagalog (About, Help, Keeper standards, Contact), loaded right after pages.js.
+ * app.js reads window.ECS_PAGES[name] each time it draws a page, so each translated page becomes a getter:
+ * Tagalog when the site language is TL, the untouched English object otherwise.
+ * Privacy Notice and Terms of Use stay in English (legal text); in TL they get one Tagalog line on top.
+ * Keep the structure, classes, ids, data- attributes and links the same as in pages.js, and the facts identical. */
+(function () {
+  var P = window.ECS_PAGES;
+  if (!P || !Object.defineProperty) return;
+  function isTl() { return !!window.HAVN_I18N && HAVN_I18N.get() === 'tl'; }
+
+  var TL = {
+
+    about: {
+      title: 'Tungkol sa ECStay',
+      html: `
+<div class="ab-top">
+<div class="ab-lead">
+<p class="ab-say">Ang ECStay ay website para maghanap ng mauupahan sa Davao City: boarding house, bedspace, shared room, sariling kwarto at studio.</p>
+<p>Kadalasan, ang paghahanap ng kwarto ay pagtatanong-tanong at paglalakad mula gate hanggang gate. Sa ECStay, makikita mo na ang kwarto, ang presyo at ang eksaktong lugar bago ka pumunta.</p>
+<p>Para ito sa mga estudyanteng kailangan ng matitirhan malapit sa school, sa mga batang manggagawa na nagsisimula pa lang sa lungsod, at sa mga may-aring nagpapatira sa kanila. Galing ang pangalan sa Explore, Come, Stay, at binibigkas ito na parang “easy stay”.</p>
+<p class="ab-now"><strong>Nasaan na kami ngayon.</strong> Sample pa ang mga kwarto sa site ngayon. May stock photos ang mga ito, at bawat isa ay may tatak na "Sample". Ipinapakita nila ang magiging itsura ng listing habang idinadagdag namin ang mga totoong boarding house.</p>
+</div>
+<div class="ab-map" data-street-plan></div>
+</div>
+
+<div class="ab-two">
+<section>
+<h2>Kung naghahanap ka ng kwarto</h2>
+<ol class="ab-steps">
+<li><span><b>Maghanap malapit sa lugar na kailangan mong puntahan.</b> Isang school (AdDU, UM, USeP, SPC, HCDC, DDC o UP Mindanao) o lugar tulad ng Gmall, SM Lanang, Abreeza o SPMC.</span></li>
+<li><span><b>Paliitin ang pagpipilian.</b> Ayon sa budget, uri ng kwarto, sino ang puwedeng tumira, at kung ano ang mayroon sa kwarto: aircon, sariling CR, Wi-Fi.</span></li>
+<li><span><b>Buksan ang isang kwarto.</b> Makikita ang mga litrato, buwanang presyo, magkano ang kailangan para makalipat, ang patakaran sa bahay at ang pin nito sa mapa. Mag-sign in para ma-save ang mga gusto mo.</span></li>
+<li><span><b>Tanungin ang Keeper.</b> Magpadala ng mensahe sa ECStay at pag-usapan kung kailan ka bibisita.</span></li>
+<li><span><b>Tingnan muna ang kwarto, saka magbayad nang direkta sa Keeper.</b> Libre ang ECStay para sa mga renter.</span></li>
+</ol>
+<p><a href="/rooms">Tingnan lahat ng kwarto</a></p>
+</section>
+<section>
+<h2>Kung may paupahan kang kwarto</h2>
+<ol class="ab-steps">
+<li><span><b>Mag-sign in.</b> Gamit ang Google, o gamit ang code na ipapadala namin sa email mo.</span></li>
+<li><span><b>Idagdag ang lugar mo.</b> Ang pin nito sa mapa, mga uri ng kwarto at buwanang presyo, advance at deposit, sino ang puwedeng tumira, amenities, patakaran sa bahay at mga litrato.</span></li>
+<li><span><b>Susuriin namin ito.</b> Sinusuri ang bawat listing bago ito lumabas.</span></li>
+<li><span><b>Susulatan ka ng mga renter.</b> Matatanggap mo ang bawat mensahe sa email at sa Home ng Keeper mo.</span></li>
+</ol>
+<p><strong>Keeper</strong> ang tawag namin sa mga may-ari at tagapamahala na naglilista ng lugar nila sa ECStay: sila ang nag-aalaga ng bahay at may hawak ng susi. Simple lang ang linya namin para sa kanila: buksan ang pinto mo.</p>
+<p><a href="/list">Maging Keeper</a></p>
+</section>
+</div>
+
+<h2>Ang pangako namin</h2>
+<dl class="ab-pledge">
+<div><dt>Totoong litrato at eksaktong lokasyon</dt><dd>Kapag live na ang mga totoong listing, ipapakita ng bawat isa ang mismong mga kwarto at ang totoong lugar sa mapa.</dd></div>
+<div><dt>Sinusuri namin ang bawat listing</dt><dd>Sinusuri ang bawat isa ayon sa aming <a href="/listing-standards">pamantayan sa listing</a> bago ito lumabas.</dd></div>
+<div><dt>Hindi kami tumatanggap ng bayad</dt><dd>Direkta kang magbabayad sa Keeper, at pagkatapos mo lang makita ang kwarto. Hindi kailanman hihingi ng bayad ang ECStay sa email o chat.</dd></div>
+</dl>
+
+<h2>Kilalanin si Kapi</h2>
+<p>Si Kapi ang kapibara, suot ang evergreen niyang bandana, ang concierge namin. Kinakawayan ka niya sa ibaba ng home page para pumasok.</p>
+<p>May tanong? Tingnan ang <a href="/help">Tulong</a> o <a href="/contact">sumulat sa amin</a>.</p>
+`,
+    },
+
+    help: {
+      title: 'Tulong',
+      html: `
+<section>
+<h2>Para sa mga renter</h2>
+<details><summary>Paano ako maghahanap ng kwarto?</summary>
+<p>I-type sa search box ang school, mall, ospital, opisina o lugar, tulad ng AdDU, UM, Gmall, SM Lanang o SPMC. Lalabas ang mga kwarto sa listahan at sa mapa. Mag-filter ayon sa budget, uri ng kwarto, sino ang puwedeng tumira at amenities tulad ng aircon, sariling CR at Wi-Fi. Makikita sa bawat kwarto kung gaano ito kalayo sa pinakamalapit na school o lugar.</p>
+</details>
+<details><summary>Paano gumagana ang mga naka-save na kwarto?</summary>
+<p>Mag-sign in, tapos i-tap ang puso sa kwarto para i-save ito. Buksan ang Mga naka-save na kwarto sa menu ng Account para makita lahat. Sa browser mo sa device na ito naka-save ang mga kwarto: hindi sila lalabas sa iba mong device, at mawawala sila kapag binura mo ang data ng browser mo.</p>
+</details>
+<details><summary>Paano ko makokontak ang Keeper?</summary>
+<p>Buksan ang kwarto at i-tap ang Kontakin ang Keeper. Ilagay ang pangalan mo, mobile number, email mo kung gusto mo, buwan ng paglipat at maikling mensahe. Matatanggap ito ng Keeper sa email at sa dashboard niya, at direkta ka niyang sasagutin.</p>
+</details>
+<details><summary>Ano ang ibig sabihin ng "Sample"?</summary>
+<p>Ang mga kwartong may tatak na Sample ay halimbawa lang na may stock photos, ipinapakita habang idinadagdag namin ang mga totoong boarding house. Hindi sila paupahan. Kapag nagtanong ka tungkol sa isa, sa ECStay team mapupunta ang mensahe mo, at maituturo ka nila sa mga totoong kwartong katulad nito.</p>
+</details>
+<details><summary>Na-verify ba ang mga kwarto?</summary>
+<p>Sinusuri namin ang bawat listing bago ito lumabas. Tinitingnan namin ang mga litrato, presyo, lokasyon at detalye ayon sa aming <a href="/listing-standards">pamantayan sa listing</a>. Ang sinusuri namin ay ang ipinapadala sa amin ng Keeper. Hindi nito napapalitan ang sarili mong pagbisita, kaya laging tingnan muna ang kwarto bago ka magbayad.</p>
+</details>
+<details><summary>Paano ako magbabayad?</summary>
+<p>Direkta kang magbabayad sa Keeper, at pagkatapos mo lang makita ang kwarto. Hindi tumatanggap ng bayad ang ECStay, at hindi ito kailanman hihingi ng bayad sa email o chat. Pagkasunduan muna ninyo ang upa, advance, deposit at bills, at humingi ng resibo.</p>
+</details>
+</section>
+
+<section>
+<h2>Para sa mga Keeper</h2>
+<details><summary>Paano ako gagawa ng account?</summary>
+<p>I-tap ang Maging Keeper. Mag-sign in gamit ang Google, o i-type ang email mo at padadalhan ka namin ng 6-digit na code. Nagagawa ang account mo sa unang beses na mag-sign in ka.</p>
+</details>
+<details><summary>Paano ang pag-sign in gamit ang code?</summary>
+<p>Mag-e-email kami sa iyo ng 6-digit na code. Ilagay ito sa site at pasok ka na, walang password na kailangang tandaan. Kung hindi ito dumating sa loob ng ilang minuto, tingnan ang spam folder mo, tapos humingi ng bago. Isang beses lang magagamit ang bawat code, at sa maikling panahon lang. Huwag itong ibigay kahit kanino, kahit sa nagsasabing taga-ECStay siya.</p>
+</details>
+<details><summary>Paano ko idadagdag ang boarding house ko?</summary>
+<p>Sa dashboard mo, ilagay ang pangalan ng lugar mo, ang pin ng lokasyon nito, mga uri ng kwarto at buwanang presyo, ang deposit at advance, sino ang puwedeng tumira, amenities, patakaran sa bahay, mga litrato at mobile number na puwedeng kontakin. Ilagay ang pin sa mismong gusali. Nasa aming <a href="/listing-standards">pamantayan sa listing</a> kung ano ang sinusuri namin.</p>
+</details>
+<details><summary>Gaano katagal ang pagsusuri?</summary>
+<p>Sinusuri namin ang bawat listing bago ito lumabas, at mag-e-email kami kapag live na ito o kung may kailangang baguhin. Gawin ang pagbabago sa dashboard mo at titingnan namin ulit.</p>
+</details>
+<details><summary>Puwede ko bang i-edit o i-pause ang listing ko?</summary>
+<p>Oo, sa dashboard mo. Panatilihing updated ang presyo at kung may bakante, at i-pause ang listing kapag puno ka na. Ang malalaking pagbabago, tulad ng bagong lokasyon o bagong litrato, ay puwedeng suriin ulit bago lumabas.</p>
+</details>
+<details><summary>Tips para sa magandang litrato</summary>
+<ul>
+<li>Kumuha ng litrato habang maliwanag, bukas ang kurtina, at pagkatapos magligpit.</li>
+<li>Hawakan ang phone nang pahiga (landscape).</li>
+<li>Ipakita ang bawat uri ng kwarto, ang CR, ang mga shared na lugar at ang labas ng bahay.</li>
+<li>Iwasan ang makakapal na filter. Nagtitiwala ang mga renter sa litratong tugma sa makikita nila pagbisita.</li>
+<li>Huwag isama ang mga tao, pangalan, ID at plate number.</li>
+</ul>
+</details>
+</section>
+
+<section>
+<h2>Ang account at privacy mo</h2>
+<details><summary>Paano ko buburahin ang account o data ko?</summary>
+<p>Sumulat sa amin sa <a href="/contact">contact form</a> at sabihin kung ano ang gusto mong ipabura. Baka hilingin naming kumpirmahin mong ikaw nga iyon. Natatanggal ang mga listing ng Keeper kapag nabura ang account. Nasa aming <a href="/privacy">Abiso sa Privacy</a> kung ano ang itinatago namin at gaano katagal.</p>
+</details>
+</section>
+
+<section id="stay-safe">
+<h2>Mag-ingat</h2>
+<ul>
+<li><strong>Laging tingnan muna ang kwarto bago magbayad.</strong> I-check ang kwarto, ang CR, ang tubig at ang mga kandado.</li>
+<li><strong>Huwag kailanman magbayad ng reservation fee sa taong hindi mo pa nakakaharap nang personal</strong>, kahit gaano ka pa nila madaliin.</li>
+<li><strong>I-check ang eksaktong address.</strong> Dapat tugma sa pin at sa mga litrato ang lugar na pupuntahan mo.</li>
+<li><strong>Magsama ng kaibigan</strong> pagbisita mo, at sabihin sa iba kung saan ka pupunta.</li>
+<li><strong>Ipasulat ang napagkasunduan</strong>, at humingi ng resibo sa bawat bayad.</li>
+<li><strong>I-report ang kahina-hinalang listing</strong>, o sinumang nagsasabing magbayad ka sa ECStay, sa <a href="/contact">contact form</a>.</li>
+</ul>
+</section>
+`,
+    },
+
+    'listing-standards': {
+      title: 'Pamantayan para sa Keeper',
+      html: `
+<p>Sinusuri namin ang bawat listing sa ECStay bago ito lumabas. Ang mga pamantayang ito ang tinitingnan namin. Tinutulungan nito ang mga renter na magtiwala sa nakikita nila, at hindi natatabunan ng mga pekeng post ang mga tapat na Keeper.</p>
+
+<h2>Dapat mayroon ang bawat listing</h2>
+<ul>
+<li><strong>Totoo at bagong litrato ng mismong mga kwarto</strong>, kuha sa mismong lugar at ipinapakita ang itsura ng mga kwarto ngayon. Isama ang kwarto o kamang inaalok mo, ang CR at ang labas ng bahay. Bawal ang stock photos, bawal ang litrato ng ibang lugar, at bawal ang edit na nagtatago ng sira o nagpapamukhang mas malaki ang kwarto.</li>
+<li><strong>Tapat na buwanang presyo.</strong> Kung kada kama o kada tao ito, sabihin.</li>
+<li><strong>Lahat ng babayaran sa simula:</strong> ang advance, ang deposit at anumang iba pang bayad ng renter para makalipat.</li>
+<li><strong>Paano ang bills.</strong> Kung kasama na sa upa ang tubig at kuryente, naka-sub-meter o hati-hati, at kung sarili o shared ang CR. Kung may oras lang ang tubig o iniimbak ito, sabihin.</li>
+<li><strong>Ang eksaktong lokasyon.</strong> Nasa mismong gusali ang pin, hindi sa kanto ng kalye o sa pinakamalapit na school.</li>
+<li><strong>Sino ang puwedeng tumira:</strong> babae lang, lalaki lang o babae at lalaki.</li>
+<li><strong>Ang patakaran sa bahay</strong>, tulad ng curfew, bisita at pagluluto.</li>
+<li><strong>Mobile number na sinasagot mo.</strong></li>
+</ul>
+
+<h2>Pangunahing kaligtasan</h2>
+<ul>
+<li>May gumaganang kandado ang mga pinto ng kwarto at ang main door.</li>
+<li>Walang nakaharang sa mga fire exit, pasilyo at hagdan.</li>
+<li>Kung may fire extinguisher ka, ilagay ito sa madaling abutin, siguraduhing gumagana, at banggitin sa listing mo.</li>
+<li>Maging tapat tungkol sa CR, sa supply ng tubig at kung paano sinisingil ang kuryente. Ito ang pinakamadalas itanong ng mga renter.</li>
+</ul>
+
+<h2>Ano ang bawal</h2>
+<ul>
+<li><strong>Pekeng listing</strong>, o mga kwartong wala naman talaga o hindi bakante.</li>
+<li><strong>Paglista ng lugar na wala kang karapatang paupahan.</strong> Kung ikaw ang namamahala para sa may-ari, kailangan mo ang pahintulot ng may-ari.</li>
+<li><strong>Dobleng listing.</strong> Isang listing lang kada boarding house, at nasa ilalim nito ang lahat ng uri ng kwarto.</li>
+<li><strong>Presyong pang-akit lang o tagong bayarin</strong>, tulad ng mababang presyo na hindi tugma sa talagang sinisingil sa renter.</li>
+<li><strong>Mga salitang may diskriminasyon.</strong> Puwede ang tirahang pambabae lang o panlalaki lang. Bawal ang pagtanggi sa tao, o ang pagsabi kung sino ang tanggap, batay sa relihiyon, lahi o etnisidad, probinsyang pinagmulan, kapansanan o katulad na dahilan.</li>
+<li><strong>Paghingi ng bayad bago makita ng renter ang kwarto, nang personal o sa live na video call. Dapat may resibo ang anumang reservation fee.</strong> Ang pangako namin sa mga renter: direkta silang magbabayad sa Keeper, at pagkatapos lang nilang makita ito.</li>
+</ul>
+
+<h2>Kapag may listing na lumabag sa mga pamantayang ito</h2>
+<p>Kung may makita kaming problema bago lumabas ang listing, sasabihin namin kung ano ang aayusin at susuriin namin ulit kapag nagawa mo na ang mga pagbabago.</p>
+<p>Kapag lumabag sa mga pamantayang ito ang isang live na listing, hihingi kami ng pagbabago at puwede namin itong i-pause hanggang magawa ang mga iyon. Inaalis namin ang mga listing na peke, hindi ligtas o sadyang nakakalinlang, at puwede naming isara ang account na nasa likod nito. Kapag may nag-report ng listing, tinitingnan namin ito.</p>
+<p>May napansin kang hindi tama? <a href="/contact">Sabihin sa amin</a>.</p>
+`,
+    },
+
+    contact: {
+      title: 'Kontakin kami',
+      html: `
+<p>Sumulat sa amin dito tungkol sa kahit anong may kinalaman sa ECStay. Binabasa namin ang bawat mensahe at sumasagot kami sa email. Gamitin ang form na ito para sa:</p>
+<ul>
+<li>Mga tanong tungkol sa kwarto, listing o account mo</li>
+<li>Pag-report ng listing na mukhang mali o kahina-hinala</li>
+<li>Mga request tungkol sa privacy, tulad ng pagtingin, pagtatama o pagbura ng data mo</li>
+<li>Partnership</li>
+</ul>
+<p>Mas gusto mong makipag-usap? Tawagan o i-text kami sa <a href="tel:09955104274">0995 510 4274</a>, o i-message ang <a href="https://www.facebook.com/profile.php?id=61574262600669" rel="noopener">ECStay sa Facebook</a>.</p>
+<p>Pakiusap, huwag magpadala ng detalye ng bayad o litrato ng ID mo sa form na ito. Hindi kailanman hihingi ng bayad sa iyo ang ECStay.</p>
+`,
+    },
+
+  };
+
+  /* The translated pages: Tagalog in TL, the English object from pages.js (untouched) otherwise.
+     The description (search engines, link previews) stays the English one. */
+  Object.keys(TL).forEach(function (name) {
+    var en = P[name], tl = TL[name];
+    if (!en) return;
+    tl.description = en.description;
+    Object.defineProperty(P, name, { configurable: true, enumerable: true, get: function () { return isTl() ? tl : en; } });
+  });
+
+  /* The legal pages stay in English. In TL: the name the footer link uses, one Tagalog line on top, and the
+     English text marked as English for screen readers. */
+  var NOTE = '<p class="doc-lang-note">Nasa English ang page na ito. Kung may tanong ka, sumulat sa amin sa page na <a href="/contact">Kontakin kami</a>.</p>';
+  ['privacy', 'terms'].forEach(function (name) {
+    var en = P[name];
+    if (!en) return;
+    var tl = null;
+    Object.defineProperty(P, name, { configurable: true, enumerable: true, get: function () {
+      if (!isTl()) return en;
+      if (!tl) tl = { title: window.t ? t(en.title) : en.title, description: en.description, html: '\n' + NOTE + '\n<div lang="en">' + en.html + '</div>\n' };
+      return tl;
+    } });
+  });
+
+  /* Text written straight into index.html (the skip link, the bottom bar's name for screen readers):
+     data-i18n="English" sets the text, data-i18n-aria-label="English" sets the aria-label.
+     Runs on load and every time the language is set. */
+  function applyStatic() {
+    if (!window.t) return;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-aria-label]'), function (el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria-label'))); });
+  }
+  if (window.HAVN_I18N && !HAVN_I18N._static) {
+    var set = HAVN_I18N.set;
+    HAVN_I18N.set = function (l) { var r = set.apply(HAVN_I18N, arguments); applyStatic(); return r; };
+    HAVN_I18N._static = true;
+  }
+  applyStatic();
+})();
