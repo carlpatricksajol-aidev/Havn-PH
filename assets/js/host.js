@@ -113,7 +113,7 @@
           '</ol></section>' +
           '<section><h2>' + esc(t('What it costs')) + '</h2>' +
             '<p>' + esc(t('Listing is free, with no time limit. Your place is searchable, you can add up to 10 photos, and you can answer 5 new renters each month.')) + '</p>' +
-            '<p>' + esc(t('Paid plans are not open yet. They add unlimited answers, Call and Text buttons and a higher place in search. You never need one to stay listed.')) + '</p>' +
+            '<p>' + esc(t('Paid plans add unlimited answers, Call and Text buttons and a higher place in search. You never need one to stay listed.')) + '</p>' +
             '<h2>' + esc(t('What we ask of every listing')) + '</h2>' +
             '<p>' + esc(t('Real, recent photos of the actual rooms, an honest monthly price with every upfront cost, and the pin on the building itself.')) + ' <a href="/listing-standards" data-link>' + esc(t('Read the Keeper standards')) + '</a></p>' +
           '</section>' +
@@ -144,7 +144,7 @@
       return '<aside class="auth-side"><h2>' + esc(t('Listing your place')) + '</h2><ol class="auth-steps">' + steps.map(function (x, i) {
         return '<li class="' + (i < step ? 'done' : i === step ? 'on' : '') + '"' + (i === step ? ' aria-current="step"' : '') + '><span class="as-n">' + (i < step ? H.icon('check') : i + 1) + '</span><div><b>' + esc(t(x[0])) + '</b><small>' + esc(t(x[1])) + '</small></div></li>';
       }).join('') + '</ol>' +
-        '<p class="auth-free">' + esc(t('Listing is free: up to 10 photos and answers to 5 new renters a month. Paid plans are optional and not open yet.')) + '</p></aside>';
+        '<p class="auth-free">' + esc(t('Listing is free: up to 10 photos and answers to 5 new renters a month. Paid plans are optional.')) + '</p></aside>';
     }
     return '<aside class="auth-side"><h2>' + esc(t('With an account you can')) + '</h2><ul class="auth-points">' +
       ['Keep your messages with Keepers, and their replies, in one place.', 'List your own boarding house, for free.'].map(function (x) { return '<li>' + H.icon('check') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul></aside>';
@@ -381,7 +381,7 @@
     var inbox = d.tab === 'messages';
     var body = first ? firstRun() : d.tab === 'listings' ? tabListings() : inbox ? tabMessages() : d.tab === 'account' ? tabAccount() : tabOverview();
     d.host.innerHTML = HV.demoBar() +
-      '<div class="kx' + (first ? ' kx-first' : '') + (inbox ? ' kx-msgs' : '') + '">' +
+      '<div class="kx kx-tab-' + (first ? 'first' : d.tab) + (first ? ' kx-first' : '') + (inbox ? ' kx-msgs' : '') + '">' +
         (first ? '' : '<aside class="kx-side"><nav class="kx-nav" aria-label="' + esc(t('Keeper home')) + '">' + nav() + '</nav>' +
           '<p class="kx-side-foot"><a href="/help?from=keeper" data-link>' + esc(t('Help')) + '</a><span>' + esc(ECS.who(d.user)) + '</span></p></aside>') +
         '<div class="kx-main">' +
@@ -1551,7 +1551,45 @@
     needUser(host, function (user) {
       Promise.all([ECS.profile().catch(function () { return {}; }), ECS.myListings().catch(function () { return []; })]).then(function (r) {
         var p = r[0] || {}, ls = r[1] || [], term = 6;
+        /* The order: what was chosen, for which place, what it costs, and one button to pay. With PayMongo connected
+         * (HAVN_CONFIG.payments) the button goes to its checkout page; until then the order reaches the team. */
+        function order(c, months) {
+          var PAY = !!(window.HAVN_CONFIG && HAVN_CONFIG.payments), total = PLAN_PRICES[c.id][months], name = t(c.name);
+          var places = ls.filter(function (l) { return l.status !== 'draft'; }).sort(function (a, b) { return (a.status === 'live' ? 0 : 1) - (b.status === 'live' ? 0 : 1); }), until = new Date(); until.setMonth(until.getMonth() + months);
+          var row = function (k, v, cls) { return '<div' + (cls ? ' class="' + cls + '"' : '') + '><dt>' + esc(t(k)) + '</dt><dd>' + v + '</dd></div>'; };
+          host.innerHTML = HV.demoBar() +
+            '<div class="pp pn-page co">' +
+              '<a class="kh-back" href="/host/plans" data-link>' + H.icon('arrow-left') + '<span>' + esc(t('Plans')) + '</span></a>' +
+              '<h1>' + esc(t('Your order')) + '</h1>' +
+              '<dl class="co-sum">' +
+                row('Plan', '<b>' + esc(name) + '</b><span>' + esc(t(c.line)) + '</span><ul>' + c.points.map(function (x) { return '<li>' + esc(t(x)) + '</li>'; }).join('') + '</ul>') +
+                row('For', places.length > 1 ? '<select name="co_listing" aria-label="' + esc(t('For')) + '">' + places.map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.name || t('Untitled listing')) + '</option>'; }).join('') + '</select>'
+                  : esc(places[0] ? places[0].name || t('Untitled listing') : t('Your first listing, once it is live'))) +
+                row('Term', esc(t('{n} months, until {date}', { n: months, date: until.toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }) }))) +
+                row('Total', '<b>' + H.peso(total) + '</b><span>' + esc(t('paid once, {amt} a month', { amt: H.peso(total / months) })) + '</span>', 'co-total') +
+              '</dl>' +
+              (PAY ? '' : '<p class="co-note">' + H.icon('info') + '<span>' + esc(t('Online payment is being connected. Place your order and we will text and email you the payment link.')) + '</span></p>') +
+              '<p class="field-err" role="alert" hidden></p>' +
+              '<button type="button" class="btn btn-primary btn-lg" data-pay>' + esc(PAY ? t('Pay {amt}', { amt: H.peso(total) }) : t('Place order: {amt}', { amt: H.peso(total) })) + '</button>' +
+              '<p class="co-fine">' + esc(t('Paid once by GCash or Maya. Nothing renews by itself: when the term ends, your listing goes back to the Free plan and stays on ECStay.')) + '</p>' +
+            '</div>';
+          $('[data-pay]', host).addEventListener('click', function () {
+            var b = this, sel = $('[name=co_listing]', host), l = places.filter(function (x) { return !sel || x.id === sel.value; })[0];
+            busy(b, true, t('Please wait'));
+            ECS.startCheckout({ plan: c.name, term: months, total: total, listing_id: l && l.id, listing_name: l && l.name, name: p.full_name || user.name, email: user.email, mobile: ECS.mobile(p.mobile || user.phone) })
+              .then(function (res) {
+                if (res && res.url) { location.href = res.url; return; }
+                $('.co', host).innerHTML = '<div class="co-done">' + H.icon('check') + '<h1>' + esc(t('Order received')) + '</h1>' +
+                  '<p>' + esc(t('We will text and email you the payment link for {amt}. Your {plan} plan starts when it is paid.', { amt: H.peso(total), plan: name })) + '</p>' +
+                  '<a class="btn btn-primary" href="/host" data-link>' + esc(t('Back to Keeper home')) + '</a></div>';
+                window.scrollTo(0, 0);
+              }).catch(function (x) { busy(b, false); err($('.co .field-err', host), x.message || t('Something went wrong. Please try again.')); });
+          });
+          window.scrollTo(0, 0);
+        }
         var paidNow = ls.filter(function (l) { return ECS.planOn(l); });
+        var want = new URLSearchParams(location.search), pick = PLAN_CARDS.filter(function (c) { return c.id === want.get('plan'); })[0];
+        if (pick) { order(pick, [3, 6, 12].indexOf(+want.get('term')) >= 0 ? +want.get('term') : 6); return; }
         var Y = '<span class="pl-yes">' + esc(t('Yes')) + '</span>', N = '<span class="pl-no">' + esc(t('No')) + '</span>';
         // Each cell carries its plan's name, so on a phone the table can read as one short list per feature.
         var PLAN_COLS = ['Free', 'Basic', 'Verified', 'Premium'];
@@ -1565,7 +1603,7 @@
               '<ul>' + c.points.map(function (x) { return '<li>' + esc(t(x)) + '</li>'; }).join('') + '</ul></div>' +
             '<div class="pn-cost"><p class="pn-price"><b data-price="' + c.id + '"></b> ' + esc(t('a month')) + '</p>' +
               '<p class="pn-total" data-total="' + c.id + '"></p>' +
-              '<button type="button" class="btn btn-ghost" data-choose="' + c.id + '">' + esc(t('Ask for {plan}', { plan: t(c.name) })) + '</button></div>' +
+              '<a class="btn btn-primary" data-get="' + c.id + '" href="/host/plans?plan=' + c.id + '&term=6" data-link>' + esc(t('Get {plan}', { plan: t(c.name) })) + '</a></div>' +
           '</li>';
         };
         var faq = function (q, a) { return '<details class="pp-q"><summary>' + esc(t(q)) + H.icon('chev-right') + '</summary><p>' + esc(t(a)) + '</p></details>'; };
@@ -1579,8 +1617,6 @@
               '<h1>' + esc(t('Plans for Keepers')) + '</h1>' +
               '<p class="pp-lede">' + esc(t('Listing is free and stays free. A paid plan lets you answer every renter and puts your place higher in search.')) + '</p>' +
             '</header>' +
-
-            '<p class="pn-notyet">' + H.icon('info') + '<span><b>' + esc(t('Paid plans are not open yet.')) + '</b> ' + esc(t('You can ask for one now. Asking costs nothing: we message you first, and nothing is charged until you agree.')) + '</span></p>' +
 
             '<section class="pp-sec pn-now"><h2>' + esc(t('Your plan now')) + '</h2>' +
               '<div class="pn-free"><div><h3>' + esc(paidNow.length ? t('{plan} plan', { plan: t(paidNow[0].plan.charAt(0).toUpperCase() + paidNow[0].plan.slice(1)) }) : t('Free plan')) + '</h3>' +
@@ -1636,7 +1672,7 @@
             '<section class="pp-sec pp-faq"><h2>' + esc(t('Questions Keepers ask')) + '</h2>' +
               faq('Is listing really free?', 'Yes. The Free plan has no payment and no time limit. Your place stays listed whether or not you ever buy a plan.') +
               faq('Who sees my mobile number?', 'On the Free plan, only our team. A paid plan adds Call and Text buttons to your listing, and renters who are signed in can then see the number and call or text you.') +
-              faq('How do I pay?', 'Once, at the start of your term, by GCash or Maya. After you ask for a plan we message you the details. Nothing is charged automatically.') +
+              faq('How do I pay?', 'Once, at the start of your term, by GCash or Maya. Choose a plan, check your order and pay. Nothing is charged automatically, and nothing renews by itself.') +
               faq('What happens when my term ends?', 'Your listing goes back to the Free plan and stays on ECStay. You can start a new term whenever you like.') +
               faq('I have more than 3 rooms. What do I pay?', 'Each room after the third adds ₱100 for every month of your term. A second location is a separate plan.') +
             '</section>' +
@@ -1648,22 +1684,13 @@
             var total = PLAN_PRICES[id][term];
             $('[data-price="' + id + '"]', host).textContent = H.peso(total / term);
             $('[data-total="' + id + '"]', host).textContent = t('{amt} for {n} months, paid once', { amt: H.peso(total), n: term });
+            $('[data-get="' + id + '"]', host).setAttribute('href', '/host/plans?plan=' + id + '&term=' + term);
           });
         };
         paint();
         host.addEventListener('click', function (e) {
           var b = e.target.closest('[data-term]');
           if (b) { term = +b.getAttribute('data-term'); paint(); return; }
-          b = e.target.closest('[data-choose]'); if (!b) return;
-          var id = b.getAttribute('data-choose');
-          var name = id.charAt(0).toUpperCase() + id.slice(1);
-          b.disabled = true;
-          ECS.sendContact({ name: (p.full_name || user.name || 'Keeper').slice(0, 80), email: user.email || null, mobile: ECS.mobile(p.mobile || user.phone) || null, topic: 'partner',
-            message: 'Plan request: ' + name + ', ' + term + ' months (' + H.peso(PLAN_PRICES[id][term]) + '). Sent from the plans page' + (p.mobile ? '. Mobile: ' + p.mobile : '') + '.' })
-            .then(function () {
-              H.toast(t('Got it. We will message you about the {plan} plan.', { plan: t(name) }));
-              b.textContent = t('Asked. We will message you.');
-            }).catch(function (x) { b.disabled = false; H.toast(x.message || t('Something went wrong. Please try again.')); });
         });
       }).catch(function () { host.innerHTML = '<div class="host-wrap"><p class="host-error">' + esc(t('Something went wrong. Please try again.')) + '</p></div>'; });
     });

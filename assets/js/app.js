@@ -896,7 +896,16 @@
       var P = (window.ECS_PAGES || {})[arg];
       if (!P) { kind = 'missing'; }
       else {
-        inner.innerHTML = (window.HostView ? HostView.demoBar() : '') + '<article class="doc doc-' + H.esc(arg) + '">' + (window.HostView && window.ECS && ECS.enabled() && (/[?&]from=keeper/.test(location.search) || H.store.get('ecs-keeper', false)) ? HostView.back('account') : '') + '<h1>' + H.esc(P.title) + '</h1>' + P.html + (arg === 'contact' ? '<div class="doc-form"></div>' : '') + '</article>';
+        inner.innerHTML = (window.HostView ? HostView.demoBar() : '') + '<article class="doc doc-' + H.esc(arg) + '">' + (window.HostView && window.ECS && ECS.enabled() && (/[?&]from=keeper/.test(location.search) || H.store.get('ecs-keeper', false)) ? HostView.back('account') : '') + '<h1>' + H.esc(P.title) + '</h1>' + (arg === 'contact' ? '<div class="doc-two"><div class="doc-intro">' + P.html + '</div><div class="doc-form"></div></div>' : P.html) + '</article>';
+        // A long page gets a list of its sections beside the text (wide screens), so it can be scanned.
+        var docEl = $('.doc', inner), heads = docEl ? $$(':scope > h2', docEl) : [];
+        if (docEl && heads.length >= 4 && !/^(about|help|contact)$/.test(arg)) {
+          docEl.classList.add('has-toc');
+          docEl.insertAdjacentHTML('beforeend', '<nav class="doc-toc" aria-label="' + H.esc(t('On this page')) + '"><div><p>' + H.esc(t('On this page')) + '</p><ol>' + heads.map(function (h, i) {
+            if (!h.id) h.id = 'part-' + (i + 1);
+            return '<li><a href="#' + h.id + '">' + H.esc(h.textContent.replace(/^\d+\.\s*/, '')) + '</a></li>';
+          }).join('') + '</ol></div></nav>');
+        }
         if (arg === 'contact') HostView.contactForm($('.doc-form', inner));
         var planSlot = $('[data-street-plan]', inner); if (planSlot && window.HomeView && HomeView.streetPlan) planSlot.innerHTML = HomeView.streetPlan();
         meta(P.title, P.description, false);

@@ -4476,3 +4476,71 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 @media (min-width: 1024px) {
   .browse:not(.is-saved) { grid-template-columns: minmax(0, min(50%, 760px)) minmax(0, 1fr); }
 }
+
+/* ==== Round 5, Carl's second look at the preview (30 Nov): "be mindful with the spacing ... sometimes it has so
+   much space or it's too tight" ==== */
+/* Keeper home and Account on a wide screen: two columns side by side instead of one narrow column and an empty half.
+   Listings: one list, wider. The whole block sits in the middle of the space beside the menu. */
+@media (min-width: 1280px) {
+  .kx:not(.kx-first):not(.kx-renter):not(.kx-msgs) > .kx-main { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 48px; align-content: start; width: 100%; max-width: 1216px; margin-inline: auto; }
+  .kx:not(.kx-first):not(.kx-renter):not(.kx-msgs) > .kx-main > * { max-width: none; grid-column: 1 / -1; }
+  .kx:is(.kx-tab-overview, .kx-tab-account):not(.kx-first):not(.kx-renter):not(.kx-msgs) > .kx-main > .kx-sec:nth-of-type(1) { grid-column: 1; margin-top: 20px; }
+  .kx:is(.kx-tab-overview, .kx-tab-account):not(.kx-first):not(.kx-renter):not(.kx-msgs) > .kx-main > .kx-sec:nth-of-type(2) { grid-column: 2; margin-top: 20px; }
+  .kx.kx-tab-account:not(.kx-first):not(.kx-renter):not(.kx-msgs) > .kx-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .kx.kx-tab-listings:not(.kx-first):not(.kx-renter):not(.kx-msgs) > .kx-main > .kx-sec { max-width: 960px; }
+  /* The listing editor: the form sits in the middle of its column, the same distance from the steps and from the preview. */
+  .ex-main > * { max-width: 680px; margin-inline: auto; }
+}
+/* Keeper messages take the whole screen on a computer (no menu at the side); "Keeper home" above the title leads back. */
+@media (min-width: 1024px) {
+  .kx.kx-msgs { grid-template-columns: minmax(0, 1fr); }
+  .kx-msgs > .kx-side { display: none; }
+  .kx-inbox .msg-side, .kx-inbox .inbox.is-open .msg-side { padding-left: 24px; }
+}
+@media (max-width: 1023px) { .kx-inbox .msg-home { display: none; } }
+/* Long information pages: a list of the sections beside the text, so the page can be scanned and jumped through. */
+.doc h2 { scroll-margin-top: 104px; }
+.doc > .doc-toc { display: none; }
+@media (min-width: 1100px) {
+  .doc.has-toc { position: relative; }
+  .doc.has-toc > .doc-toc { display: block; position: absolute; top: 132px; bottom: 56px; left: calc(var(--gut) + 720px + 96px); width: 264px; max-width: none; }
+  .doc-toc > div { position: sticky; top: 112px; padding: 4px 0 4px 24px; border-left: 1px solid var(--hair); }
+  .doc-toc p { margin: 0 0 8px; font: 600 14px/1.4 var(--font-body); color: var(--text); }
+  .doc-toc ol { list-style: none; display: grid; gap: 0; margin: 0; padding: 0; }
+  .doc-toc li { margin: 0; }
+  .doc-toc a { display: block; padding: 6px 0; font: 400 14px/1.4 var(--font-body); color: var(--ink-2); text-decoration: none; }
+  .doc-toc a:hover { color: var(--evergreen); text-decoration: underline; text-underline-offset: 3px; }
+  /* Help: the four groups of questions two by two. */
+  .doc.doc-help { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 64px; align-items: start; }
+  .doc.doc-help > * { grid-column: 1 / -1; }
+  .doc.doc-help > section { grid-column: auto; max-width: none; }
+  /* Contact: what the form is for on the left, the form on the right. */
+  .doc.doc-contact > .doc-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); column-gap: 80px; align-items: start; max-width: none; }
+  .doc.doc-contact .doc-form { margin-top: 0; }
+}
+.doc-two { max-width: none; }
+.doc-two > * { max-width: 720px; }
+.doc-intro > :first-child { margin-top: 0; }
+/* The order page: what was chosen, for which place, the total, one button. */
+.co { max-width: 760px; }
+.co h1 { margin-top: 8px; font: 500 28px/1.15 var(--font-serif); letter-spacing: -0.015em; color: var(--text); }
+.co-sum { margin: 24px 0 0; border-top: 1px solid var(--hair); }
+.co-sum > div { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+.co-sum dt { font-size: 14px; line-height: 1.6; color: var(--muted); }
+.co-sum dd { display: grid; gap: 4px; margin: 0; color: var(--ink-2); line-height: 1.5; }
+.co-sum dd b { font: 600 18px/1.3 var(--font-body); color: var(--text); }
+.co-sum dd ul { list-style: none; display: grid; gap: 4px; margin: 8px 0 0; padding: 0; font-size: 14px; }
+.co-sum dd li { position: relative; padding-left: 18px; }
+.co-sum dd li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
+.co-sum select { width: 100%; max-width: 420px; min-height: 48px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--r-ctl); background: #fff; font: 400 16px var(--font-body); color: var(--text); }
+.co-total dd b { font-size: 22px; font-variant-numeric: tabular-nums lining-nums; }
+.co-note { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; margin-top: 24px; padding: 16px; border: 1px solid var(--hair); border-radius: var(--r-ctl); background: var(--surface); line-height: 1.5; color: var(--ink-2); }
+.co-note .i { width: 20px; height: 20px; margin-top: 2px; color: var(--evergreen); }
+.co [data-pay] { margin-top: 24px; min-width: min(100%, 320px); }
+.co-fine { margin-top: 12px; max-width: 56ch; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.co-done { display: grid; justify-items: start; gap: 12px; padding-top: 24px; }
+.co-done > .i { width: 32px; height: 32px; color: var(--green); }
+.co-done p { max-width: 56ch; line-height: 1.6; color: var(--ink-2); }
+.co-done .btn { margin-top: 12px; }
+@media (min-width: 640px) { .co-sum > div { grid-template-columns: 160px minmax(0, 1fr); gap: 24px; } }
+.pn-cost a.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; width: 100%; }

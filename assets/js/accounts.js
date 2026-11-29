@@ -141,7 +141,7 @@
         try { localStorage.removeItem(DEMO_DB); localStorage.removeItem(DEMO_SESSION); } catch (e) {}
         var u = signIn('maria.santos.demo@gmail.com', 'Maria Santos', '').user;
         var d = db(), ago = function (h) { return new Date(Date.now() - h * 36e5).toISOString(); };
-        var ph = function (i) { return { url: '/assets/photos/' + i + '-1200.webp', path: 'demo/' + i }; };
+        var ph = function (i) { return { url: location.origin + '/assets/photos/' + i + '-1200.webp', path: 'demo/' + i }; };
         var keeper = kind !== 'renter';
         Object.assign(d.profiles[u.id], { first_name: 'Maria', last_name: 'Santos', full_name: 'Maria Santos', mobile: '09171234567', joined_as: keeper ? 'keeper' : 'renter', marketing_ok: false });
         d.seeded = d.seeded || {}; d.seeded[u.id] = true;   // no "(example)" conversations on top of these
@@ -593,6 +593,15 @@
   };
 
   var impl = ECS.mode === 'live' ? live : ECS.mode === 'demo' ? demo : off;
+  /* Paying for a plan. PayMongo plugs in HERE: make this return { url: <the PayMongo checkout page for the order> }
+   * and set HAVN_CONFIG.payments to true; the order page then sends the Keeper to that page. Until then the order
+   * goes to the team (as a contact message), who send the payment link by hand. */
+  ECS.startCheckout = function (o) {
+    return ECS.sendContact({ name: String(o.name || 'Keeper').slice(0, 80), email: o.email || null, mobile: o.mobile || null, topic: 'partner',
+      message: 'Plan order: ' + o.plan + ', ' + o.term + ' months, ' + o.total + ' pesos. Listing: ' + (o.listing_name || 'not live yet') + (o.listing_id ? ' (' + o.listing_id + ')' : '') + (o.mobile ? '. Mobile: ' + o.mobile : '') + '. Sent from the order page.' })
+      .then(function () { return { url: null }; });
+  };
+
   // A demo link that opens a screen directly (?demo=1&as=keeper | renter | new): set the person up before anything is drawn,
   // then take `as` out of the address so a refresh keeps what they did.
   if (ECS.mode === 'demo') (function () {

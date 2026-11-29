@@ -13,6 +13,8 @@ window.HAVN_CONFIG = {
   // (Never 'havnph': that name belongs to someone else's profile.)
   facebook: 'https://www.facebook.com/profile.php?id=61574262600669',
   messenger: '61574262600669',
+  // Online payment for plans (PayMongo). false = an order goes to the team, who send the payment link by hand.
+  payments: false,
   // Number landlords can call or text, as you want it shown (e.g. '0917 123 4567').
   // Empty = the Call / Text buttons are hidden.
   phone: '0995 510 4274',
