@@ -298,6 +298,18 @@
         input.setAttribute('aria-activedescendant', active >= 0 ? 'sg-' + active : '');
       };
       var close = function () { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
+      // On a phone the list runs the full width of the screen (no chip peeks out beside it) and ends above the
+      // bottom bar, scrolling inside itself, so the last suggestion can always be reached.
+      var place = function () {
+        list.style.left = list.style.width = list.style.maxHeight = '';
+        if (list.hidden || window.matchMedia('(min-width: 640px)').matches) return;
+        var par = list.offsetParent || form, vv = window.visualViewport;
+        var nav = document.getElementById('bottom-nav'), navH = nav && !nav.hidden ? nav.offsetHeight : 0;
+        list.style.left = -par.getBoundingClientRect().left + 'px';
+        list.style.width = document.documentElement.clientWidth + 'px';
+        var room = (vv ? vv.height + vv.offsetTop : window.innerHeight) - list.getBoundingClientRect().top - navH;
+        list.style.maxHeight = Math.max(176, room) + 'px';
+      };
       var open = function () {
         items = suggestions(input.value);
         if (!items.length) return close();
@@ -305,6 +317,7 @@
           return '<li id="sg-' + i + '" role="option" data-i="' + i + '">' + H.icon(it.icon) + '<span><b>' + H.esc(it.title) + '</b>' + (it.sub ? '<small>' + H.esc(it.sub) + '</small>' : '') + '</span></li>';
         }).join('');
         list.hidden = false; input.setAttribute('aria-expanded', 'true'); active = -1;
+        list.scrollTop = 0; place();
       };
       var pick = function (it) {
         close();
@@ -383,6 +396,14 @@
     if (chipsEl) {
       var on = $('.chip.on:not([data-type=""])', chipsEl);
       if (on && on.offsetLeft > chipsEl.clientWidth - 60) chipsEl.scrollLeft = on.offsetLeft - 16;
+      // The row scrolls sideways on a phone: its edge fades where more chips wait, so it never just stops mid-word.
+      var fade = function () {
+        chipsEl.classList.toggle('more-l', chipsEl.scrollLeft > 4);
+        chipsEl.classList.toggle('more-r', chipsEl.scrollLeft + chipsEl.clientWidth < chipsEl.scrollWidth - 4);
+      };
+      chipsEl.addEventListener('scroll', fade, { passive: true });
+      if (window.ResizeObserver) new ResizeObserver(fade).observe(chipsEl);
+      fade();
     }
   }
 
@@ -530,7 +551,7 @@
         (title !== l.name ? '<p class="card-name">' + H.esc(l.name) + '</p>' : '') +
         (verified ? '<p class="card-ver">' + VER_ICON + '<span>' + H.esc(t('Verified Keeper')) + '</span></p>' : '') +
         '<p class="card-near">' + H.icon('walk') + '<span>' + H.esc(H.nearText(l, school)) + '</span></p>' +
-        '<p class="card-meta">' + H.esc(meta) + '<em class="card-st st-' + l.status + '"> · ' + H.esc(H.statusLabel(l)) + '</em></p>' +
+        '<p class="card-meta">' + H.esc(meta) + '<em class="card-st st-' + l.status + '"> · <span>' + H.esc(H.statusLabel(l)) + '</span></em></p>' +
         '<p class="card-price">' + (from ? '<small>' + H.esc(t('From')) + '</small> ' : '') + '<b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) +
           (adv + dep ? '<span class="card-in">' + H.esc(t('{amt} to move in', { amt: H.peso(l.price * (adv + dep)) })) + '</span>' : '') + '</p>' +
         (overBy ? '<p class="card-over">' + H.esc(t('{amt} over your budget', { amt: H.peso(overBy) })) + '</p>' : '') +
@@ -538,12 +559,14 @@
     '</article>';
   }
 
+  /* The card a price pin opens: what and where, the walk, the price, and whether a bed is free. The price and the
+     status are two pieces that wrap whole ("Available now" never breaks in two); a sample room says so here too. */
   function miniHtml(l) {
     return '<a class="mini" href="/room/' + l.id + '" data-link>' +
       '<img src="' + H.photo(l.photos[0], 640) + '" width="640" height="480" alt="">' +
-      '<span class="mini-b"><b>' + H.esc(A.cardTitle(l)) + '</b>' +
+      '<span class="mini-b"><span class="mini-t"><b>' + H.esc(A.cardTitle(l)) + '</b>' + (l.sample ? '<span class="tag">' + H.esc(t('Sample')) + '</span>' : '') + '</span>' +
       '<span>' + H.esc(H.nearText(l, placeSchool(S) && placeSchool(S).id)) + '</span>' +
-      '<span><strong>' + H.peso(l.price) + '</strong> ' + H.esc(t('/ month')) + ' · <em class="st-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</em></span></span></a>';
+      '<span class="mini-p"><span><strong>' + H.peso(l.price) + '</strong> ' + H.esc(t('/ month')) + '</span><em class="st-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</em></span></span></a>';
   }
 
   /* Canonical link and robots rule: the same as api/page.js sends, so Google reads one answer before and after the
@@ -598,7 +621,28 @@
     return n === 1 ? t('1 room in Davao City') : t('{n} rooms in Davao City', { n: n });
   }
 
-  var EMPTY_ART = '<svg class="empty-art" viewBox="0 0 160 120" aria-hidden="true"><rect x="10" y="96" width="140" height="6" rx="3" fill="#E2D8C7"/><path d="M38 96V58l42-30 42 30v38" fill="#fff" stroke="#1D3F35" stroke-width="4" stroke-linejoin="round"/><rect x="68" y="66" width="24" height="30" rx="3" fill="#E6EDE8" stroke="#1D3F35" stroke-width="4"/><circle cx="118" cy="40" r="16" fill="#fff" stroke="#666C66" stroke-width="4"/><path d="m130 52 12 12" stroke="#666C66" stroke-width="5" stroke-linecap="round"/></svg>';
+  // The empty states are plain words and one action: the house-and-magnifier drawing is gone (it was decoration).
+  var EMPTY_ART = '';
+
+  /* Nothing matches. Each filter that is on, with how many rooms come back if only that one is taken off, so the
+     person knows what to loosen. near: the rooms that miss by one filter (shown under the note, with their pins). */
+  function loosen() {
+    var F = [], add = function (label, drop) { var s = clone(S); drop(s); F.push({ label: label, drop: drop, list: results(s, true) }); };
+    if (S.place) add(placeLabel(S), function (s) { s.place = ''; });
+    if (S.q) add(S.q, function (s) { s.q = ''; });
+    if (S.min || S.max) add(budgetText(S.min, S.max), function (s) { s.min = 0; s.max = 0; });
+    if (S.types.length) add(S.types.map(function (x) { return t(x); }).join(', '), function (s) { s.types = []; });
+    if (S.gender) add(H.genderLabel(S.gender), function (s) { s.gender = ''; });
+    S.amen.forEach(function (a) { add(t(HAVN_AMENITIES[a].label), function (s) { s.amen = s.amen.filter(function (x) { return x !== a; }); }); });
+    if (S.avail) add(t('Available now'), function (s) { s.avail = false; });
+    var seen = {}, near = [];
+    F.forEach(function (f) { f.list.forEach(function (l) { if (!seen[l.id]) { seen[l.id] = 1; near.push(l); } }); });
+    near.sort(function (a, b) { return (a.status === 'full' ? 1 : 0) - (b.status === 'full' ? 1 : 0); });
+    return { filters: F, near: near };
+  }
+  // What the map shows: every match, wherever the map is. With no match at all, the rooms offered instead.
+  var altRooms = [];
+  function mapRooms() { var all = results(S, true); return all.length ? all : altRooms; }
 
   // Re-use the cards already on screen, so moving the map never reloads photos that stay.
   function updateGrid(box, list) {
@@ -619,9 +663,11 @@
     Object.keys(old).forEach(function (k) { old[k].remove(); });
   }
 
-  function mapCountText(n) {
-    if (!n) return t('No rooms in this area');
-    return n === 1 ? t('Show 1 room') : t('Show {n} rooms', { n: n });
+  /* The line on the phone map: how many rooms the list holds now (the list's own title), so the person sees the
+     count change as they move the map. It is a label, not a button: the Rooms tab already opens the list. */
+  function mapCountText(list) {
+    if (list.length) return title(list);
+    return boxOn(S) ? t('No rooms in this area') : t('No boarding houses match your filters');
   }
 
   /* refit: false keeps the map where it is (the person is moving it). */
@@ -629,7 +675,8 @@
     var list = results(S);
     var box = $('#results-body');
     var bw = $('.browse'), wasSaved = bw && bw.classList.contains('is-saved');
-    if (bw) bw.classList.toggle('is-saved', !!S.saved);
+    if (bw) { bw.classList.toggle('is-saved', !!S.saved); bw.classList.toggle('is-none', !list.length); }
+    altRooms = [];
     document.body.classList.toggle('saved-view', view === 'browse' && !!S.saved);
     if (bw && wasSaved !== !!S.saved) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); // the map gets its space back
     var feat = featuredFor(S), fbox = $('#featured'), fids = feat.map(function (l) { return l.id; });
@@ -661,12 +708,16 @@
         if (!S.saved) $('#results-title').textContent = t('Rooms in Davao City');
         box.innerHTML = H.loadingRows(3);
       } else if (S.saved) {
-        box.innerHTML = '<div class="empty">' + EMPTY_ART + '<h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</p>' +
-          '<a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('Browse rooms')) + '</a></div>';
+        // Saved has its own words. Signed out (with accounts on), the heart asks for an account first: say so here.
+        box.innerHTML = needSignIn() ?
+          '<div class="empty empty-saved"><h2>' + H.esc(t('Saving rooms needs an account')) + '</h2><p>' + H.esc(t('Sign in, then tap the heart on any room to keep it on this list.')) + '</p>' +
+            '<a class="btn btn-primary" href="/signin?next=' + encodeURIComponent('/rooms?saved=1') + '" data-link>' + H.esc(t('Sign in')) + '</a></div>' :
+          '<div class="empty empty-saved"><h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.icon('heart') + '<span>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</span></p>' +
+            '<a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('Browse rooms')) + '</a></div>';
       } else if (boxOn(S) && results(S, true).length) {
         var c = boxCenter(S.bbox);
         var near = results(S, true).sort(function (a, b) { return H.km(a, c) - H.km(b, c); }).slice(0, 3);
-        box.innerHTML = '<div class="empty">' + EMPTY_ART + '<h2>' + H.esc(t('No rooms in this part of the map')) + '</h2>' +
+        box.innerHTML = '<div class="empty">' + '<h2>' + H.esc(t('No rooms in this part of the map')) + '</h2>' +
           '<p>' + H.esc(t('Zoom out or move the map to see more rooms.')) + '</p>' +
           '<button type="button" class="btn btn-primary" data-clear-map>' + H.esc(t('Show all rooms')) + '</button></div>' +
           '<h2 class="sub-head">' + H.esc(t('Nearest rooms')) + '</h2>' +
@@ -677,20 +728,34 @@
           '<p>' + H.esc(t('We review every listing before it goes live. Have a place to rent out? You can list it now.')) + '</p>' +
           '<a class="btn btn-primary" href="/list" data-link>' + H.esc(t('Become a Keeper')) + '</a></div>';
       } else {
-        var alt = HAVN_LISTINGS.filter(function (l) { return l.status !== 'full'; }).slice(0, 3);
-        box.innerHTML = '<div class="empty">' + EMPTY_ART + '<h2>' + H.esc(t('No boarding houses match your filters')) + '</h2>' +
-          '<p>' + H.esc(S.place ? t('Try removing the school filter or raising your budget.') : t('Try fewer filters or a higher budget.')) + '</p>' +
+        // Filters with no match: which filter to take off (with the rooms that come back), one way to clear them
+        // all, and the rooms that miss by one filter as normal rows, with their pins on the map.
+        var L = loosen(), one = L.filters.length < 2;
+        var help = one ? [] : L.filters.filter(function (f) { return f.list.length; });
+        var bud = one && (S.min || S.max) && L.filters[0] && L.filters[0].list.length ? Math.min.apply(null, L.filters[0].list.map(function (l) { return l.price; })) : 0;
+        var alt = L.near.length ? L.near.slice(0, 6) : HAVN_LISTINGS.filter(function (l) { return l.status !== 'full'; }).slice(0, 3);
+        altRooms = alt;
+        box.innerHTML = '<div class="empty empty-none"><h2>' + H.esc(t('No boarding houses match your filters')) + '</h2>' +
+          '<p>' + H.esc(help.length ? t('Take one filter off to see rooms:') : bud ? t('The lowest price listed is {p} a month.', { p: H.peso(bud) }) :
+            S.place ? t('Try removing the school filter or raising your budget.') : t('Try fewer filters or a higher budget.')) + '</p>' +
+          (help.length ? '<ul class="empty-drop">' + help.map(function (f, i) {
+            return '<li><button type="button" data-drop="' + i + '">' + H.esc(t('Remove “{filter}”', { filter: f.label })) + '</button>' +
+              '<span>' + H.esc(f.list.length === 1 ? t('1 room matches without it') : t('{n} rooms match without it', { n: f.list.length })) + '</span></li>';
+          }).join('') + '</ul>' : '') +
           '<button type="button" class="btn btn-primary" data-clear-all>' + H.esc(t('Clear all filters')) + '</button></div>' +
-          '<h2 class="sub-head">' + H.esc(t('Rooms you might like')) + '</h2>' +
-          '<div class="grid">' + alt.map(function (l) { return A.cardHtml(l, false); }).join('') + '</div>';
+          (alt.length ? '<h2 class="sub-head">' + H.esc(t('Rooms you might like')) + '</h2>' +
+          '<div class="grid">' + alt.map(function (l) { return A.cardHtml(l, false); }).join('') + '</div>' : '');
+        $$('[data-drop]', box).forEach(function (b) {
+          b.addEventListener('click', function () { help[+b.getAttribute('data-drop')].drop(S); S.bbox = null; apply(true); });
+        });
       }
     } else {
       updateGrid(box, rest);
     }
     H.bindSlides(box);
     var mc = $('.map-count span');
-    if (mc) mc.textContent = mapCountText(list.length);
-    if (bmap) { bmap.set(results(S, true), refit !== false && !boxOn(S)); bmap.setPlace(placeSchool(S)); }
+    if (mc) mc.textContent = mapCountText(list);
+    if (bmap) { bmap.set(mapRooms(), refit !== false && !boxOn(S)); bmap.setPlace(placeSchool(S)); }
     return list;
   }
 
@@ -879,9 +944,11 @@
             '</select></div></div>' +
           '<div id="results-body"></div>' +
           '<div id="sample-slot">' + sampleNote() + '</div>' +
+          // The site footer closes the list column: it scrolls with the rooms and is never under the map.
+          '<div class="results-foot">' + footHtml() + '</div>' +
         '</section>' +
         '<aside class="map-pane" aria-label="' + H.esc(t('Map')) + '"><div class="map" id="bmap"><div class="map-loading"></div></div>' +
-          '<button type="button" class="map-count" data-show-list>' + H.icon('list') + '<span></span></button></aside>' +
+          '<p class="map-count" role="status"><span></span></p></aside>' +
       '</div>';
     $('#sort', host).addEventListener('change', function (e) { S.sort = e.target.value; apply(false); });
     var browse = $('.browse', host);
@@ -903,6 +970,8 @@
     if (!el) return;
     bmapP = HavnMap.browse(el, {
       cardHtml: miniHtml,
+      // on a phone the count label sits at the top of the map: pins are fitted below it
+      padding: function () { return desktop.matches ? {} : { top: 36 }; },
       onHover: function (id, on) {
         var c = $('.card[data-id="' + id + '"]');
         if (c) c.classList.toggle('pin-hover', on);
@@ -911,7 +980,7 @@
     }).then(function (m) {
       bmap = m;
       var ld = $('.map-loading', el); if (ld) ld.remove();
-      bmap.set(results(S, true), false);
+      bmap.set(mapRooms(), false);
       bmap.setPlace(placeSchool(S));
       refitMap();
     }).catch(function () {
