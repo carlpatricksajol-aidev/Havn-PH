@@ -284,7 +284,8 @@
   function num(n) { return Number(n || 0).toLocaleString('en-PH'); }
 
   /* The way back to the Keeper home (for people with no listing: to their account page), the same on every page
-   * that is opened from it. `tab` is the tab to land on. */
+   * that is opened from it. `tab` is the tab to land on, and the link is named after it, so it goes where it says. */
+  var BACK_TO = { listings: 'Listings', messages: 'Messages', account: 'Account' };
   HV.back = function (tab, always) {
     var keeper = always || H.store.get('ecs-keeper', false) || (ECS.user && ECS.user.role === 'admin');
     // Help opened from the Keeper side starts with the Keepers' answers (the page itself lists the renters' first).
@@ -292,7 +293,8 @@
       var h = $$('.doc section > h2').filter(function (x) { return /keepers/i.test(x.textContent); })[0], sec = h && h.parentNode, first = sec && sec.parentNode.querySelector('section');
       if (sec && first && first !== sec) sec.parentNode.insertBefore(sec, first);
     }, 0);
-    return '<a class="kh-back" href="/host' + (keeper && tab ? '?tab=' + tab : '') + '" data-link>' + H.icon('arrow-left') + '<span>' + esc(t(keeper ? 'Keeper home' : 'Your account')) + '</span></a>';
+    var to = keeper && BACK_TO[tab] ? tab : '';
+    return '<a class="kh-back" href="/host' + (to ? '?tab=' + to : '') + '" data-link>' + H.icon('arrow-left') + '<span>' + esc(t(!keeper ? 'Your account' : to ? BACK_TO[to] : 'Keeper home')) + '</span></a>';
   };
 
   /* The side menu can be folded to a strip of icons (wide screens). The choice is kept for next time. */
@@ -342,7 +344,7 @@
       // Signed in to list a place (chosen at sign-up) and nothing added yet: the first-run page, not the renter's.
       // (The demo's example conversation does not make someone a renter.)
       d.firstRun = !d.keeper && d.p.joined_as === 'keeper' && !d.rt.some(function (th) { return !th.q.example; });
-      if (!d.keeper) d.tab = 'overview';
+      if (!d.keeper && !d.firstRun) d.tab = 'overview';
       var wasK = !!H.store.get('ecs-keeper', false), isK = !!(d.keeper || d.firstRun);
       H.store.set('ecs-keeper', isK);
       if (wasK !== isK) document.dispatchEvent(new CustomEvent('ecs:auth'));
@@ -355,11 +357,15 @@
    * tablets), and one column of content. Each thing is said once: what needs the Keeper is on Home, conversations
    * are on Messages, the plan is on Account. Someone who came to list a place and has no listing yet gets a
    * first-run page; renters keep their account page. */
-  var NAV = [['overview', 'home', 'Home'], ['listings', 'building', 'Listings'], ['messages', 'message', 'Messages'], ['account', 'user', 'Account']];
+  /* The first section is named "Keeper home" in full, here and in the site's own bottom bar (app.js renderNav), so
+   * "Home" is only ever the public home page. Someone on the first-run page gets the same sections: the bar on a
+   * phone is their way around, and the first-run page is their Keeper home until a listing exists. */
+  var NAV = [['overview', 'home', 'Keeper home'], ['listings', 'building', 'Listings'], ['messages', 'message', 'Messages'], ['account', 'user', 'Account']];
   function paintDash() {
     var d = dash;
     if (!d.keeper && !d.firstRun) { paintRenter(); return; }
-    var title = d.firstRun ? t('Your first listing') : d.tab === 'listings' ? t('Listings') : d.tab === 'messages' ? t('Messages') : d.tab === 'account' ? t('Account') : t('Keeper home');
+    var first = d.firstRun && d.tab === 'overview';
+    var title = first ? t('Your first listing') : d.tab === 'listings' ? t('Listings') : d.tab === 'messages' ? t('Messages') : d.tab === 'account' ? t('Account') : t('Keeper home');
     var nav = function () {
       return NAV.map(function (o) {
         var n = o[0] === 'messages' ? d.waiting.length : 0;
@@ -367,18 +373,20 @@
           (n ? '<b class="kx-n" title="' + esc(n === 1 ? t('1 renter is waiting for your reply.') : t('{n} renters are waiting for your reply.', { n: n })) + '">' + n + '</b>' : '') + '</button>';
       }).join('');
     };
-    var add = function (cls) { return '<a class="btn ' + cls + ' kx-add" href="/host/new" data-link>' + H.icon('plus') + '<span>' + esc(t('Add a listing')) + '</span></a>'; };
-    var inbox = !d.firstRun && d.tab === 'messages';
-    var body = d.firstRun ? firstRun() : d.tab === 'listings' ? tabListings() : inbox ? tabMessages() : d.tab === 'account' ? tabAccount() : tabOverview();
+    // One listing per boarding house: a second listing is for another place, so this is a quiet button on Listings
+    // only. The main action of a screen is the thing that is waiting (a reply, a draft to finish).
+    var add = d.tab === 'listings' && d.ls.length ? '<a class="btn btn-ghost btn-sm kx-add" href="/host/new" data-link>' + H.icon('plus') + '<span>' + esc(t('Add another place')) + '</span></a>' : '';
+    var inbox = d.tab === 'messages';
+    var body = first ? firstRun() : d.tab === 'listings' ? tabListings() : inbox ? tabMessages() : d.tab === 'account' ? tabAccount() : tabOverview();
     d.host.innerHTML = HV.demoBar() +
-      '<div class="kx' + (d.firstRun ? ' kx-first' : '') + (inbox ? ' kx-msgs' : '') + '">' +
-        (d.firstRun ? '' : '<aside class="kx-side"><nav class="kx-nav" aria-label="' + esc(t('Keeper home')) + '">' + nav() + '</nav>' +
+      '<div class="kx' + (first ? ' kx-first' : '') + (inbox ? ' kx-msgs' : '') + '">' +
+        (first ? '' : '<aside class="kx-side"><nav class="kx-nav" aria-label="' + esc(t('Keeper home')) + '">' + nav() + '</nav>' +
           '<p class="kx-side-foot"><a href="/help?from=keeper" data-link>' + esc(t('Help')) + '</a><span>' + esc(ECS.who(d.user)) + '</span></p></aside>') +
         '<div class="kx-main">' +
-          (inbox ? '' : '<header class="kx-head"><h1>' + esc(title) + '</h1>' + (d.firstRun ? '' : d.tab === 'overview' ? add('btn-ghost') : d.tab === 'listings' ? add('btn-primary') : '') + '</header>') +
+          (inbox ? '' : '<header class="kx-head"><h1>' + esc(title) + '</h1>' + add + '</header>') +
           body +
         '</div>' +
-        (d.firstRun ? '' : '<nav class="kx-bar" aria-label="' + esc(t('Keeper home')) + '">' + nav() + '</nav>') +
+        '<nav class="kx-bar" aria-label="' + esc(t('Keeper home')) + '">' + nav() + '</nav>' +
       '</div>';
     bindDash($('.kx', d.host));
     if (inbox && window.MsgView) { MsgView.render($('.kx-inbox', d.host), d.open || null, true, d.threads); d.open = null; }
@@ -424,28 +432,34 @@
 
   /* ---- Home: what needs the Keeper now, as one list at the top; then every listing as a row with its figures. ---- */
   function tabOverview() {
-    var d = dash, rows = [];
+    var d = dash, rows = [], named = {};
     var row = function (top, lines, btn) { rows.push('<li class="kx-row"><div class="kx-row-b"><p class="kx-row-t">' + top + '</p>' + lines + '</div>' + btn + '</li>'); };
-    var go = function (href, label) { return '<a class="btn btn-primary btn-sm" href="' + esc(href) + '" data-link>' + esc(t(label)) + '</a>'; };
+    // The first thing waiting carries the screen's one dark button; the rest are quiet.
+    var tone = function () { return rows.length ? 'btn-ghost' : 'btn-primary'; };
+    var go = function (href, label) { return '<a class="btn ' + tone() + ' btn-sm" href="' + esc(href) + '" data-link>' + esc(t(label)) + '</a>'; };
     var nm = function (l) { return l.name || t('Untitled listing'); };
     d.waiting.slice(0, 5).forEach(function (th) {
       var last = th.msgs[th.msgs.length - 1], name = th.q.renter_name || t('Renter');
       row('<b>' + esc(name) + '</b><time>' + esc(ago(last.created_at)) + '</time>',
         '<p class="kx-row-s">' + esc(t('Asked about {room}', { room: th.room.name })) + '</p><p class="kx-row-q">' + esc(last.body || '') + '</p>',
-        '<button type="button" class="btn btn-primary btn-sm" data-thread="' + esc(th.q.id) + '">' + esc(t(th.q.locked ? 'Read' : 'Reply')) + '</button>');
+        '<button type="button" class="btn ' + tone() + ' btn-sm" data-thread="' + esc(th.q.id) + '">' + esc(t(th.q.locked ? 'Read' : 'Reply')) + '</button>');
     });
     d.ls.filter(function (l) { return l.status === 'changes'; }).forEach(function (l) {
+      named[l.id] = 1;
       row('<b>' + esc(t('{name} needs a few changes', { name: nm(l) })) + '</b>', '<p class="kx-row-q">' + esc(statusNote(l)) + '</p>', go('/host/edit/' + l.id, 'Update listing'));
     });
     d.drafts.filter(function (l) { return ECS.ready(l); }).slice(0, 2).forEach(function (l) {
+      named[l.id] = 1;
       row('<b>' + esc(t('{name} is ready to send', { name: nm(l) })) + '</b>', '<p class="kx-row-s">' + esc(t('All 6 steps are done. Send it for review.')) + '</p>', go('/host/edit/' + l.id + '?step=contact', 'Send for review'));
     });
     // A Keeper whose only listing is an unfinished draft: finishing it is the thing to do.
     if (!d.main.length) d.drafts.filter(function (l) { return !ECS.ready(l); }).slice(0, 1).forEach(function (l) {
+      named[l.id] = 1;
       row('<b>' + esc(t('Finish {name}', { name: nm(l) })) + '</b>', '<p class="kx-row-s">' + esc(figures(l, true)) + '</p>', go('/host/edit/' + l.id, 'Continue'));
     });
     if (!d.p.mobile) row('<b>' + esc(t('Add your mobile number')) + '</b>', '<p class="kx-row-s">' + esc(t('So we can reach you about your listings.')) + '</p>', go('/host/profile', 'Add'));
-    var show = d.main.concat(d.drafts).slice(0, 5);
+    // A listing already named above (a draft to finish, changes to make) is not listed a second time.
+    var rest = d.main.concat(d.drafts).filter(function (l) { return !named[l.id]; }), show = rest.slice(0, 5);
     return '<section class="kx-sec"><div class="kx-sec-h"><h2>' + esc(t('Waiting for you')) + '</h2>' +
         (d.kt.length ? '<button type="button" class="kx-more" data-tab="messages">' + esc(t('All messages')) + '</button>' : '') + '</div>' +
         (rows.length ? '<ul class="kx-card kx-rows">' + rows.join('') + '</ul>' +
@@ -453,18 +467,20 @@
           '<p class="kx-card kx-none">' + H.icon('check') + '<span><b>' + esc(t('No one is waiting.')) + '</b> ' +
             esc(t(d.kt.length ? 'Every renter has your answer.' : 'When a renter asks about your live listing, the message shows here and we email you.')) + '</span></p>') +
       '</section>' +
-      '<section class="kx-sec"><div class="kx-sec-h"><h2>' + esc(t('Your listings')) + '</h2>' +
-        (d.ls.length > show.length ? '<button type="button" class="kx-more" data-tab="listings">' + esc(t('See all {n}', { n: d.ls.length })) + '</button>' : '') + '</div>' +
+      (show.length || !d.ls.length ? '<section class="kx-sec"><div class="kx-sec-h"><h2>' + esc(t('Your listings')) + '</h2>' +
+        (rest.length > show.length ? '<button type="button" class="kx-more" data-tab="listings">' + esc(t('See all {n}', { n: d.ls.length })) + '</button>' : '') + '</div>' +
         (show.length ? '<ul class="kx-card kl-list">' + show.map(function (l) { return listingRow(l, false); }).join('') + '</ul>' : emptyListings()) +
-      '</section>';
+      '</section>' : '');
   }
   function numf(n) { return Number(n || 0).toLocaleString('en-PH'); }
   function emptyListings() {
     return '<p class="kx-card kx-none"><span>' + esc(t('You have no listing yet.')) + ' <a href="/host/new" data-link>' + esc(t('Add a listing')) + '</a></span></p>';
   }
 
-  /* ---- A listing, the same row everywhere: photo, name, where it stands, and one line of real figures. On Home the
-   * row opens the listing; on Listings it also carries what can be done with it. ---- */
+  /* ---- A listing as a row: photo, name and where it stands. The two screens say different things about it, so a
+   * Keeper with one house does not read the same card twice. Home: how it is doing (views, saves and renters who
+   * wrote, or that we are checking it). Listings: what it is (area, price) and what can be done with it; the first
+   * listing that needs the Keeper carries the dark button. ---- */
   function nextStep(l) { var s = ECS.STEPS.filter(function (x) { return !x.done(l); })[0]; return s ? s.label : ''; }
   function figures(l, full) {
     var x = dash.per[l.id] || {}, one = function (n, a, b) { return n === 1 ? t(a) : t(b, { n: numf(n) }); };
@@ -474,12 +490,15 @@
     if (l.status === 'changes') return full ? statusNote(l) : '';   // on Home the note is in "Waiting for you", once
     return statusNote(l);
   }
-  function listingRow(l, full) {
-    var st = STATUS[l.status] || STATUS.draft, cover = l.photos && l.photos[0], price = ECS.priceFrom(l), name = l.name || t('Untitled listing'), fig = figures(l, full);
+  function needsKeeper(l) { return l.status === 'draft' || l.status === 'changes'; }
+  function listingRow(l, full, lead) {
+    var st = STATUS[l.status] || STATUS.draft, cover = l.photos && l.photos[0], price = ECS.priceFrom(l), name = l.name || t('Untitled listing');
+    var fig = full ? (needsKeeper(l) || l.status === 'paused' || l.status === 'removed' ? figures(l, true) : '') : figures(l, false);
+    var meta = [l.area, price ? t('from {p} a month', { p: H.peso(price) }) : ''].filter(Boolean).join(' · ');
     var href = '/host/edit/' + l.id + (l.status === 'draft' && ECS.ready(l) ? '?step=contact' : '');
     var inner = '<span class="kl-img">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : H.icon('image')) + '</span>' +
       '<span class="kl-b"><span class="kl-t"><b>' + esc(name) + '</b><span class="kx-tag ' + st.cls + '">' + esc(t(st.label)) + '</span></span>' +
-        '<span class="kl-m">' + esc([l.area, price ? t('from {p} a month', { p: H.peso(price) }) : ''].filter(Boolean).join(' · ') || t('No details yet')) + '</span>' +
+        (full || !fig ? '<span class="kl-m">' + esc(meta || t('No details yet')) + '</span>' : '') +
         (fig ? '<span class="kl-f">' + esc(fig) + '</span>' : '') + '</span>';
     if (!full) return '<li><a class="kl" href="' + href + '" data-link>' + inner + H.icon('chev-right') + '</a></li>';
     var main = l.status === 'draft' ? (ECS.ready(l) ? 'Send for review' : 'Continue') : l.status === 'changes' ? 'Update listing' : 'Edit';
@@ -487,7 +506,7 @@
     return '<li class="kl-full" data-status="' + esc(l.status || 'draft') + '"><a class="kl" href="' + href + '" data-link>' + inner + '</a>' +
       '<div class="kl-act">' +
         (l.status === 'paused' ? '<button type="button" class="btn btn-ghost btn-sm" data-unpause="' + l.id + '">' + esc(t('Show again')) + '</button><a class="kl-do" href="' + href + '" data-link>' + esc(t('Edit')) + '</a>' :
-          '<a class="btn btn-ghost btn-sm" href="' + href + '" data-link>' + esc(t(main)) + '</a>') +
+          '<a class="btn ' + (lead ? 'btn-primary' : 'btn-ghost') + ' btn-sm" href="' + href + '" data-link>' + esc(t(main)) + '</a>') +
         (l.status === 'live' ? act('data-go="/room/' + l.id + '"', 'See it as a renter') + act('data-copy="/room/' + l.id + '"', 'Copy link') + act('data-pause="' + l.id + '"', 'Pause') : '') +
         (l.status === 'draft' ? act('data-del="' + l.id + '"', 'Delete draft') : '') +
       '</div></li>';
@@ -499,9 +518,10 @@
     if (!d.ls.length) return '<section class="kx-sec">' + emptyListings() + '</section>';
     var chips = F.filter(function (f) { return f[0] === 'all' || n(f[0]); });
     var list = d.main.concat(d.drafts).filter(function (l) { return d.filter === 'all' || l.status === d.filter; });
+    var lead = list.filter(needsKeeper)[0];
     return '<section class="kx-sec">' +
       (chips.length > 2 ? '<div class="kx-chips" role="group" aria-label="' + esc(t('Show')) + '">' + chips.map(function (f) { return '<button type="button" aria-pressed="' + (d.filter === f[0]) + '" data-filter="' + f[0] + '">' + esc(t(f[1])) + ' <span>' + n(f[0]) + '</span></button>'; }).join('') + '</div>' : '') +
-      '<ul class="kx-card kl-list">' + list.map(function (l) { return listingRow(l, true); }).join('') + '</ul></section>';
+      '<ul class="kx-card kl-list">' + list.map(function (l) { return listingRow(l, true, l === lead); }).join('') + '</ul></section>';
   }
 
   /* ---- Messages: the whole inbox, right here (list, conversation, reply) ---- */
@@ -744,6 +764,74 @@
   var AREA_AT = { 'poblacion': [7.0700, 125.6090], 'bajada': [7.0880, 125.6120], 'obrero': [7.0840, 125.6150], 'matina': [7.0600, 125.5900], 'ma-a': [7.0890, 125.5830], 'mintal': [7.0910, 125.5020], 'buhangin': [7.1110, 125.6150] };
   var AREA_HAND = {}; Object.keys(AREA_AT).forEach(function (k) { AREA_HAND[areaKey(k)] = AREA_AT[k]; });
 
+  /* Streets for the pin step: where each named street of Davao City is (about 3,800 names from OpenStreetMap, built
+   * by tools/r5b_streets.py into assets/data/davao-streets.json). Loaded only when a Keeper opens the location step.
+   * Typing the street address brings the map to that street; it never places the pin. Nothing typed leaves the
+   * browser: the address is looked up in this file. streetKey() must stay the same as norm() in the build script. */
+  var STREETS = null, streetsAsked = null;
+  function loadStreets() {
+    if (!streetsAsked) streetsAsked = fetch('/assets/data/davao-streets.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { STREETS = (j && j.at) || {}; }).catch(function () { STREETS = {}; });
+    return streetsAsked;
+  }
+  var ST_WORD = { st: 'street', str: 'street', ave: 'avenue', av: 'avenue', rd: 'road', dr: 'drive', drv: 'drive', blvd: 'boulevard', ext: 'extension', extn: 'extension', hwy: 'highway', hiway: 'highway', ln: 'lane',
+    sto: 'santo', sta: 'santa', gen: 'general', gov: 'governor', pres: 'president', sen: 'senator', mt: 'mount' };
+  var ST_KIND = { street: 1, avenue: 1, road: 1, drive: 1, boulevard: 1, lane: 1 };
+  function streetWords(v) {
+    var x = String(v || '').toLowerCase().replace(/\u00f1/g, 'n');
+    if (x.normalize) x = x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    return x.replace(/[.'\u2019`]/g, '').replace(/\(.*?\)/g, ' ').split(/[^a-z0-9]+/).filter(Boolean);
+  }
+  function streetKey(v) {
+    var tok = (typeof v === 'string' ? streetWords(v) : v).map(function (x, i) { return i === 0 && x === 'st' ? 'saint' : i === 0 && x === 'dr' ? 'doctor' : ST_WORD.hasOwnProperty(x) ? ST_WORD[x] : x; });
+    var bare = tok.filter(function (x) { return !ST_KIND.hasOwnProperty(x); }).join('');
+    return bare.length >= 3 && !/^\d+$/.test(bare) ? bare : tok.join('');
+  }
+  // The street named in an address, as [lat, lng], or null. `near` is the centre of the area the Keeper chose: when
+  // several streets share the name, the nearest one counts, and one far from that area is not theirs.
+  var HOUSE_WORD = /^(blk|block|lot|lt|phase|ph|purok|prk|door|unit|rm|room|bldg|building|km|no|zone|sitio)$/;
+  function streetAt(v, near) {
+    if (!STREETS) return null;
+    var found = null;
+    var pick = function (words) {
+      var k = words.length ? streetKey(words) : '', pts = k.length >= 3 && STREETS.hasOwnProperty(k) ? STREETS[k] : null, best = null, bd = Infinity, i;
+      if (k.length < 3) return null;
+      if (near) {
+        var scan = function (p, within) {
+          for (var j = 0; j < p.length; j += 2) { var dkm = H.km({ lat: near[0], lng: near[1] }, { lat: p[j], lng: p[j + 1] }); if (dkm <= within && dkm < bd) { bd = dkm; best = [p[j], p[j + 1]]; } }
+        };
+        if (pts) scan(pts, 6);
+        // People leave out the initials ("Mabini St" for A. Mabini Street, "Recto" for C.M. Recto Street): a name
+        // that ends with what was typed, after at most three letters, close to the chosen area. It counts when the
+        // street of exactly that name is not within 2 km.
+        if (bd > 2 && k.length >= 4) for (var n in STREETS) if (n.length > k.length && n.length <= k.length + 3 && n.slice(-k.length) === k) scan(STREETS[n], 3);
+        return best;
+      }
+      if (!pts) return null;
+      // no area yet: only a street that is in one place
+      for (i = 2; i < pts.length; i += 2) if (H.km({ lat: pts[0], lng: pts[1] }, { lat: pts[i], lng: pts[i + 1] }) > 1.5) return null;
+      return [pts[0], pts[1]];
+    };
+    String(v || '').split(/,|;|\bcorner\b|\bcor\b\.?|\bkanto\b|\bnear\b/i).some(function (part) {
+      var w = streetWords(part);
+      // the house number and "Blk 4 Lot 12", "Purok 5", "Door 3" in front of the street name
+      for (;;) {
+        if (w.length && /^\d+[a-z]?$/.test(w[0])) w.shift();
+        else if (w.length > 1 && HOUSE_WORD.test(w[0]) && /^\d+[a-z]?$|^[a-z]$/.test(w[1])) w.splice(0, 2);
+        else break;
+      }
+      if (!w.length) return false;
+      found = pick(w);
+      // a name followed by "St", "Ave", "Road"... inside a longer line ("near Mabini St")
+      for (var j = 1; !found && j < w.length; j++) {
+        var kind = ST_WORD.hasOwnProperty(w[j]) ? ST_WORD[w[j]] : w[j];
+        if (!ST_KIND.hasOwnProperty(kind) && kind !== 'extension' && kind !== 'highway') continue;
+        for (var i = Math.max(0, j - 4); !found && i < j; i++) found = pick(w.slice(i, j + 1));
+      }
+      return !!found;
+    });
+    return found;
+  }
+
   HV.editor = function (host, id) {
     HV.leave();
     needUser(host, function () {
@@ -770,7 +858,7 @@
   function afterPress(fn) { if (ptrDown) ptrLater = fn; else fn(); }
 
   function openEditor(host, l, prefill) {
-    var steps = ECS.STEPS, cur = 0, saveT = 0, pending = {}, picker = null, saving = null, seen = {}, visited = {};
+    var steps = ECS.STEPS, cur = 0, saveT = 0, pending = {}, picker = null, saving = null, seen = {}, visited = {}, leaveStep = null;
     // Each room type has its own advance, deposit and move-in month (since 19 Nov 2026). Older listings had one set
     // for the whole place: it is copied into each room here, and saved the next time the rooms change.
     l.rooms = (l.rooms || []).map(function (r) {
@@ -779,7 +867,7 @@
     var want = new URLSearchParams(location.search).get('step');
     steps.forEach(function (s, i) { if (s.id === want) cur = i; });
     if (!want) { for (var i = 0; i < steps.length; i++) { if (!steps[i].done(l)) { cur = i; break; } } }
-    editor = { destroy: function () { clearTimeout(saveT); if (picker) picker.destroy(); flush(); } };
+    editor = { destroy: function () { clearTimeout(saveT); if (leaveStep) { leaveStep(); leaveStep = null; } if (picker) picker.destroy(); flush(); } };
 
     function flush() {
       clearTimeout(saveT);
@@ -811,7 +899,7 @@
       host.innerHTML = HV.demoBar() +
         '<div class="ex">' +
           '<header class="ex-top">' +
-            '<a class="ex-close" href="/host?tab=listings" data-link aria-label="' + esc(t('Keeper home')) + '">' + H.icon('arrow-left') + '</a>' +
+            '<a class="ex-close" href="/host?tab=listings" data-link aria-label="' + esc(t('Listings')) + '">' + H.icon('arrow-left') + '</a>' +
             '<button type="button" class="ex-where" data-steps aria-expanded="false" aria-controls="ex-steps"><span></span>' + H.icon('chev-down') + '</button>' +
           '</header>' +
           '<aside class="ex-side" id="ex-steps">' + HV.back('listings', true) +
@@ -830,7 +918,7 @@
       $('[data-steps]', host).addEventListener('click', function () { stepsOpen(!ed.classList.contains('steps-open')); });
       ed.addEventListener('click', function (e) { if (ed.classList.contains('steps-open') && !e.target.closest('.ex-side, .ex-top')) stepsOpen(false); });
       ed.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ed.classList.contains('steps-open')) { stepsOpen(false); $('[data-steps]', host).focus(); } });
-      $('[data-prev]', host).addEventListener('click', function () { if (cur > 0) show(cur - 1); else go('/host'); });
+      $('[data-prev]', host).addEventListener('click', function () { if (cur > 0) show(cur - 1); else go('/host?tab=listings'); });
       $('[data-next]', host).addEventListener('click', function () {
         if (cur < steps.length - 1) { if (!validate(true)) return; show(cur + 1); }
         else submit(this);
@@ -859,9 +947,9 @@
       if (live.getAttribute('data-html') !== html) { live.innerHTML = html; live.setAttribute('data-html', html); }
       var nx = $('[data-next]', host);
       nx.textContent = cur < steps.length - 1 ? t('Save and continue') : (l.status === 'live' || l.status === 'paused' || l.status === 'review' ? t('Save changes') : t('Send for review'));
-      $('[data-prev]', host).textContent = cur > 0 ? t('Back') : t('Close');
     }
     function show(i) {
+      if (leaveStep) { leaveStep(); leaveStep = null; }
       if (picker) { picker.destroy(); picker = null; }
       if (steps[cur]) visited[steps[cur].id] = true;
       cur = i; seen = {};
@@ -914,7 +1002,8 @@
         sec(0, row('Listing name', esc(l.name || '')) + row('Type of place', esc(l.place_type ? t(l.place_type) : '')) + row('Who can stay', esc(l.gender ? H.genderLabel(l.gender) : '')) +
           row('Description', esc((l.description || '').trim()), 'rvw-long')) +
         sec(1, row('Area or barangay', esc(l.area || '')) + row('Street address', esc(l.address || '')) +
-          row('Pin on the map', typeof l.lat === 'number' ? esc(nearText() || t('Placed on the map')) : '')) +
+          row('Pin on the map', typeof l.lat === 'number' ? '<div class="rvw-map" role="img" aria-label="' + esc(t('Map with your pin, as renters will see it')) + '"><span class="rvw-map-off">' + esc(t('Placed on the map')) + '</span></div>' +
+            (nearText() ? '<small>' + esc(nearText()) + '</small>' : '') : '', 'rvw-pin')) +
         sec(2, (rooms || row('What do you rent out?', '')) +
           row('Bills', esc([bills.electric ? t('Electricity') + ': ' + lab(BILLS, bills.electric) : '', bills.water ? t('Water') + ': ' + lab(BILLS, bills.water) : ''].filter(Boolean).join(' · '))) ) +
         sec(3, row('What renters get', esc(am.map(function (k) { return HAVN_AMENITIES[k] ? t(HAVN_AMENITIES[k].label) : k; }).join(', '))) +
@@ -1004,7 +1093,7 @@
       location: function () { return [
         ['[data-f=area]', function () { return !!(l.area || '').trim(); }, 'Add the area or barangay.'],
         ['[data-f=address]', function () { return !!(l.address || '').trim(); }, 'Add the street address.'],
-        ['[data-f=pin]', function () { return typeof l.lat === 'number' && typeof l.lng === 'number'; }, 'Tap the map on your house to place the pin.'],
+        ['[data-f=pin]', function () { return typeof l.lat === 'number' && typeof l.lng === 'number'; }, 'Tap the map where your house stands to place the pin.'],
       ]; },
       rooms: function () {
         var c = [['[data-f=types]', function () { return (l.rooms || []).length > 0; }, 'Pick at least one kind of room you rent out.']];
@@ -1055,7 +1144,7 @@
           '<label class="field" data-f="address"><span>' + esc(t('Street address')) + ' <small>' + esc(t('shown to renters only after they contact you')) + '</small></span><input name="address" value="' + esc(l.address || '') + '" placeholder="' + esc(t('House number, street, barangay')) + '"></label>' +
           '<div class="field ex-pin" data-f="pin"><span>' + esc(t('Pin the exact spot')) + '</span>' +
             '<button type="button" class="btn ex-locate ed-locate">' + H.icon('pin') + '<span>' + esc(t('Use my current location')) + '</span></button>' +
-            '<p class="ex-or">' + esc(t('Use this if you are at the house now. Or tap the map on your house; you can drag the pin to fix it.')) + '</p>' +
+            '<p class="ex-or">' + esc(t('The most exact way, if you are at the house now. Or zoom in until you see your street name, then tap where your house stands. You can drag the pin to fix it.')) + '</p>' +
             '<div class="ed-map"><div class="map-loading"></div></div>' +
             '<p class="ed-near"></p></div>' +
           '<p class="field-err" role="alert" hidden></p>';
@@ -1076,7 +1165,7 @@
           '</div><p class="field-err" role="alert" hidden></p>';
       },
       amenities: function () {
-        var rules = l.rules || {}, am = l.amenities || [];
+        var rules = l.rules || {}, am = l.amenities || [], opt = ' <small>' + esc(t('optional')) + '</small>';
         return '<h1>' + esc(t('Amenities and house rules')) + '</h1>' +
           '<fieldset class="field" data-f="amenities"><legend>' + esc(t('What renters get')) + '</legend><div class="chip-wrap">' +
             Object.keys(HAVN_AMENITIES).map(function (k) { return chip('checkbox', 'amenities', k, t(HAVN_AMENITIES[k].label), am.indexOf(k) >= 0); }).join('') + '</div></fieldset>' +
@@ -1084,10 +1173,10 @@
             '<label class="field"><span>' + esc(t('Curfew')) + '</span><select name="curfew">' + CURFEW.map(function (c) { return '<option value="' + c + '"' + ((rules.curfew || '') === c ? ' selected' : '') + '>' + esc(c ? t('Gate closes at {time}', { time: c === '00:00' ? '12:00 AM' : (parseInt(c, 10) - 12) + ':00 PM' }) : t('No curfew')) + '</option>'; }).join('') + '</select></label>' +
           '</div>' +
           '<fieldset class="field" data-f="visitors"><legend>' + esc(t('Visitors')) + '</legend>' + radios('visitors', VISITORS, rules.visitors) + '</fieldset>' +
-          '<fieldset class="field"><legend>' + esc(t('Cooking in the room')) + '</legend>' + radios('cooking', YESNO, rules.cooking) + '</fieldset>' +
-          '<fieldset class="field"><legend>' + esc(t('Pets')) + '</legend>' + radios('pets', YESNO, rules.pets) + '</fieldset>' +
-          '<fieldset class="field"><legend>' + esc(t('Smoking')) + '</legend>' + radios('smoking', [['no', 'Not allowed'], ['outside', 'Outside only']], rules.smoking) + '</fieldset>' +
-          '<label class="field"><span>' + esc(t('Other rules')) + ' <small>' + esc(t('optional')) + '</small></span><textarea name="rules_other" rows="3" maxlength="400">' + esc(rules.other || '') + '</textarea></label>' +
+          '<fieldset class="field"><legend>' + esc(t('Cooking in the room')) + opt + '</legend>' + radios('cooking', YESNO, rules.cooking) + '</fieldset>' +
+          '<fieldset class="field"><legend>' + esc(t('Pets')) + opt + '</legend>' + radios('pets', YESNO, rules.pets) + '</fieldset>' +
+          '<fieldset class="field"><legend>' + esc(t('Smoking')) + opt + '</legend>' + radios('smoking', [['no', 'Not allowed'], ['outside', 'Outside only']], rules.smoking) + '</fieldset>' +
+          '<label class="field"><span>' + esc(t('Other rules')) + opt + '</span><textarea name="rules_other" rows="3" maxlength="400">' + esc(rules.other || '') + '</textarea></label>' +
           '<p class="field-err" role="alert" hidden></p>';
       },
       photos: function () {
@@ -1096,7 +1185,7 @@
           '<div class="ex-shots"><p>' + esc(t('Renters look for these four:')) + '</p><ul>' +
             shot('door', 'The room, seen from the door') + shot('bed', 'The bed') + shot('bath', 'The CR') + shot('home', 'The outside and the gate') + '</ul></div>' +
           '<div class="field ed-ph-field" data-f="photos"><label class="ed-drop"><input type="file" class="vh" accept="image/*" multiple>' + H.icon('image') + '<span>' + esc(t('Add photos')) + '</span><small>' + esc(t('Choose them from your phone or computer. JPG or PNG, we resize them for you.')) + '</small></label>' +
-          '<p class="ed-photo-n"></p><ul class="ed-photos"></ul></div><p class="field-err" role="alert" hidden></p>';
+          '<div class="ed-ph-bar" hidden><p class="ed-photo-n"></p><p class="ed-undo" role="status" hidden></p></div><ul class="ed-photos"></ul></div><p class="field-err" role="alert" hidden></p>';
       },
       contact: function () {
         return '<h1>' + esc(t('Contact and review')) + '</h1>' +
@@ -1125,23 +1214,31 @@
         var near = $('.ed-near', f);
         var paintNear = function () { var s = nearText(); near.innerHTML = s ? H.icon('walk') + '<span>' + esc(s) + '</span>' : ''; };
         paintNear();
-        // Until there is a pin, the map moves to the area the Keeper names, so the house is close by when they look.
-        var lastArea = '';
-        var toArea = function () {
-          var a = areaAt(l.area), k = a ? a.join() : '';
-          if (k === lastArea) return; lastArea = k;
-          if (a && picker && picker.map && typeof l.lat !== 'number') picker.map.flyTo({ center: [a[1], a[0]], zoom: 14.5, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600 });
+        // Until there is a pin, the map moves to the area the Keeper names, and closer, to the street once the street
+        // address names one we know, so the house is close by when they look. It only moves the map.
+        var lastAt = '', areaT = 0;
+        var spot = function () { var a = areaAt(l.area), st = streetAt(l.address, a); return st ? { at: st, zoom: 16.5 } : a ? { at: a, zoom: 14.5 } : null; };
+        var toPlace = function (jump) {
+          var p = spot(), k = p ? p.at.join() + '@' + p.zoom : '';
+          if (k === lastAt) return; lastAt = k;
+          if (!p || !picker || !picker.map || typeof l.lat === 'number') return;
+          if (jump) picker.map.jumpTo({ center: [p.at[1], p.at[0]], zoom: p.zoom });
+          else picker.map.flyTo({ center: [p.at[1], p.at[0]], zoom: p.zoom, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600 });
         };
-        f.addEventListener('input', function (e) { if (e.target.name === 'area' || e.target.name === 'address') set(e.target.name, e.target.value); if (e.target.name === 'area') { clearTimeout(areaT); areaT = setTimeout(toArea, 350); } });
-        var areaT = 0;
-        loadAreas().then(function () { lastArea = ''; toArea(); });
+        f.addEventListener('input', function (e) {
+          if (e.target.name !== 'area' && e.target.name !== 'address') return;
+          set(e.target.name, e.target.value);
+          clearTimeout(areaT); areaT = setTimeout(toPlace, e.target.name === 'area' ? 350 : 600);
+        });
+        leaveStep = function () { clearTimeout(areaT); };
+        Promise.all([loadAreas(), loadStreets()]).then(function () { if (document.body.contains(f)) { lastAt = ''; toPlace(); } });
         var hint = null;
         HavnMap.pick($('.ed-map', f), l, function (lat, lng) { set('lat', lat); set('lng', lng); paintNear(); if (hint) { hint.remove(); hint = null; } seen.pin = true; mark(); })
           .then(function (pk) {
             picker = pk; $('.ed-map .map-loading', f) && $('.ed-map .map-loading', f).remove();
             if (typeof l.lat !== 'number') {
-              hint = document.createElement('p'); hint.className = 'ed-map-hint'; hint.innerHTML = H.icon('pin') + '<span>' + esc(t('Tap the map on your house')) + '</span>'; $('.ed-map', f).appendChild(hint);
-              var a = areaAt(l.area); if (a && pk.map) { lastArea = a.join(); pk.map.jumpTo({ center: [a[1], a[0]], zoom: 14.5 }); }
+              hint = document.createElement('p'); hint.className = 'ed-map-hint'; hint.innerHTML = H.icon('pin') + '<span>' + esc(t('Tap where your house stands')) + '</span>'; $('.ed-map', f).appendChild(hint);
+              lastAt = ''; toPlace(true);
             }
           })
           .catch(function () { $('.ed-map', f).innerHTML = '<p class="map-fail">' + esc(t('The map could not load. Check your connection and open this step again.')) + '</p>'; });
@@ -1223,11 +1320,24 @@
               '<div class="ex-ph-act">' + (i === 0 ? '<span class="ex-cover">' + H.icon('check') + '<span>' + esc(t('Cover')) + '</span></span>' : '<button type="button" data-cover="' + i + '">' + esc(t('Make cover')) + '</button>') +
               '<button type="button" data-remove="' + i + '" aria-label="' + esc(t('Remove photo') + ' ' + (i + 1)) + '">' + esc(t('Remove')) + '</button></div></li>';
           }).join('');
-          n.textContent = ph.length >= 5 ? t('{n} of {max} photos', { n: ph.length, max: MAX_PHOTOS }) : t('{n} of at least 5 photos', { n: ph.length });
+          n.textContent = ph.length >= 5 ? t('{n} of {max} photos', { n: ph.length, max: MAX_PHOTOS }) : ph.length === 1 ? t('1 photo') : ph.length ? t('{n} photos', { n: ph.length }) : '';
+          bar();
           drop.hidden = ph.length >= MAX_PHOTOS;
         }
         paint();
+        /* Remove can be undone for a few seconds. The photo leaves the listing at once (and that is saved); its file
+         * is deleted only when the Undo line goes away: after 8 seconds, on the next change to the photos, or when the
+         * Keeper leaves this step. Undo puts it back where it was. */
+        var gone = null, goneT = 0, undoEl = $('.ed-undo', f);
+        function bar() { var u = $('.ed-undo', f); $('.ed-ph-bar', f).hidden = !(l.photos || []).length && (!u || u.hidden); }
+        function forget() {
+          clearTimeout(goneT);
+          if (gone && gone.photo && gone.photo.path) ECS.removePhoto(gone.photo.path).catch(function () {});
+          gone = null; undoEl.hidden = true; undoEl.innerHTML = ''; bar();
+        }
+        leaveStep = forget;
         function add(picked) {
+          forget();
           picked = Array.prototype.slice.call(picked || []).filter(function (x) { return /^image\//.test(x.type || 'image/'); });
           var files = picked.slice(0, Math.max(0, MAX_PHOTOS - (l.photos || []).length));
           if (!files.length) return;
@@ -1246,14 +1356,33 @@
         drop.addEventListener('drop', function (ev) { ev.preventDefault(); drop.classList.remove('is-over'); if (ev.dataTransfer) add(ev.dataTransfer.files); });
         list.addEventListener('click', function (ev) {
           var b, ph = (l.photos || []).slice();
-          if ((b = ev.target.closest('[data-cover]'))) { var k = +b.getAttribute('data-cover'); ph.unshift(ph.splice(k, 1)[0]); set('photos', ph); paint(); }
-          else if ((b = ev.target.closest('[data-remove]'))) { var j = +b.getAttribute('data-remove'), gone = ph.splice(j, 1)[0]; set('photos', ph); paint(); seen.photos = true; mark(); if (gone && gone.path) ECS.removePhoto(gone.path).catch(function () {}); }
+          if ((b = ev.target.closest('[data-cover]'))) { forget(); var k = +b.getAttribute('data-cover'); ph.unshift(ph.splice(k, 1)[0]); set('photos', ph); paint(); }
+          else if ((b = ev.target.closest('[data-remove]'))) {
+            forget();
+            var j = +b.getAttribute('data-remove'); gone = { photo: ph.splice(j, 1)[0], at: j };
+            set('photos', ph); paint(); seen.photos = true; mark();
+            undoEl.innerHTML = '<span>' + esc(t('Photo removed.')) + '</span><button type="button" data-undo>' + esc(t('Undo')) + '</button>'; undoEl.hidden = false; bar();
+            goneT = setTimeout(forget, 8000);
+          }
+        });
+        undoEl.addEventListener('click', function (ev) {
+          if (!ev.target.closest('[data-undo]') || !gone) return;
+          var ph = (l.photos || []).slice(), back = gone; gone = null; forget();
+          ph.splice(Math.min(back.at, ph.length), 0, back.photo);
+          set('photos', ph); paint(); seen.photos = true; mark();
+          var again = list.querySelector('li:nth-child(' + (Math.min(back.at, ph.length - 1) + 1) + ') [data-remove]'); if (again) again.focus();
         });
       },
       contact: function (f) {
         f.addEventListener('input', function (e) { if (e.target.name === 'contact_mobile') set('contact_mobile', ECS.mobile(e.target.value) || e.target.value.trim()); });
         f.addEventListener('change', function (e) { if (e.target.name === 'confirmed') set('confirmed', e.target.checked); });
         f.addEventListener('click', function (e) { var b = e.target.closest('[data-step-go]'); if (b) show(+b.getAttribute('data-step-go')); });
+        // Where renters will see the place: a still picture of the map with the pin (the words stay if the map cannot load).
+        var mp = $('.rvw-map', f);
+        if (mp && typeof l.lat === 'number') HavnMap.still(mp, l).then(function (m) {
+          if (!document.body.contains(mp)) { m.destroy(); return; }
+          picker = m; mp.classList.add('is-on');
+        }).catch(function () {});
       },
     };
 

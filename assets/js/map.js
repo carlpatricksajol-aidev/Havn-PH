@@ -52,13 +52,22 @@
       else if (l.type === 'fill') {
         if (/water/.test(id + sl)) { p['fill-color'] = '#CFDED6'; delete p['fill-pattern']; }
         else if (/park|wood|grass|forest|cemetery|pitch|landcover/.test(id)) { p['fill-color'] = '#E6EBDA'; p['fill-outline-color'] = 'rgba(0,0,0,0)'; delete p['fill-pattern']; }
-        else if (id === 'building') { p['fill-color'] = '#EBE4D7'; p['fill-outline-color'] = '#DFD6C5'; }
+        else if (id === 'building') {
+          // Houses and buildings, where OpenStreetMap has their outline: quiet from far, clear close up, so a Keeper
+          // can find their own roof and a renter can see what stands on the street.
+          l.minzoom = 13.5;
+          p['fill-color'] = ['interpolate', ['linear'], ['zoom'], 14, '#EBE4D7', 17, '#E5DBC8'];
+          p['fill-outline-color'] = ['interpolate', ['linear'], ['zoom'], 14, '#DFD6C5', 17, '#BFB096'];
+          p['fill-opacity'] = ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14.5, 1];
+        }
         else if (/landuse/.test(id)) p['fill-color'] = '#F1ECE2';
       } else if (l.type === 'line') {
         if (/water/.test(id + sl)) p['line-color'] = '#CFDED6';
         else if (/road|highway|bridge|tunnel|street/.test(id) && !/rail/.test(id)) p['line-color'] = /casing|outline/.test(id) ? '#D6CAB4' : '#FFFFFF';
       } else if (l.type === 'symbol' && l.layout && l.layout['text-field']) {
         p['text-color'] = /water/.test(id + sl) ? '#5C7A6C' : '#5E554A'; p['text-halo-color'] = '#F6F2EA';
+        // Street names stay readable over the building shapes.
+        if (/^highway-name/.test(id)) { p['text-color'] = '#4A4238'; p['text-halo-width'] = 1.5; delete p['text-halo-blur']; }
       }
     });
     return s;
@@ -80,12 +89,17 @@
     return styleP;
   }
 
+  /* opts: center, zoom, cooperative; `names` = the zoom from which small streets are named (15 unless given; the
+   * Keeper's pin map names them from 14, where it opens after an area is chosen); `locate: false` leaves out the
+   * map's own "my location" button; `still: true` is a picture of the map (no moving, no buttons). */
   function baseMap(el, opts) {
     return Promise.all([M.load(), style()]).then(function (r) {
-      var ml = r[0];
+      var ml = r[0], st = JSON.parse(JSON.stringify(r[1]));
+      if (opts.names) st.layers.forEach(function (l) { if (l.id === 'highway-name-minor') l.minzoom = opts.names; else if (l.id === 'highway-name-path') l.minzoom = opts.names + 1; });
       var map = new ml.Map({
         container: el,
-        style: JSON.parse(JSON.stringify(r[1])),
+        style: st,
+        interactive: !opts.still,
         center: opts.center || DAVAO,
         zoom: opts.zoom || 12.4,
         minZoom: 10,
@@ -96,10 +110,12 @@
         touchPitch: false,
         cooperativeGestures: !!opts.cooperative,
       });
-      map.touchZoomRotate.disableRotation();
-      map.keyboard.disableRotation && map.keyboard.disableRotation();
-      map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
-      map.addControl(new ml.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'top-right');
+      if (!opts.still) {
+        map.touchZoomRotate.disableRotation();
+        map.keyboard.disableRotation && map.keyboard.disableRotation();
+        map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
+        if (opts.locate !== false) map.addControl(new ml.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'top-right');
+      }
       map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
       addSchools(ml, map);
       return { ml: ml, map: map };
@@ -368,7 +384,8 @@
   /* Landlords set the exact spot: tap the map or drag the pin. onMove(lat, lng) fires after each change. */
   M.pick = function (el, at, onMove) {
     var start = at && typeof at.lat === 'number' ? [at.lng, at.lat] : DAVAO;
-    return baseMap(el, { center: start, zoom: at && typeof at.lat === 'number' ? 16 : 13, cooperative: false }).then(function (b) {
+    // "Use my current location" sits above this map as a button with words, so the map's own icon is left out.
+    return baseMap(el, { center: start, zoom: at && typeof at.lat === 'number' ? 16.5 : 13, cooperative: false, names: 14, locate: false }).then(function (b) {
       var pinEl = document.createElement('div');
       pinEl.className = 'home-pin pick-pin';
       pinEl.innerHTML = '<span>' + H.icon('home') + '</span>';
@@ -383,9 +400,21 @@
       b.map.on('click', function (e) { place([e.lngLat.lng, e.lngLat.lat], true); });
       return {
         map: b.map,
-        set: function (lat, lng) { place([lng, lat], true); b.map.flyTo({ center: [lng, lat], zoom: 16 }); },
+        set: function (lat, lng) { place([lng, lat], true); b.map.flyTo({ center: [lng, lat], zoom: 17 }); },
         destroy: function () { b.map.remove(); },
       };
+    });
+  };
+
+  /* A still picture of where the pin is (the editor's last step): the same map and pin renters will see, not movable. */
+  M.still = function (el, at) {
+    return baseMap(el, { center: [at.lng, at.lat], zoom: 16, still: true, names: 14 }).then(function (b) {
+      var pinEl = document.createElement('div');
+      pinEl.className = 'home-pin';
+      pinEl.innerHTML = '<span>' + H.icon('home') + '</span>';
+      new b.ml.Marker({ element: pinEl, anchor: 'bottom' }).setLngLat([at.lng, at.lat]).addTo(b.map);
+      // (The map credit stays open on this picture: the map data's licence asks for it to be visible.)
+      return { map: b.map, destroy: function () { b.map.remove(); } };
     });
   };
 
