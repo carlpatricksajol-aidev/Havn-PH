@@ -147,7 +147,7 @@
         '<p class="auth-free">' + esc(t('Listing is free: up to 10 photos and answers to 5 new renters a month. Paid plans are optional and not open yet.')) + '</p></aside>';
     }
     return '<aside class="auth-side"><h2>' + esc(t('With an account you can')) + '</h2><ul class="auth-points">' +
-      ['Save rooms and come back to them.', 'Keep your messages with Keepers, and their replies, in one place.', 'List your own boarding house, for free.'].map(function (x) { return '<li>' + H.icon('check') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul></aside>';
+      ['Keep your messages with Keepers, and their replies, in one place.', 'List your own boarding house, for free.'].map(function (x) { return '<li>' + H.icon('check') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul></aside>';
   }
   function authShell(keeper, step, cls, back) {
     return '<div class="auth">' +
@@ -169,7 +169,9 @@
       terms: '<a href="/terms" data-link>' + esc(t('Terms of Use')) + '</a>', privacy: '<a href="/privacy" data-link>' + esc(t('Privacy Notice')) + '</a>' }) + '</p>';
     function done() {
       clearInterval(timer);
-      // First sign-in: ask for a name and a mobile number, then carry on to where the person was going.
+      // Someone on the way to list a place gives a name and a mobile number first. A renter is not asked here:
+      // they give them when they message a Keeper.
+      if (!keeperNext(next)) { go(next); return; }
       ECS.profile().then(function (p) {
         go(!p || !p.full_name || !p.mobile ? '/host/profile?welcome=1&next=' + encodeURIComponent(next) : next);
       }).catch(function () { go(next); });
@@ -705,7 +707,7 @@
               '<fieldset class="field"><legend>' + esc(t(keeper ? 'How should our team reach you?' : 'How should Keepers and our team reach you?')) + '</legend><div class="chip-wrap">' +
                 chip('radio', 'contact_pref', 'text', t('Text me'), p.contact_pref === 'text') + chip('radio', 'contact_pref', 'call', t('Call me'), p.contact_pref === 'call') + chip('radio', 'contact_pref', 'either', t('Either'), !p.contact_pref || p.contact_pref === 'either') +
               '</div></fieldset>' +
-              (keeper ? '<label class="check"><input type="checkbox" name="marketing_ok"' + (p.marketing_ok !== false ? ' checked' : '') + '><span>' + esc(t('Send me tips and reminders about my listings by email. I can turn this off anytime.')) + '</span></label>' : '') +
+              (keeper ? '<label class="check"><input type="checkbox" name="marketing_ok"' + (!welcome && p.marketing_ok === true ? ' checked' : '') + '><span>' + esc(t('Send me tips and reminders about my listings by email. I can turn this off anytime.')) + '</span></label>' : '') +
               '<p class="field-err" role="alert" hidden></p>' +
               '<button type="submit" class="btn btn-primary ' + (welcome ? 'btn-block' : 'btn-lg') + '">' + esc(t(welcome ? (keeper ? 'Continue to my listing' : 'Continue') : 'Save')) + '</button>' +
             '</form>' +
@@ -1489,6 +1491,11 @@
         renter_name: name, renter_mobile: mob, renter_email: ECS.email(mail) || null,
         move_in: f.move_in.value || null, message: f.message.value.trim().slice(0, 1000),
       }).then(function () {
+        if (ECS.user) ECS.profile().then(function (p) {
+          p = p || {};
+          if (p.full_name && p.mobile) return;
+          return ECS.saveProfile({ full_name: p.full_name || name.slice(0, 80), mobile: p.mobile || mob, joined_as: p.joined_as || 'renter' }).then(function () { if (ECS.user && !ECS.user.name) { ECS.user.name = p.full_name || name; document.dispatchEvent(new CustomEvent('ecs:auth')); } });
+        }).catch(function () {});
         $('.dlg-body', root).innerHTML = '<div class="inq-done"><img src="/assets/capy/kapi.webp" width="120" height="120" alt="">' +
           '<h3>' + esc(t('Message sent')) + '</h3><p>' + esc(l.sample ? t('The ECStay team will reply here in Messages, or by text.') : t('The Keeper can reply here in Messages, or by text or call.')) + '</p>' +
           '<p class="fine">' + esc(t('Stay safe: see the room in person before paying anything, and get a receipt.')) + '</p></div>';

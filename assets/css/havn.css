@@ -4458,3 +4458,21 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 :root .map .pin > span { font-size: 14px; font-weight: 600; }
 :root .plan-price b { font-weight: 600; }
 :root .end-links h2 { font-weight: 600; }
+
+/* Saving needs no account (30 Nov): signed out, the header has Saved on wide screens; phones and tablets have it in the bottom bar. */
+@media (max-width: 1023px) { .hdr-actions > .saved-link { display: none; } }
+
+/* ---- Carl, 30 Nov, looking at the draft on a wide screen ---- */
+/* Sign-in: "the space is too much". The form and the steps sit together in the middle of the screen,
+   instead of in its top-left corner with the rest empty. */
+@media (min-width: 900px) {
+  .auth { display: flex; flex-direction: column; }
+  .auth-top { width: 100%; }
+  .auth-main { grid-template-columns: minmax(0, 440px) minmax(0, 400px); justify-content: center; gap: 72px; width: 100%; margin-block: auto; padding-top: 32px; padding-bottom: 12vh; }
+  .auth-side { padding-left: 40px; }
+}
+/* Rooms list: "the map is too small". The list keeps a readable width (no empty half-row beside each room)
+   and the map takes all the rest of the screen. */
+@media (min-width: 1024px) {
+  .browse:not(.is-saved) { grid-template-columns: minmax(0, min(50%, 760px)) minmax(0, 1fr); }
+}

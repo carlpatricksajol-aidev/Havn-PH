@@ -70,7 +70,7 @@
 <p>I-type sa search box ang school, mall, ospital, opisina o lugar, tulad ng AdDU, UM, Gmall, SM Lanang o SPMC. Lalabas ang mga kwarto sa listahan at sa mapa. Mag-filter ayon sa budget, uri ng kwarto, sino ang puwedeng tumira at amenities tulad ng aircon, sariling CR at Wi-Fi. Makikita sa bawat kwarto kung gaano ito kalayo sa pinakamalapit na school o lugar.</p>
 </details>
 <details><summary>Paano gumagana ang mga naka-save na kwarto?</summary>
-<p>Mag-sign in, tapos i-tap ang puso sa kwarto para i-save ito. Buksan ang Mga naka-save na kwarto sa menu ng Account para makita lahat. Sa browser mo sa device na ito naka-save ang mga kwarto: hindi sila lalabas sa iba mong device, at mawawala sila kapag binura mo ang data ng browser mo.</p>
+<p>I-tap ang puso sa kwarto para i-save ito. Hindi kailangan ng account. Makikita mo ulit ang mga ito sa Naka-save: sa bar sa ibaba kapag phone, sa itaas ng page kapag computer (nasa menu ng Account kapag naka-sign in ka). Sa browser mo sa device na ito naka-save ang mga kwarto: hindi sila lalabas sa iba mong device, at mawawala sila kapag binura mo ang data ng browser mo.</p>
 </details>
 <details><summary>Paano ko makokontak ang Keeper?</summary>
 <p>Buksan ang kwarto at i-tap ang Kontakin ang Keeper. Ilagay ang pangalan mo, mobile number, email mo kung gusto mo, buwan ng paglipat at maikling mensahe. Matatanggap ito ng Keeper sa email at sa dashboard niya, at direkta ka niyang sasagutin.</p>

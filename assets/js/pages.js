@@ -63,7 +63,7 @@ window.ECS_PAGES = {
 <p>Type a school, mall, hospital, office or area in the search box, such as AdDU, UM, Gmall, SM Lanang or SPMC. Rooms show on a list and a map. Filter by budget, room type, who can stay and amenities like aircon, own CR and Wi-Fi. Each room shows how far it is from the nearest school or place.</p>
 </details>
 <details><summary>How do saved rooms work?</summary>
-<p>Sign in, then tap the heart on a room to save it. Open Saved rooms from the Account menu to see them all. Saved rooms are kept in your browser on this device: they will not show on your other devices, and clearing your browser data removes them.</p>
+<p>Tap the heart on a room to save it. You do not need an account. Find them again under Saved: in the bar at the bottom on a phone, at the top of the page on a computer (inside the Account menu when you are signed in). Saved rooms are kept in your browser on this device: they will not show on your other devices, and clearing your browser data removes them.</p>
 </details>
 <details><summary>How do I contact a Keeper?</summary>
 <p>Open the room and tap Contact Keeper. Fill in your name, mobile number, your email if you like, your move-in month and a short message. The Keeper gets it by email and in their dashboard, and gets back to you directly.</p>

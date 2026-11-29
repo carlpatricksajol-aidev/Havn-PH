@@ -183,7 +183,7 @@
     if (!(window.ECS && ECS.enabled())) return saved + '<a class="hdr-link list-link" href="/list" data-link>' + H.esc(t('Become a Keeper')) + '</a>';
     if (!ECS.user) {
       var here = location.pathname + location.search;
-      return /^\/signin/.test(location.pathname) ? '' : '<a class="signin-link" href="/signin?next=' + encodeURIComponent(/^\/(list)?$/.test(location.pathname) ? (location.pathname === '/list' ? '/host/new' : '/') : here) + '" data-link>' + H.esc(t('Sign in')) + '</a>';
+      return /^\/signin/.test(location.pathname) ? '' : saved + '<a class="signin-link" href="/signin?next=' + encodeURIComponent(/^\/(list)?$/.test(location.pathname) ? (location.pathname === '/list' ? '/host/new' : '/') : here) + '" data-link>' + H.esc(t('Sign in')) + '</a>';
     }
     var u = ECS.user, nm = String(u.name || '').trim(), who = ECS.who(u), admin = u.role === 'admin' && A.desk(), keeper = !!H.store.get('ecs-keeper', false);
     var item = function (href, icon, label, extra) { return '<a href="' + H.esc(href) + '" data-link' + (extra || '') + '>' + H.icon(icon) + '<span>' + H.esc(t(label)) + '</span></a>'; };
@@ -454,9 +454,9 @@
       (keeper ? link('/host', 'home', 'Keeper home') : '<button type="button" data-tab="home" aria-pressed="' + (tab === 'home') + '">' + H.icon('home') + '<span>' + H.esc(t('Home')) + '</span></button>') +
       '<button type="button" data-tab="list" aria-pressed="' + (tab === 'list') + '">' + H.icon('list') + '<span>' + H.esc(t('Rooms')) + '</span></button>' +
       '<button type="button" data-tab="map" aria-pressed="' + (tab === 'map') + '">' + H.icon('map') + '<span>' + H.esc(t('Map')) + '</span></button>' +
-      (needSignIn() ? '' : page ? link('/rooms?saved=1', 'heart', 'Saved').replace('</a>', (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</a>') :
+      (page ? link('/rooms?saved=1', 'heart', 'Saved').replace('</a>', (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</a>') :
         '<button type="button" data-tab="saved" aria-pressed="' + (tab === 'saved') + '">' + H.icon('heart') + '<span>' + H.esc(t('Saved')) + '</span>' + (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</button>');
-    nav.classList.toggle('three', needSignIn());
+    nav.classList.remove('three');
     nav.classList.toggle('is-keeper', keeperPage);
     // From a page (Help, Keeper standards, an account page) Rooms, Map and Saved open the rooms list. The bar's own
     // click handler only switches a list that is already open, so on a page Rooms and Map did nothing and Saved
@@ -735,10 +735,8 @@
         if (!S.saved) $('#results-title').textContent = t('Rooms in Davao City');
         box.innerHTML = H.loadingRows(3);
       } else if (S.saved) {
-        // Saved has its own words. Signed out (with accounts on), the heart asks for an account first: say so here.
-        box.innerHTML = needSignIn() ?
-          '<div class="empty empty-saved"><h2>' + H.esc(t('Saving rooms needs an account')) + '</h2><p>' + H.esc(t('Sign in, then tap the heart on any room to keep it on this list.')) + '</p>' +
-            '<a class="btn btn-primary" href="/signin?next=' + encodeURIComponent('/rooms?saved=1') + '" data-link>' + H.esc(t('Sign in')) + '</a></div>' :
+        // Saved has its own words. No account is needed: saved rooms are kept in this browser.
+        box.innerHTML =
           '<div class="empty empty-saved"><h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.icon('heart') + '<span>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</span></p>' +
             '<a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('Browse rooms')) + '</a></div>';
       } else if (boxOn(S) && results(S, true).length) {
@@ -1229,8 +1227,6 @@
     var save = e.target.closest('[data-save]');
     if (save) {
       e.preventDefault();
-      // Saving needs an account (when accounts are on): sign in, then come back here.
-      if (needSignIn()) { A.go('/signin?next=' + encodeURIComponent(location.pathname + location.search)); return; }
       var id = save.getAttribute('data-save');
       var on = H.saved.toggle(id);
       H.toast(on ? t('Saved') : t('Remove from saved'));

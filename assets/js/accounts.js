@@ -132,6 +132,53 @@
     }
     var CONTENT = ['name', 'place_type', 'gender', 'description', 'area', 'address', 'lat', 'lng', 'rooms', 'advance_months', 'deposit_months', 'bills', 'available_from', 'amenities', 'rules', 'photos', 'contact_mobile'];
     return {
+      /* Demo links that open a screen directly (Carl, 30 Nov: "a link to each page ... no need to log in"):
+       * ?demo=1&as=keeper | renter | new (or out, for nobody) signs this browser in as a made-up person with example data, so every
+       * screen can be looked at without going through sign-in. Demo only, this browser only; each link starts clean. */
+      tour: function (kind) {
+        if (kind === 'out') { try { localStorage.removeItem(DEMO_SESSION); } catch (e) {} return; }   // signed out, to look at the sign-in screens
+        if (['keeper', 'renter', 'new'].indexOf(kind) < 0) return;
+        try { localStorage.removeItem(DEMO_DB); localStorage.removeItem(DEMO_SESSION); } catch (e) {}
+        var u = signIn('maria.santos.demo@gmail.com', 'Maria Santos', '').user;
+        var d = db(), ago = function (h) { return new Date(Date.now() - h * 36e5).toISOString(); };
+        var ph = function (i) { return { url: '/assets/photos/' + i + '-1200.webp', path: 'demo/' + i }; };
+        var keeper = kind !== 'renter';
+        Object.assign(d.profiles[u.id], { first_name: 'Maria', last_name: 'Santos', full_name: 'Maria Santos', mobile: '09171234567', joined_as: keeper ? 'keeper' : 'renter', marketing_ok: false });
+        d.seeded = d.seeded || {}; d.seeded[u.id] = true;   // no "(example)" conversations on top of these
+        d.messages = []; d.inquiries = [];
+        var base = { place_type: 'Boarding house', description: 'A clean and quiet boarding house near the main road, with WiFi in every room, a shared kitchen and a study area for students. The owner lives next door.',
+          address: '12 Porras Street', advance_months: 1, deposit_months: 1, bills: { electric: 'meter', water: 'included' }, rules: { visitors: 'daytime', curfew: '22:00', cooking: 'yes' },
+          contact_mobile: '09181234567', confirmed: true, created_at: ago(900), updated_at: ago(100) };
+        var L = function (id, o) { d.listings[id] = Object.assign({ id: id }, base, o); return d.listings[id]; };
+        var other = { owner_id: 'keeper-other', host_name: 'Lorna Reyes', status: 'live', published_at: ago(800) };
+        // other Keepers' places, so the rooms list, the map and the room page have something to show
+        L('tour-matina', Object.assign({}, other, { name: 'Matina Crossing Bedspace', gender: 'mixed', area: 'Matina', lat: 7.0655, lng: 125.5962, amenities: ['wifi'], rooms: [{ type: 'Bedspace', price: 1800, count: 12, advance: 1, deposit: 1 }], photos: ['r-550d1a39', 'r-4a602277', 'r-4a0f0f98', 'r-46550766', 'r-44f95861'].map(ph) }));
+        L('tour-obrero', Object.assign({}, other, { name: 'Obrero Student Dormitory', gender: 'male', area: 'Obrero', lat: 7.0797, lng: 125.6131, amenities: ['wifi', 'aircon'], rooms: [{ type: 'Shared room', price: 3500, count: 4, advance: 1, deposit: 1 }], photos: ['r-3dbd0031', 'r-191b644f', 'r-173e10f9', 'r-46550766', 'r-44f95861'].map(ph) }));
+        L('tour-roxas', Object.assign({}, other, { name: 'Roxas Avenue Studio', gender: 'mixed', area: 'Poblacion', lat: 7.0722, lng: 125.6118, amenities: ['wifi', 'aircon', 'own-cr'], rooms: [{ type: 'Studio', price: 12000, count: 1, advance: 1, deposit: 2 }], photos: ['u-0d45ed16', 'u-0eb0c9a3', 'r-173e10f9', 'r-46550766', 'r-44f95861'].map(ph) }));
+        var mineBase = { owner_id: u.id, host_name: 'Maria Santos', contact_mobile: '09171234567' };
+        var talk = function (id, lid, lname, who, mob, first, h, msgs, asRenter) {
+          d.inquiries.push({ id: id, renter_id: asRenter ? u.id : 'renter-' + id, listing_ref: lid, listing_id: lid, listing_name: lname, renter_name: who, renter_mobile: mob, move_in: 'January', message: first, created_at: ago(h) });
+          (msgs || []).forEach(function (m, j) { d.messages.push({ id: id + '-m' + j, inquiry_id: id, sender_role: m[0], sender_id: m[0] === 'keeper' ? (asRenter ? 'keeper-other' : u.id) : (asRenter ? u.id : 'renter-' + id), body: m[1], created_at: ago(m[2]) }); });
+        };
+        if (kind === 'keeper') {
+          L('tour-live', Object.assign({}, mineBase, { status: 'live', published_at: ago(300), name: 'Santos Ladies Boarding House', gender: 'female', area: 'Bajada', address: '12 Lapu-Lapu Street', lat: 7.0868, lng: 125.6139, amenities: ['wifi', 'own-cr', 'kitchen'],
+            rooms: [{ type: 'Bedspace', price: 2500, count: 8, advance: 1, deposit: 1 }, { type: 'Private room', price: 6500, count: 2, advance: 1, deposit: 2 }], photos: ['r-a7ecbd80', 'r-4a602277', 'r-173e10f9', 'r-46550766', 'r-44f95861', 'r-4a0f0f98'].map(ph) }));
+          L('tour-changes', Object.assign({}, mineBase, { status: 'changes', review_note: 'The pin is on the street corner. Please move it onto the building, and add a photo of the CR.', name: 'Santos Annex, Obrero', gender: 'mixed', area: 'Obrero', lat: 7.0801, lng: 125.6125, amenities: ['wifi'],
+            rooms: [{ type: 'Shared room', price: 3200, count: 3, advance: 1, deposit: 1 }], photos: ['r-3dbd0031', 'r-191b644f', 'r-173e10f9', 'r-46550766', 'r-44f95861'].map(ph), updated_at: ago(20) }));
+          L('tour-draft', Object.assign({}, mineBase, { status: 'draft', confirmed: false, name: 'Santos Rooms, Matina', gender: 'female', area: 'Matina', address: '5 Sampaguita Street', lat: 7.0661, lng: 125.5968, amenities: [], rules: {}, bills: null, rooms: [], photos: [], contact_mobile: '09171234567', updated_at: ago(2) }));
+          talk('tourq-1', 'tour-live', 'Santos Ladies Boarding House', 'Jessa Dela Cruz', '09181112222', 'Hi po, is the bedspace still available? I am a nursing student at SPC.', 2, []);
+          talk('tourq-2', 'tour-live', 'Santos Ladies Boarding House', 'Angelica Reyes', '09183334444', 'Hello, how much is the deposit for the private room?', 9, []);
+          talk('tourq-3', 'tour-live', 'Santos Ladies Boarding House', 'Rodel Bautista', '09185556666', 'Good day. Can my sister visit this Sunday afternoon?', 30,
+            [['keeper', 'Hello Rodel! Yes, Sunday at 2 PM works. I will meet you at the gate.', 28], ['renter', 'Thank you po, see you then.', 27]]);
+        } else if (kind === 'renter') {
+          L('tour-bajada', Object.assign({}, other, { name: 'Santos Ladies Boarding House', gender: 'female', area: 'Bajada', lat: 7.0868, lng: 125.6139, amenities: ['wifi', 'own-cr'], rooms: [{ type: 'Private room', price: 6500, count: 2, advance: 1, deposit: 1 }], photos: ['r-a7ecbd80', 'r-4a602277', 'r-173e10f9', 'r-46550766', 'r-44f95861'].map(ph) }));
+          talk('tourq-1', 'tour-bajada', 'Santos Ladies Boarding House', 'Maria Santos', '09171234567', 'Hi! Is the private room still free for January? I study at USeP.', 30, [['keeper', 'Hello! Yes, one private room is free from January 5. You can visit any day after 5 PM.', 2]], true);
+          talk('tourq-2', 'tour-matina', 'Matina Crossing Bedspace', 'Maria Santos', '09171234567', 'Good day po. Is one bed still free? How much is the deposit?', 5, [], true);
+          ['tour-roxas', 'tour-obrero'].forEach(function (id) { if (!H.saved.has(id)) H.saved.toggle(id); });
+        }
+        save(d);
+        H.store.set('ecs-keeper', keeper);
+      },
       session: function () { var u = me(); return Promise.resolve(u ? { user: u } : null); },
       onChange: function (f) { listeners.push(f); },
       google: function () {
@@ -546,6 +593,14 @@
   };
 
   var impl = ECS.mode === 'live' ? live : ECS.mode === 'demo' ? demo : off;
+  // A demo link that opens a screen directly (?demo=1&as=keeper | renter | new): set the person up before anything is drawn,
+  // then take `as` out of the address so a refresh keeps what they did.
+  if (ECS.mode === 'demo') (function () {
+    var q = new URLSearchParams(location.search), as = q.get('as'); if (!as) return;
+    try { demo.tour(as); } catch (e) {}
+    q.delete('as'); var rest = q.toString();
+    history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  })();
   Object.keys(demo).forEach(function (k) {
     ECS[k] = function () { return impl[k] ? impl[k].apply(null, arguments) : fail(t('Accounts are not switched on yet.')); };
   });
