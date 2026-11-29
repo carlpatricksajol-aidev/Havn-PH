@@ -185,23 +185,27 @@
       var here = location.pathname + location.search;
       return /^\/signin/.test(location.pathname) ? '' : '<a class="signin-link" href="/signin?next=' + encodeURIComponent(/^\/(list)?$/.test(location.pathname) ? (location.pathname === '/list' ? '/host/new' : '/') : here) + '" data-link>' + H.esc(t('Sign in')) + '</a>';
     }
-    var u = ECS.user, nm = String(u.name || '').trim(), who = ECS.who(u), admin = u.role === 'admin' && A.desk();
+    var u = ECS.user, nm = String(u.name || '').trim(), who = ECS.who(u), admin = u.role === 'admin' && A.desk(), keeper = !!H.store.get('ecs-keeper', false);
     var item = function (href, icon, label, extra) { return '<a href="' + H.esc(href) + '" data-link' + (extra || '') + '>' + H.icon(icon) + '<span>' + H.esc(t(label)) + '</span></a>'; };
+    // The arrow on the button and the Log out icon are drawn here, not taken from the page's icon sheet: the "page
+    // not found" shell (404.html, which also answers addresses the server does not know) carries an older sheet
+    // without them, and the account button showed there as an empty pill with only the initial.
+    var draw = function (cls, d) { return '<svg class="i ' + cls + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>'; };
     // Signed in, Saved and Messages live in the Account menu only (Carl 20 Nov); the saved count moves there too.
     return '' +
       // Account menu, at every width: a button that opens a short list, with Log out at the end.
       '<div class="acct">' +
         '<button type="button" class="acct-btn' + (/^\/host/.test(location.pathname) ? ' on' : '') + '" aria-expanded="false" aria-controls="acct-menu" aria-label="' + H.esc(t('Account menu')) + '" data-acct>' +
           '<span class="acct-av" aria-hidden="true">' + (/^[a-z\u00c0-\u024f]/i.test(nm || who) ? H.esc((nm || who).charAt(0).toUpperCase()) : H.icon('user')) + '</span>' +
-          '<span class="acct-lbl">' + H.esc(t('Account')) + '</span>' + H.icon('chev-down', 'acct-chev') +
+          '<span class="acct-lbl">' + H.esc(t('Account')) + '</span>' + draw('acct-chev', '<path d="m6 9 6 6 6-6"/>') +
         '</button>' +
         '<div class="acct-menu" id="acct-menu" hidden>' +
           '<p class="acct-who">' + (nm ? '<b>' + H.esc(nm) + '</b>' : '') + '<small>' + H.esc(who) + '</small></p>' +
           (admin ? item(A.desk(), 'grid', 'Admin') : '') +
-          item('/host', 'user', H.store.get('ecs-keeper', false) ? 'Keeper home' : 'Your account') + item('/messages', 'message', 'Messages') +
+          item('/host', keeper ? 'home' : 'user', keeper ? 'Keeper home' : 'Your account') + item(keeper ? '/host?tab=messages' : '/messages', 'message', 'Messages') +
           item('/rooms?saved=1', 'heart', 'Saved rooms', ' class="acct-saved"').replace('</span></a>', '</span>' + (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</a>') +
           item('/host/profile', 'pencil', 'Your details') +
-          '<button type="button" class="acct-out" data-signout>' + H.icon('logout') + '<span>' + H.esc(t('Log out')) + '</span></button>' +
+          '<button type="button" class="acct-out" data-signout>' + draw('', '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>') + '<span>' + H.esc(t('Log out')) + '</span></button>' +
         '</div>' +
       '</div>';
   }
@@ -408,17 +412,39 @@
   }
 
   /* ---------------- Bottom nav (phones/tablets) ---------------- */
+  /* One bar at the bottom of a phone, and "Home" never means two places:
+   *  - renters and visitors: Home (the public home page), Rooms, Map, Saved. A renter keeps it on their account page.
+   *  - a Keeper on the public pages: the same bar, but its first item is "Keeper home" (their way back, from any
+   *    page; the logo still opens the public home page).
+   *  - a Keeper on a page opened from the Keeper home (your details, plans, Keeper standards and Help opened from
+   *    there): the Keeper's own sections, the same four as on the Keeper home itself (host.js draws that one).
+   * Hidden where a page has its own bar or its own way back: a room page, the listing editor, the inbox, sign-in. */
   function renderNav() {
     var nav = $('#bottom-nav');
     var savedN = H.saved.count();
+    var path = location.pathname, page = view === 'page';
     var tab = view === 'home' ? 'home' : view === 'browse' ? (S.saved ? 'saved' : mode) : '';
-    nav.hidden = view === 'room' || (view === 'page' && (/^\/(host|signin|messages)/.test(location.pathname) || location.pathname === A.desk()));
-    nav.innerHTML =
-      '<button type="button" data-tab="home" aria-pressed="' + (tab === 'home') + '">' + H.icon('home') + '<span>' + H.esc(t('Home')) + '</span></button>' +
+    var keeper = !!(window.ECS && ECS.enabled() && ECS.user) && !!H.store.get('ecs-keeper', false);
+    var keeperPage = keeper && page && (/^\/host\/(profile|plans|review)\/?$/.test(path) || (PAGE_PATHS.test(path) && /[?&]from=keeper/.test(location.search)));
+    nav.hidden = view === 'room' || (page && (/^\/(signin|messages)/.test(path) || /^\/host\/(new|edit)/.test(path) || (keeper && /^\/host\/?$/.test(path)) || path === A.desk() || document.body.classList.contains('is-auth')));
+    var link = function (href, icon, label, on) { return '<a href="' + href + '" data-link' + (on ? ' aria-current="page"' : '') + '>' + H.icon(icon) + '<span>' + H.esc(t(label)) + '</span></a>'; };
+    nav.innerHTML = keeperPage ?
+      link('/host', 'home', 'Keeper home') + link('/host?tab=listings', 'building', 'Listings') + link('/host?tab=messages', 'message', 'Messages') + link('/host?tab=account', 'user', 'Account', true) :
+      (keeper ? link('/host', 'home', 'Keeper home') : '<button type="button" data-tab="home" aria-pressed="' + (tab === 'home') + '">' + H.icon('home') + '<span>' + H.esc(t('Home')) + '</span></button>') +
       '<button type="button" data-tab="list" aria-pressed="' + (tab === 'list') + '">' + H.icon('list') + '<span>' + H.esc(t('Rooms')) + '</span></button>' +
       '<button type="button" data-tab="map" aria-pressed="' + (tab === 'map') + '">' + H.icon('map') + '<span>' + H.esc(t('Map')) + '</span></button>' +
-      (needSignIn() ? '' : '<button type="button" data-tab="saved" aria-pressed="' + (tab === 'saved') + '">' + H.icon('heart') + '<span>' + H.esc(t('Saved')) + '</span>' + (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</button>');
+      (needSignIn() ? '' : page ? link('/rooms?saved=1', 'heart', 'Saved').replace('</a>', (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</a>') :
+        '<button type="button" data-tab="saved" aria-pressed="' + (tab === 'saved') + '">' + H.icon('heart') + '<span>' + H.esc(t('Saved')) + '</span>' + (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</button>');
     nav.classList.toggle('three', needSignIn());
+    nav.classList.toggle('is-keeper', keeperPage);
+    // From a page (Help, Keeper standards, an account page) Rooms, Map and Saved open the rooms list. The bar's own
+    // click handler only switches a list that is already open, so on a page Rooms and Map did nothing and Saved
+    // threw an error: here Rooms and Map go to the list after that handler has set list or map, and Saved is a link.
+    nav.onclick = page ? function (e) {
+      var b = e.target.closest('button[data-tab]'), to = b && b.getAttribute('data-tab');
+      if (to === 'list' || to === 'map') A.go('/rooms');
+      else if (e.target.closest('a[href="/rooms?saved=1"]')) mode = 'list';
+    } : null;
   }
 
   $('#bottom-nav').addEventListener('click', function (e) {

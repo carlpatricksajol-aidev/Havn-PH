@@ -82,18 +82,27 @@
     var host = state.host, list = state.list;
     var draft = keepDraft && $('.msg-box textarea', host) ? $('.msg-box textarea', host).value : '';
     var sideAt = $('.msg-side', host) ? $('.msg-side', host).scrollTop : 0;
-    var hasBoth = list.some(function (x) { return x.role === 'renter'; }) && list.some(function (x) { return x.role !== 'renter'; });
+    // The filter is for someone who really has both kinds of conversation (the demo's two examples do not count).
+    var real = list.filter(function (x) { return !x.q.example; });
+    var hasBoth = real.some(function (x) { return x.role === 'renter'; }) && real.some(function (x) { return x.role !== 'renter'; });
+    if (!hasBoth) state.filter = 'all';
     var shown = list.filter(function (x) { return state.filter === 'all' || (state.filter === 'renter' ? x.role === 'renter' : x.role !== 'renter'); });
     // The way back: Keepers return to their Keeper home, renters to their account page.
-    var keeper = list.some(function (x) { return x.role === 'keeper'; }) || (ECS.user && ECS.user.role === 'admin');
-    var keeperSide = keeper || H.store.get('ecs-keeper', false);   // a Keeper with no conversation yet is still a Keeper
+    // (The demo's example conversation "as a Keeper" does not make a renter a Keeper.)
+    var keeper = real.some(function (x) { return x.role === 'keeper'; }) || (ECS.user && ECS.user.role === 'admin');
+    var keeperSide = !!(keeper || H.store.get('ecs-keeper', false));   // a Keeper with no conversation yet is still a Keeper
     var wide = window.matchMedia('(min-width: 900px)').matches;
     var open = list.filter(function (x) { return x.q.id === state.id; })[0] || (wide && !state.id ? shown[0] : null);
+    // A row says whose conversation it is only when the rows on screen differ; when every row would carry the same
+    // tag, none does.
+    var mixed = hasBoth && shown.some(function (x) { return x.role === 'renter'; }) && shown.some(function (x) { return x.role !== 'renter'; });
+    // Nothing at all yet: one column with the title and what will show here, no empty conversation pane beside it.
+    var empty = !list.length;
 
     $('.inbox', host).outerHTML =
-      '<div class="inbox' + (open && state.id ? ' is-open' : '') + '">' +
+      '<div class="inbox' + (open && state.id ? ' is-open' : '') + (empty ? ' is-empty' : '') + '">' +
         '<aside class="msg-side">' +
-          '<div class="msg-side-top">' + (embed ? '' : '<a class="kh-back" href="' + (keeper ? '/host?tab=messages' : '/host') + '" data-link>' + H.icon('arrow-left') + '<span>' + esc(t(keeper ? 'Keeper home' : 'Your account')) + '</span></a>') + '<h1>' + esc(t('Messages')) + '</h1>' +
+          '<div class="msg-side-top">' + (embed ? '' : '<a class="kh-back" href="/host" data-link>' + H.icon('arrow-left') + '<span>' + esc(t(keeperSide ? 'Keeper home' : 'Your account')) + '</span></a>') + '<h1>' + esc(t('Messages')) + '</h1>' +
             (hasBoth ? '<div class="msg-tabs" role="tablist">' + [['all', 'All'], ['renter', 'Rooms I asked about'], ['keeper', 'My listings']].map(function (o) {
               return '<button type="button" role="tab" aria-selected="' + (state.filter === o[0]) + '" class="' + (state.filter === o[0] ? 'on' : '') + '" data-msg-filter="' + o[0] + '">' + esc(t(o[1])) + '</button>';
             }).join('') + '</div>' : '') +
@@ -105,16 +114,16 @@
               '<span class="msg-row-b"><span class="msg-row-top"><b>' + esc(other(th)) + '</b><time>' + esc(when(last.created_at)) + '</time></span>' +
                 '<span class="msg-row-room">' + esc(th.room.name) + '</span>' +
                 '<span class="msg-row-last">' + (th.waiting ? '<i aria-hidden="true"></i>' : '') + esc((last.sender_role === th.role ? t('You') + ': ' : '') + (last.body || t('(no message)'))) + '</span>' +
-                (hasBoth ? '<span class="msg-tag ' + th.role + '">' + esc(roleTag(th)) + '</span>' : '') + '</span></a></li>';
+                (mixed ? '<span class="msg-tag ' + th.role + '">' + esc(roleTag(th)) + '</span>' : '') + '</span></a></li>';
           }).join('') + '</ul>' :
             // Nothing yet. A Keeper is told what will arrive here; a renter is pointed to the rooms.
-            (embed || keeperSide ? '<div class="msg-empty msg-empty-k"><h2>' + esc(t('No messages yet')) + '</h2>' +
-              '<p>' + esc(t('When a renter asks about your listing, the message shows here and we email you.')) + '</p></div>' :
+            (embed || keeperSide ? '<div class="msg-empty msg-empty-k">' + H.icon('message') + '<div><h2>' + esc(t('No messages yet')) + '</h2>' +
+              '<p>' + esc(t('When a renter asks about your listing, the message shows here and we email you.')) + '</p></div></div>' :
             '<div class="msg-empty"><img src="/assets/capy/kapi.webp" width="120" height="120" alt=""><h2>' + esc(t('No messages yet')) + '</h2>' +
               '<p>' + esc(t('When you ask a Keeper about a room, or a renter asks about your listing, the conversation shows here.')) + '</p>' +
               '<a class="btn btn-primary" href="/rooms" data-link>' + esc(t('Find a room')) + '</a></div>')) +
         '</aside>' +
-        '<section class="msg-main">' + (open ? thread(open) : (shown.length ? '<div class="msg-pick"><p>' + esc(t('Choose a conversation to read it.')) + '</p></div>' : '')) + '</section>' +
+        (empty ? '' : '<section class="msg-main">' + (open ? thread(open) : (shown.length ? '<div class="msg-pick"><p>' + esc(t('Choose a conversation to read it.')) + '</p></div>' : '')) + '</section>') +
       '</div>';
 
     var root = $('.inbox', host);
@@ -198,7 +207,7 @@
             '<p>' + esc(t('The Free plan covers 5 new renters a month. You can answer {name} from {date}, or today on a paid plan.', { name: rname, date: ECS.quotaResets() })) + '</p>' +
             '<a class="btn btn-primary" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div>' : '') +
           '<form class="msg-box" novalidate' + (locked ? ' hidden' : '') + '>' +
-            (gated && !locked && left != null ? '<p class="msg-hint">' + esc(t('Free plan: {n} of {max} new renters left this month.', { n: left, max: quota.limit })) + ' <a href="/host/plans" data-link>' + esc(t('See plans')) + '</a></p>' : '') +
+            (gated && !locked && left != null ? '<p class="msg-hint">' + esc(left === 1 ? t('On the Free plan you can still answer 1 new renter this month.') : t('On the Free plan you can still answer {n} new renters this month.', { n: left })) + ' <a href="/host/plans" data-link>' + esc(t('See plans')) + '</a></p>' : '') +
             (th.role !== 'renter' && th.msgs.length < 2 ? '<div class="msg-quick">' + [t('Yes, it\'s still available. When would you like to see it?'), t('Thanks for asking! It\'s taken for now, but I can tell you when a room opens.')].map(function (s) {
               return '<button type="button" data-quick>' + esc(s) + '</button>';
             }).join('') + '</div>' : '') +
