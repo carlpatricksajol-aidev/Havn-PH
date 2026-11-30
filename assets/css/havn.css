@@ -4552,3 +4552,9 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 /* A Featured card's title wraps instead of cutting the place off ("Private room in ..."); the tag goes under it when it has to. */
 .featured .card-title { flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; }
 .featured .card-title span:first-child { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+/* Rooms list and map. Carl (30 Nov, with 20 rooms, on his 1707px-wide screen the map was 55%): "the map is too big
+   now. Maybe 45%? or 50%?" Half and half, his number from 10 Nov (40% was "too small" earlier in round 5). The list
+   stops at 1280px (half of a 2560px window); only on wider windows the map takes the rest. */
+@media (min-width: 1024px) {
+  .browse:not(.is-saved) { grid-template-columns: minmax(0, min(50%, 1280px)) minmax(0, 1fr); }
+}
