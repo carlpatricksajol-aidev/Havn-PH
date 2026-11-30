@@ -4547,3 +4547,8 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 /* Carl, 30 Nov: "the bottom part is already visible, why can we still scroll?" On a computer every signed-in page
    was made as tall as the whole screen and then put under the header, so it was always one header (81px) too tall. */
 @media (min-width: 900px) { #view-page { min-height: calc(100dvh - 81px); } body.is-auth #view-page { min-height: 100dvh; } }
+
+/* ===== 30 Nov 2026, the site with many listings ===== */
+/* A Featured card's title wraps instead of cutting the place off ("Private room in ..."); the tag goes under it when it has to. */
+.featured .card-title { flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; }
+.featured .card-title span:first-child { white-space: normal; overflow: visible; overflow-wrap: anywhere; }

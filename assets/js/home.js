@@ -120,15 +120,18 @@
           (adv + dep ? '<small>' + H.esc(t('{amt} to move in', { amt: H.peso(l.price * (adv + dep)) })) + '</small>' : '') + '</span>' +
       '</span></a></li>';
   }
-  /* With only a handful listed: every room once, as rows, beside the plan that shows where each one is. */
-  function find(api, all) {
+  /* Rooms as rows beside the plan that shows where each one is. With only a handful listed, every room once; with
+     many, the first few that sit on the plan (`total` is how many are listed in all). */
+  function find(api, all, total) {
     return '<section class="hfind" aria-labelledby="hfind-t">' +
       '<div class="h-head"><h2 id="hfind-t">' + H.esc(t('Rooms in Davao City')) + '</h2>' +
-        '<p class="hfind-n">' + H.esc(t('{n} listed', { n: all.length })) + '</p>' +
+        '<p class="hfind-n">' + H.esc(t('{n} listed', { n: total || all.length })) + '</p>' +
         '<a class="hrow-all" href="' + api.url({}) + '" data-link>' + H.esc(t('See all')) + H.icon('arrow-right') + '</a></div>' +
       '<div class="hfind-body"><ul class="hfind-list">' + all.map(function (l, n) { return findRow(l, n === 0); }).join('') + '</ul>' +
       plan(api, all) + '</div></section>';
   }
+  // Whether a room's pin lands on the street plan (the same margins plan() keeps).
+  function onPlanArea(l) { if (typeof l.lat !== 'number') return false; var a = onPlan(l); return a.x >= 7 && a.x <= 93 && a.y >= 9 && a.y <= 93; }
   // Pointing at a row lights its pin and walk line on the plan, and the other way round.
   function bindFind(host) {
     var sec = host.querySelector('.hfind'); if (!sec) return;
@@ -143,6 +146,40 @@
     sec.addEventListener('pointerleave', function () { set(null); });
     sec.addEventListener('focusin', function (e) { set(idOf(e)); });
     sec.addEventListener('focusout', function () { set(null); });
+    tidyPlan(sec);
+  }
+
+  /* With several rooms on the plan, one label can land on another. Where it would cover something, a school name
+     that no walk line points to is left off first, then a walk time (the row beside the plan says it too). The
+     labels are placed in % of the plan, so this runs again when the plan changes size and once the fonts are in. */
+  var tidyNow = null, tidyT = 0;
+  window.addEventListener('resize', function () { clearTimeout(tidyT); tidyT = setTimeout(function () { if (tidyNow) tidyNow(); }, 150); });
+  function tidyPlan(sec) {
+    var plan = sec.querySelector('.plan'); if (!plan) { tidyNow = null; return; }
+    var all = function (q) { return Array.prototype.slice.call(plan.querySelectorAll(q)); };
+    var walks = all('.plan-walk'), pins = all('.plan-pin'), prices = all('.plan-price');
+    var R = function (e) { return e.getBoundingClientRect(); };
+    var hit = function (a, b) { return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; };
+    var shown = function (e) { return e.style.display !== 'none'; };
+    var run = function () {
+      walks.concat(pins).forEach(function (e) { e.style.display = ''; });
+      if (!plan.offsetWidth) return;   // not shown (phones): nothing to measure
+      pins.forEach(function (s) {
+        if (s.classList.contains('on')) return;
+        var r = R(s);
+        if (prices.concat(walks).some(function (x) { return hit(r, R(x)); })) s.style.display = 'none';
+      });
+      walks.forEach(function (w, i) {
+        var r = R(w), id = w.getAttribute('data-for');
+        if (prices.some(function (p) { return p.getAttribute('data-for') !== id && hit(r, R(p)); }) ||
+            pins.some(function (s) { return shown(s) && hit(r, R(s)); }) ||
+            walks.slice(0, i).some(function (o) { return shown(o) && hit(r, R(o)); })) w.style.display = 'none';
+      });
+    };
+    tidyNow = run;
+    run();
+    requestAnimationFrame(function () { if (tidyNow === run) run(); });   // in case the page was not on screen yet
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (tidyNow === run) run(); });
   }
 
   function rowHtml(api, r, idx, list, few) {
@@ -157,9 +194,11 @@
     '</div></section>';
   }
 
-  /* The rooms. With only a handful listed, one row shows them all once (several rows would repeat the same rooms).
-   * With many, themed rows; a row is left out when every room in it was already shown above it. With none yet,
-   * a short note instead of an empty page. */
+  /* The rooms. With only a handful listed, one list beside the street plan shows them all once (several rows would
+   * repeat the same rooms). With many, the plan still opens the page with the first 6 rooms that sit on it (in the
+   * list's own order, so paid plans first), then themed rows. In a row, rooms not shown above come first, so each
+   * row opens with something new (a row sorted by price keeps its order); a row with nothing new is left out.
+   * With none yet, a short note instead of an empty page. */
   function rooms(api) {
     var all = api.list({});
     if (!all.length && window.ECS && !ECS.listingsLoaded) return '<section class="h-loading">' + H.loadingRows(3) + '</section>';
@@ -170,10 +209,20 @@
         '<a class="btn btn-primary" href="/list" data-link>' + H.esc(t('Become a Keeper')) + '</a></section>';
     }
     if (all.length <= 8) return find(api, all);
-    var seen = {};
-    return rows().map(function (r, i) {
+    // The first 6 on the plan whose price pins and walk times do not cover each other (a pin is about 13% of the
+    // plan wide and 7% high; the walk time sits beside it).
+    var seen = {}, first = [];
+    all.filter(onPlanArea).forEach(function (l) {
+      if (first.length >= 6) return;
+      var a = onPlan(l);
+      if (first.some(function (f) { var b = onPlan(f); return Math.abs(a.x - b.x) < 16 && Math.abs(a.y - b.y) < 11; })) return;
+      first.push(l);
+    });
+    first.forEach(function (l) { seen[l.id] = true; });
+    return (first.length >= 3 ? find(api, first, all.length) : '') + rows().map(function (r, i) {
       var list = api.list(r.s);
       if (list.length < 2) return '';
+      if (!r.s.sort) list = list.filter(function (l) { return !seen[l.id]; }).concat(list.filter(function (l) { return seen[l.id]; }));
       var shown = list.slice(0, 8), fresh = shown.filter(function (l) { return !seen[l.id]; }).length;
       if (!fresh) return '';
       shown.forEach(function (l) { seen[l.id] = true; });
