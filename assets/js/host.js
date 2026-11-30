@@ -847,9 +847,12 @@
           '<p><a class="btn btn-primary" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></p></div>';
         return new Promise(function () {});   // nothing more to open
       };
-      var p = id ? ECS.listing(id) : ECS.myListings().then(function (ls) {
-        ls = ls || []; var b = ls.filter(blank)[0];
+      var p = id ? ECS.listing(id) : Promise.all([ECS.myListings(), ECS.profile().catch(function () { return {}; })]).then(function (r) {
+        var ls = r[0] || [], pr = r[1] || {}, b = ls.filter(blank)[0];
+        // Someone who signed in as a renter gave no name or mobile: a Keeper gives them first ("A few details first").
+        if (!pr.full_name || !pr.mobile) { go('/host/profile?welcome=1&next=' + encodeURIComponent('/host/new')); return new Promise(function () {}); }
         if (b) return ECS.listing(b.id);
+        if (pr.role === 'admin') return fresh();   // admins own the sample listings: no place limit
         return ls.filter(function (x) { return x.status !== 'removed'; }).length >= ECS.placeMax(ls) ? full(ls) : fresh();
       }, fresh);
       Promise.all([p, ECS.profile().catch(function () { return {}; })]).then(function (r) {

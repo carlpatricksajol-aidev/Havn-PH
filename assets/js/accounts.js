@@ -73,7 +73,9 @@
   // The database gets the same numbers when the redesign goes live (supabase/pending/plan_limits.sql).
   ECS.PLAN_LIMITS = { free: { places: 1, photos: 5, videos: 0 }, basic: { places: 2, photos: 10, videos: 0 }, verified: { places: 3, photos: 15, videos: 1 }, premium: { places: 5, photos: 20, videos: 3 } };
   ECS.planOf = function (l) { return ECS.planOn(l) && ECS.PLAN_LIMITS[l.plan] ? l.plan : 'free'; };
-  ECS.photoMax = function (l) { return ECS.PLAN_LIMITS[ECS.planOf(l)].photos; };
+  ECS.isAdmin = function () { return !!(ECS.user && ECS.user.role === 'admin'); };
+  // Admins (they own the sample listings) are not held to a plan: up to 10 photos, the most the database takes today.
+  ECS.photoMax = function (l) { var n = ECS.PLAN_LIMITS[ECS.planOf(l)].photos; return ECS.isAdmin() ? Math.max(n, 10) : n; };
   ECS.placeMax = function (ls) { var best = 1; (ls || []).forEach(function (l) { best = Math.max(best, ECS.PLAN_LIMITS[ECS.planOf(l)].places); }); return best; };
   // The day the Free count starts again, e.g. "December 1".
   ECS.quotaResets = function () { var p = manilaDay().split('-'); return new Date(+p[0], +p[1], 1).toLocaleDateString('en-PH', { month: 'long', day: 'numeric' }); };
