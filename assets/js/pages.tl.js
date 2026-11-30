@@ -80,6 +80,7 @@
 </details>
 <details><summary>Na-verify ba ang mga kwarto?</summary>
 <p>Sinusuri namin ang bawat listing bago ito lumabas. Tinitingnan namin ang mga litrato, presyo, lokasyon at detalye ayon sa aming <a href="/listing-standards">pamantayan sa listing</a>. Ang sinusuri namin ay ang ipinapadala sa amin ng Keeper. Hindi nito napapalitan ang sarili mong pagbisita, kaya laging tingnan muna ang kwarto bago ka magbayad.</p>
+<p>Mas higit pa ang mga kwartong may <strong>Verified Keeper</strong> mark: na-check namin ang government ID ng Keeper at ang business permit ng lugar ngayong taon. Makikita sa page ng kwarto ang petsa ng check na iyon.</p>
 </details>
 <details><summary>Paano ako magbabayad?</summary>
 <p>Direkta kang magbabayad sa Keeper, at pagkatapos mo lang makita ang kwarto. Hindi tumatanggap ng bayad ang ECStay, at hindi ito kailanman hihingi ng bayad sa email o chat. Pagkasunduan muna ninyo ang upa, advance, deposit at bills, at humingi ng resibo.</p>
@@ -99,6 +100,9 @@
 </details>
 <details><summary>Gaano katagal ang pagsusuri?</summary>
 <p>Sinusuri namin ang bawat listing bago ito lumabas, at mag-e-email kami kapag live na ito o kung may kailangang baguhin. Gawin ang pagbabago sa dashboard mo at titingnan namin ulit.</p>
+</details>
+<details><summary>Paano ko makukuha ang Verified Keeper mark?</summary>
+<p>Mula sa Keeper home mo, ipadala ang litrato ng isang government ID (harap at likod), litrato mo na hawak ito, at ang business permit (Mayor's permit) ng lugar mo ngayong taon. Iche-check namin ito sa loob ng 2 araw at ie-email ka namin. Ang team lang namin ang makakabukas ng mga litrato, at buburahin namin ito pagkasagot namin. Lalabas ang mark sa listing mo habang naka-Verified o Premium plan ito, hanggang katapusan ng Enero pagkatapos ng taon ng permit mo.</p>
 </details>
 <details><summary>Puwede ko bang i-edit o i-pause ang listing ko?</summary>
 <p>Oo, sa dashboard mo. Panatilihing updated ang presyo at kung may bakante, at i-pause ang listing kapag puno ka na. Ang malalaking pagbabago, tulad ng bagong lokasyon o bagong litrato, ay puwedeng suriin ulit bago lumabas.</p>

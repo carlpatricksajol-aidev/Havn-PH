@@ -4598,3 +4598,121 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
   .browse:not(.is-saved) #results-body .card-in { font-size: 13.5px; }
   :root .browse:not(.is-saved) #results-body .heart { top: 2px; right: 2px; }
 }
+
+/* ===== 1 Dec 2026, the ID and permit check (Verified Keeper mark) ===== */
+/* Carl (1 Dec): no video call; Keepers send their ID and permit, we check and answer within 2 days. /host/verify is
+   an account page like Your details (.kx-sub): three numbered parts (the ID, the permit of each place, a note), one
+   photo box per paper with a small picture once chosen, the consent, one button. The admin's "ID checks" tab reuses the
+   listing review card (.rvc). */
+.vf { max-width: 640px; }
+.vf-lede { margin-top: 10px; max-width: 56ch; font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+.vf-sec { margin-top: 36px; }
+.vf-sec h2 { display: flex; align-items: center; gap: 10px; font: 600 19px/1.3 var(--font-body); color: var(--text); }
+.vf-sec h2 i { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--evergreen); font: 600 14px/1 var(--font-body); font-style: normal; color: #fff; }
+.vf-help { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.kx-sub .field > span em { font-style: normal; font-weight: 400; color: var(--muted); }
+.vf-two { display: grid; gap: 0 16px; }
+@media (min-width: 560px) {
+  .vf-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* side by side, the two boxes line up even when one hint runs to two lines */
+  .vf-two > .vf-file { display: flex; flex-direction: column; }
+  .vf-two > .vf-file > .vf-drop { margin-top: auto; }
+}
+
+/* One paper: a dashed box to tap; once chosen, its picture (or the PDF's name) and "Change". */
+.vf-file { margin-top: 20px; }
+.vf-file[hidden] { display: none; }
+.vf-drop { position: relative; display: block; cursor: pointer; }
+/* the file input stays hidden: the site's form rules would otherwise stretch it to the full width */
+.vf-drop input[type=file] { top: 0; left: 0; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; }
+.vf-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 120px; padding: 18px 14px; border: 2px dashed var(--border-strong); border-radius: var(--r-card); background: #fff; color: var(--evergreen); text-align: center; transition: border-color .15s var(--ease), background-color .15s var(--ease); }
+.vf-pick .i { width: 24px; height: 24px; margin-bottom: 4px; }
+.vf-pick b { font: 600 15px/1.3 var(--font-body); }
+.vf-pick small { font-size: 13px; color: var(--muted); }
+@media (hover: hover) and (pointer: fine) { .vf-drop:hover .vf-pick { border-color: var(--evergreen); background: var(--page); } }
+.vf-drop:focus-within .vf-pick, .vf-drop:focus-within .vf-got { border-color: var(--evergreen); box-shadow: var(--ring); }
+.vf-got { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-card); background: #fff; }
+.vf-got[hidden], .vf-pick[hidden] { display: none; }
+.vf-thumb { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border-radius: var(--r-ctl); background: var(--surface); color: var(--evergreen); }
+.vf-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.vf-thumb .i { width: 22px; height: 22px; }
+.vf-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14.5px/1.3 var(--font-body); color: var(--text); }
+.vf-got small { font: 600 14px var(--font-body); color: var(--evergreen); text-decoration: underline; text-underline-offset: 3px; }
+.kx-sub .vf-file.is-bad .vf-pick, .kx-sub .vf-file.is-bad .vf-got { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.kx-sub .vf-file .f-msg, .kx-sub .field .f-msg { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font: 500 14px/1.4 var(--font-body); color: var(--red); }
+.kx-sub .f-msg .i { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+
+/* The places, each with its permit */
+.vf-place { margin-top: 16px; padding: 4px 16px 18px; border: 1px solid var(--hair); border-radius: var(--r-card); background: var(--page); }
+.vf-place > .check { margin-top: 14px; }
+.vf-place .check span, .vf-place-one { display: grid; gap: 2px; }
+.vf-place-one { margin-top: 14px; }
+.vf-place b { font: 600 15.5px/1.35 var(--font-body); color: var(--text); }
+.vf-place small { font-size: 14px; line-height: 1.4; color: var(--muted); }
+.vf-place .vf-file { margin-top: 14px; }
+
+.vf-consent { margin-top: 32px; padding: 14px 16px; border: 1px solid var(--border-strong); border-radius: var(--r-ctl); background: #fff; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.vf-consent a { color: var(--evergreen); font-weight: 600; text-underline-offset: 3px; }
+.vf-consent.is-bad { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.vf-form > .btn-lg { margin-top: 24px; min-width: min(100%, 280px); }
+.vf-fine { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+/* Where the check stands: waiting, passed, not passed, or nothing to check */
+.vf-state { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; margin-top: 24px; padding: 16px; border: 1px solid var(--hair); border-radius: var(--r-card); background: var(--surface); }
+.vf-state > .i { width: 22px; height: 22px; margin-top: 1px; color: var(--evergreen); }
+.vf-state b { font: 600 16px/1.4 var(--font-body); color: var(--text); }
+.vf-state p { margin-top: 4px; line-height: 1.5; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.vf-state .btn { margin-top: 12px; }
+.vf-state.is-bad { border-color: #E9C4BF; background: #FDF5F4; }
+.vf-state.is-bad > .i { color: var(--red); }
+.vf-state.is-ok > .i { color: var(--green); }
+.vf-again { font-weight: 600; }
+.vf-done { list-style: none; display: grid; gap: 10px; margin: 12px 0 0; padding: 0; }
+.vf-done li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; padding: 14px 16px; border: 1px solid var(--hair); border-radius: var(--r-card); background: #fff; }
+.vf-done li > .i { width: 20px; height: 20px; margin-top: 1px; color: var(--brass-text); }
+.vf-done li div { display: grid; gap: 2px; }
+.vf-done b { font: 600 15.5px/1.35 var(--font-body); color: var(--text); }
+.vf-done span { font-size: 14.5px; color: var(--ink-2); }
+.vf-done small { font-size: 13.5px; color: var(--muted); }
+.vf-sent { margin-top: 8px; }
+.vf-sent h2 { font: 500 26px/1.2 var(--font-serif); letter-spacing: -0.015em; color: var(--text); }
+
+/* Keeper home > Account: the mark */
+.kx-chk { display: grid; gap: 12px; justify-items: start; }
+.kx-chk-line { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; line-height: 1.5; color: var(--ink-2); }
+.kx-chk-line .i { width: 18px; height: 18px; margin-top: 3px; color: var(--brass-text); }
+.kx-chk-line b { color: var(--text); font-weight: 600; }
+.kx-chk .kx-muted { margin: 0; }
+/* The order page after a Verified or Premium order: send the papers next */
+.co-btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.co-done .co-btns .btn { margin-top: 0; }
+
+/* Admin > ID checks */
+.vc-papers { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; align-items: start; }
+.vc-paper { margin: 0; display: grid; gap: 6px; }
+.vc-paper a { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface); color: var(--evergreen); text-decoration: none; }
+.vc-paper.is-selfie a { aspect-ratio: 3 / 4; }
+.vc-paper img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.vc-paper img:not([src]) { visibility: hidden; }
+.vc-paper figcaption { font: 600 13.5px var(--font-body); color: var(--ink-2); }
+.vc-pdf { display: inline-flex; align-items: center; gap: 8px; font: 600 14.5px var(--font-body); }
+.vc-pdf .i { width: 18px; height: 18px; }
+.vc-place { display: grid; gap: 14px; margin-top: 12px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--page); }
+@media (min-width: 720px) { .vc-place { grid-template-columns: 240px minmax(0, 1fr); align-items: start; } }
+.vc-place-b { display: grid; gap: 4px; align-content: start; }
+.vc-place-b > b { font: 650 16px/1.35 var(--font-body); color: var(--text); }
+.vc-place-b > small { font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.vc-place-b a { color: var(--evergreen); font-weight: 600; }
+.vc-fields { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; margin-top: 8px; }
+.vc-f { display: grid; gap: 4px; font: 600 13.5px var(--font-body); color: var(--text); }
+.vc-f input, .rvc-note input { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--r-ctl); background: #fff; font: 400 15px var(--font-body); color: var(--text); }
+.vc-f input:focus, .rvc-note input:focus { outline: 0; border-color: var(--evergreen); box-shadow: var(--ring); }
+.rvc-note input[data-last4] { max-width: 140px; letter-spacing: .12em; text-transform: uppercase; }
+.vc-ok { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.vc-ok label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: #fff; font: 600 14px var(--font-body); color: var(--ink-2); cursor: pointer; }
+.vc-ok input { accent-color: var(--evergreen); }
+.vc-ok label:has(input:checked) { border-color: var(--evergreen); box-shadow: 0 0 0 1px var(--evergreen); color: var(--text); }
+.vc-ok label:has(input[value="0"]:checked) { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.rvc-check a { color: var(--evergreen); font-weight: 600; }
+.vc-past { margin-top: 20px; }
+.vc-past .aq-b em { display: block; margin-top: 4px; font-style: normal; color: var(--ink-2); }

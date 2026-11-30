@@ -317,9 +317,10 @@
   };
 
   function loadDash(host, user) {
-    return Promise.all([ECS.profile().catch(function () { return {}; }), ECS.myListings(), ECS.threads().catch(function () { return []; }), ECS.outbox().catch(function () { return []; }), ECS.replyQuota().catch(function () { return null; }), ECS.keeperStats().catch(function () { return []; })]).then(function (r) {
+    return Promise.all([ECS.profile().catch(function () { return {}; }), ECS.myListings(), ECS.threads().catch(function () { return []; }), ECS.outbox().catch(function () { return []; }), ECS.replyQuota().catch(function () { return null; }), ECS.keeperStats().catch(function () { return []; }), ECS.myChecks().catch(function () { return []; })]).then(function (r) {
       var want = new URLSearchParams(location.search).get('tab');
       var d = { host: host, user: user, p: r[0] || {}, ls: r[1] || [], out: r[3] || [], quota: r[4], tab: TABS.indexOf(want) >= 0 ? want : 'overview', filter: dash && dash.host === host ? dash.filter : 'all' };
+      d.check = (r[6] || [])[0] || null;   // the latest ID and permit check
       var byId = {}; d.ls.forEach(function (l) { byId[l.id] = l; });
       d.keeper = d.ls.length > 0 || d.p.role === 'admin';
       // Conversations about the Keeper's own listings (admins see the team's leads in the admin workspace instead).
@@ -458,6 +459,14 @@
       named[l.id] = 1;
       row('<b>' + esc(t('Finish {name}', { name: nm(l) })) + '</b>', '<p class="kx-row-s">' + esc(figures(l, true)) + '</p>', go('/host/edit/' + l.id, 'Continue'));
     });
+    // The Verified Keeper mark: a check that did not pass, or a Verified or Premium place that has no valid check yet.
+    var waitingCheck = d.check && d.check.status === 'waiting';
+    if (d.check && d.check.status === 'failed') {
+      row('<b>' + esc(t('Your ID and permit check did not pass')) + '</b>', '<p class="kx-row-q">' + esc(d.check.reason || '') + '</p>', go('/host/verify', 'Send again'));
+    } else if (!waitingCheck) d.ls.filter(function (l) { return ECS.planOn(l) && (l.plan === 'verified' || l.plan === 'premium') && HV.checkNeeded(l); }).slice(0, 1).forEach(function (l) {
+      row('<b>' + esc(t(ECS.checkOn(l) ? 'Keep the Verified Keeper mark on {name}' : 'Show the Verified Keeper mark on {name}', { name: nm(l) })) + '</b>',
+        '<p class="kx-row-s">' + esc(t(ECS.checkOn(l) ? 'Its check ends on {date}. Send this year\'s business permit; we answer within 2 days.' : 'Send your ID and the business permit. We answer within 2 days.', { date: l.checked_until ? longDay(l.checked_until) : '' })) + '</p>', go('/host/verify', 'Send papers'));
+    });
     if (!d.p.mobile) row('<b>' + esc(t('Add your mobile number')) + '</b>', '<p class="kx-row-s">' + esc(t('So we can reach you about your listings.')) + '</p>', go('/host/profile', 'Add'));
     // A listing already named above (a draft to finish, changes to make) is not listed a second time.
     var rest = d.main.concat(d.drafts).filter(function (l) { return !named[l.id]; }), show = rest.slice(0, 5);
@@ -554,8 +563,25 @@
       '<li><button type="button" data-signout><div><b>' + esc(t('Log out')) + '</b></div>' + H.icon('logout') + '</button></li>' +
       '</ul>';
   }
+  /* ---- Account: the Verified Keeper mark: where the ID and permit check stands, one action ---- */
+  function checkBlock() {
+    var d = dash, c = d.check, places = checkable(d.ls), checked = places.filter(function (l) { return ECS.checkOn(l); });
+    var line = function (icon, title, text) { return '<p class="kx-chk-line">' + H.icon(icon) + '<span><b>' + esc(title) + '</b>' + (text ? ' ' + esc(text) : '') + '</span></p>'; };
+    var body = '';
+    if (c && c.status === 'waiting') body = line('clock', t('We have your papers.'), t('Sent on {date}. We will answer by {day}.', { date: longDay(c.sent_at), day: answerBy(c.sent_at) }));
+    else if (c && c.status === 'failed') body = line('info', t('Your last check did not pass.'), c.reason || '');
+    body += checked.map(function (l) {
+      return line('shield', l.name || t('Untitled listing'), t('Checked until {date}.', { date: longDay(l.checked_until) }) + ' ' +
+        t(ECS.markOn(l) ? 'The mark shows on this listing.' : 'The mark shows once this place is on the Verified or Premium plan.'));
+    }).join('');
+    if (!body) body = '<p class="kx-muted">' + esc(t('Renters see the mark on places whose Keeper we checked. Send your ID and the business permit of your place; we answer within 2 days. The mark shows while the place is on the Verified or Premium plan.')) + '</p>';
+    var can = !(c && c.status === 'waiting') && places.some(needsCheck);
+    return '<section class="kx-sec"><h2>' + esc(t('Verified Keeper mark')) + '</h2><div class="kx-card kx-pad kx-chk">' + body +
+      (can ? '<a class="btn btn-ghost btn-sm" href="/host/verify" data-link>' + esc(t(c && c.status === 'failed' ? 'Send again' : checked.length ? 'Send papers' : 'Send your ID and permit')) + '</a>' : '') +
+      '</div></section>';
+  }
   function tabAccount() {
-    return planBlock() + '<section class="kx-sec"><h2>' + esc(t('Your account')) + '</h2>' + linkRows(true) + '</section>' + (ECS.mode === 'demo' ? outboxHtml(dash.out, true) : '');
+    return planBlock() + checkBlock() + '<section class="kx-sec"><h2>' + esc(t('Your account')) + '</h2>' + linkRows(true) + '</section>' + (ECS.mode === 'demo' ? outboxHtml(dash.out, true) : '');
   }
 
   /* ---- People with no listing: a short account page ---- */
@@ -614,7 +640,7 @@
           '<button type="button" class="btn btn-ghost btn-sm" data-email="' + esc(m.id) + '">' + esc(t('Open')) + '</button></li>';
       }).join('') + '</ul>' : '<p class="kh-muted">' + esc(t('None yet.')) + '</p>') + '</section>';
   }
-  var EMAIL_NAMES = { 'welcome': 'Welcome to ECStay (Keeper)', 'welcome-renter': 'Welcome to ECStay (renter)', 'listing-submitted': 'We got your listing', 'listing-live': 'Your listing is live', 'listing-needs-changes': 'A few changes needed', 'new-inquiry': 'New inquiry for your listing', 'inquiry-sent': 'Your message was sent (to the renter)', 'finish-your-listing': 'Finish your listing', 'sign-in-code': 'Your sign-in code' };
+  var EMAIL_NAMES = { 'welcome': 'Welcome to ECStay (Keeper)', 'welcome-renter': 'Welcome to ECStay (renter)', 'listing-submitted': 'We got your listing', 'listing-live': 'Your listing is live', 'listing-needs-changes': 'A few changes needed', 'new-inquiry': 'New inquiry for your listing', 'inquiry-sent': 'Your message was sent (to the renter)', 'finish-your-listing': 'Finish your listing', 'sign-in-code': 'Your sign-in code', 'check-passed': 'Your ID and permit check passed', 'check-failed': 'Your ID and permit check did not pass' };
 
   // Fill a template from /emails/dist with sample-shaped data and open it in a new tab.
   HV.openEmail = function (m) {
@@ -1553,6 +1579,135 @@
     });
   };
 
+  /* ================= /host/verify: the ID and permit check behind the Verified Keeper mark =================
+   * Carl (1 Dec 2026): no video call. The Keeper sends photos of one government ID (front, back, and one of themselves
+   * holding it) and this year's business permit for each place; the team checks them within 2 days and emails the
+   * answer, like a listing review. The photos go to a private folder only the team can open and are deleted once the
+   * check is decided. A place's check lasts until 31 January after its permit's year. */
+  function longDay(d) { return new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }); }
+  function answerBy(sent) { return new Date(new Date(sent).getTime() + ECS.CHECK_DAYS * 864e5).toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric' }); }
+  // Places that can be checked: not removed, with a street address (the permit is matched to it).
+  function checkable(ls) { return (ls || []).filter(function (l) { return l.status !== 'removed' && l.address; }); }
+  // A check runs until 31 January after its permit's year. From 1 January (when Davao City issues the new permits) the
+  // place can be sent again with the new permit; before that there is nothing to send.
+  function needsCheck(l) { return !ECS.checkOn(l) || l.checked_until <= new Date(Date.now() + 31 * 864e5).toISOString().slice(0, 10); }
+  var PLACE_ORDER = { live: 0, paused: 1, review: 2, changes: 3, draft: 4 };
+  HV.checkNeeded = needsCheck;
+
+  HV.verify = function (host) {
+    needUser(host, function (user) {
+      Promise.all([ECS.profile().catch(function () { return {}; }), ECS.myListings(), ECS.myChecks().catch(function () { return []; })]).then(function (r) {
+        var p = r[0] || {}, checks = r[2] || [], last = checks[0] || null, email = p.email || user.email || '';
+        var ls = checkable(r[1]).sort(function (a, b) { return (PLACE_ORDER[a.status] || 0) - (PLACE_ORDER[b.status] || 0); });   // live places first
+        var waiting = last && last.status === 'waiting' ? last : null;
+        var open = ls.filter(needsCheck), done = ls.filter(function (l) { return ECS.checkOn(l); });
+        var head = HV.back('account') + '<h1>' + esc(t('Get the Verified Keeper mark')) + '</h1>' +
+          '<p class="vf-lede">' + esc(t('Send us photos of your ID and of the business permit for your place. We check them within 2 days and email you.')) + '</p>';
+        var state = function (cls, icon, title, text, btn) {
+          return '<div class="vf-state' + (cls ? ' ' + cls : '') + '">' + H.icon(icon) + '<div><b>' + esc(title) + '</b>' + (text ? '<p>' + esc(text) + '</p>' : '') + (btn || '') + '</div></div>';
+        };
+        var doneList = done.length ? '<section class="vf-sec"><h2>' + esc(t('Checked')) + '</h2><ul class="vf-done">' + done.map(function (l) {
+          return '<li>' + H.icon('shield') + '<div><b>' + esc(l.name || t('Untitled listing')) + '</b><span>' + esc(t('Checked on {date}, until {until}', { date: longDay(l.checked_at), until: longDay(l.checked_until) })) + '</span>' +
+            '<small>' + esc(ECS.markOn(l) ? t('The Verified Keeper mark shows on this listing.') : t('The mark shows once this place is on the Verified or Premium plan.')) + '</small></div></li>';
+        }).join('') + '</ul></section>' : '';
+        var paint = function (inner) { host.innerHTML = HV.demoBar() + '<div class="host-wrap host-narrow kx-sub vf">' + head + inner + '</div>'; };
+
+        if (waiting) {
+          paint(state('is-wait', 'clock', t('We have your papers'), t('Sent on {date}. We will answer by {day}, by email to {email}.', { date: longDay(waiting.sent_at), day: answerBy(waiting.sent_at), email: email || t('your email') })) + doneList);
+          return;
+        }
+        if (!ls.length) {
+          paint(state('', 'building', t('Add your place first'), t('The check is for a place on ECStay: its business permit is matched to the address. Add your place, then come back here.'),
+            '<a class="btn btn-primary btn-sm" href="/host/new" data-link>' + esc(t('Add your place')) + '</a>'));
+          return;
+        }
+        if (!open.length) {
+          paint(state('is-ok', 'check', t('All your places are checked'), t('When you renew your business permit in January, send the new one here to keep the mark.')) + doneList);
+          return;
+        }
+
+        var n = 0;
+        var drop = function (kind, label, hint, lid, optional) {
+          var id = 'vf-' + (++n);
+          return '<div class="field vf-file" data-key="' + esc(kind + (lid ? ':' + lid : '')) + '">' +
+            '<span id="' + id + '">' + esc(label) + (optional ? ' <em>' + esc(t('if it has one')) + '</em>' : '') + '<small>' + esc(hint) + '</small></span>' +
+            '<label class="vf-drop"><input type="file" class="vh" accept="image/*,application/pdf" aria-labelledby="' + id + '">' +
+              '<span class="vf-pick">' + H.icon('image') + '<b>' + esc(t('Choose a photo')) + '</b><small>' + esc(t('or take one now')) + '</small></span>' +
+              '<span class="vf-got" hidden><span class="vf-thumb"></span><span class="vf-name"></span><small>' + esc(t('Change')) + '</small></span></label></div>';
+        };
+        var place = function (l) {
+          var where = [l.address, l.area].filter(Boolean).join(', ');
+          return '<div class="vf-place" data-place="' + esc(l.id) + '">' +
+            (open.length > 1 ? '<label class="check"><input type="checkbox" name="lid" value="' + esc(l.id) + '" checked><span><b>' + esc(l.name || t('Untitled listing')) + '</b><small>' + esc(where) + '</small></span></label>'
+              : '<p class="vf-place-one"><b>' + esc(l.name || t('Untitled listing')) + '</b><small>' + esc(where) + '</small></p>') +
+            drop('permit', t('Business permit'), t('This year\'s, from the City of Davao, with this address on it'), l.id) + '</div>';
+        };
+        paint((last && last.status === 'failed' ? state('is-bad', 'info', t('Your last check did not pass'), last.reason || '', '<p class="vf-again">' + esc(t('Send your papers again below.')) + '</p>') : '') +
+          '<form class="host-form vf-form" novalidate>' +
+            '<section class="vf-sec"><h2><i>1</i>' + esc(t('Your ID')) + '</h2>' +
+              '<label class="field"><span>' + esc(t('Type of ID')) + '<small>' + esc(t('One government ID with your photo, not expired')) + '</small></span><select name="id_type" required><option value="">' + esc(t('Choose one')) + '</option>' +
+                ECS.ID_TYPES.map(function (o) { return '<option value="' + o[0] + '">' + esc(t(o[1])) + '</option>'; }).join('') + '</select></label>' +
+              '<div class="vf-two">' + drop('id_front', t('Front of the ID'), t('All four corners in the photo, the words easy to read')) +
+                drop('id_back', t('Back of the ID'), t('Skip this for a passport'), null, true) + '</div>' +
+              drop('selfie', t('You, holding the ID'), t('Hold it next to your face. We match your face to the photo on the ID.')) +
+            '</section>' +
+            '<section class="vf-sec"><h2><i>2</i>' + esc(t('Business permit')) + '</h2>' +
+              '<p class="vf-help">' + esc(open.length > 1 ? t('Choose the places to check, and add the business permit (Mayor\'s permit) of each.') : t('Add the business permit (Mayor\'s permit) of your place.')) + '</p>' +
+              open.map(place).join('') +
+            '</section>' +
+            '<section class="vf-sec"><h2><i>3</i>' + esc(t('Anything we should know?')) + '</h2>' +
+              '<label class="field"><span>' + esc(t('Note')) + ' <em>' + esc(t('optional')) + '</em><small>' + esc(t('For example, if the permit is under a family member\'s name.')) + '</small></span><textarea name="note" rows="3" maxlength="500"></textarea></label>' +
+            '</section>' +
+            '<label class="check vf-consent"><input type="checkbox" name="consent"><span>' + t('I agree that ECStay looks at these photos to check my ID and permit. Only the ECStay team can open them, and they are deleted once the team answers. ECStay keeps only the result: the type of ID, its last 4 characters and the permit number. {link}', { link: '<a href="/privacy#papers" data-link>' + esc(t('Privacy notice')) + '</a>' }) + '</span></label>' +
+            '<p class="field-err" role="alert" hidden></p>' +
+            '<button type="submit" class="btn btn-primary btn-lg">' + esc(t('Send for checking')) + '</button>' +
+            '<p class="vf-fine">' + esc(t('We answer within 2 days, by email to {email}.', { email: email || t('your email') })) + '</p>' +
+          '</form>' + doneList);
+
+        var f = $('form', host), e = $('.field-err', f), chosen = {};
+        // A chosen file shows in its box: a small picture of a photo, the name of a PDF.
+        f.addEventListener('change', function (ev) {
+          var input = ev.target; if (input.type !== 'file') { if (input.name === 'lid') $('[data-key="permit:' + input.value + '"]', f).hidden = !input.checked; return; }
+          var box = input.closest('.vf-file'), key = box.getAttribute('data-key'), file = input.files && input.files[0];
+          if (!file) return;
+          if (!/^image\//.test(file.type) && file.type !== 'application/pdf') { markFields([[box, false, t('Please choose a photo or a PDF.')]]); input.value = ''; return; }
+          if (file.type === 'application/pdf' && file.size > ECS.PAPER_MAX) { markFields([[box, false, t('That file is too big. Use a photo, or a PDF under 10 MB.')]]); input.value = ''; return; }
+          chosen[key] = file; markFields([[box, true, '']]);
+          var got = $('.vf-got', box), thumb = $('.vf-thumb', box);
+          if (thumb.dataset.url) URL.revokeObjectURL(thumb.dataset.url);
+          if (/^image\//.test(file.type)) { thumb.dataset.url = URL.createObjectURL(file); thumb.innerHTML = '<img src="' + thumb.dataset.url + '" alt="">'; }
+          else { delete thumb.dataset.url; thumb.innerHTML = H.icon('external'); }
+          $('.vf-name', box).textContent = file.name || t('Photo');
+          $('.vf-pick', box).hidden = true; got.hidden = false; box.classList.add('has-file');
+        });
+        f.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var lids = open.length > 1 ? $$('[name=lid]:checked', f).map(function (x) { return x.value; }) : [open[0].id];
+          var box = function (k) { return $('[data-key="' + k + '"]', f); };
+          var marks = [[f.id_type.closest('.field'), !!f.id_type.value, t('Choose the type of ID.')],
+            [box('id_front'), !!chosen.id_front, t('Add a photo of the front of your ID.')],
+            [box('selfie'), !!chosen.selfie, t('Add a photo of you holding the ID.')]]
+            .concat(lids.map(function (lid) { return [box('permit:' + lid), !!chosen['permit:' + lid], t('Add the business permit for this place.')]; }));
+          if (markFields(marks)) { err(e, ''); return; }
+          if (!lids.length) { err(e, t('Choose at least one place to check.')); return; }
+          var consent = $('.vf-consent', f); consent.classList.toggle('is-bad', !f.consent.checked);
+          if (!f.consent.checked) { err(e, t('Please tick the box to agree, so we can look at your papers.')); f.consent.focus(); return; }
+          err(e, '');
+          var files = [{ kind: 'id_front', file: chosen.id_front }].concat(chosen.id_back ? [{ kind: 'id_back', file: chosen.id_back }] : [])
+            .concat([{ kind: 'selfie', file: chosen.selfie }]).concat(lids.map(function (lid) { return { kind: 'permit', listing_id: lid, file: chosen['permit:' + lid] }; }));
+          var b = $('button[type=submit]', f); busy(b, true, t('Sending your papers'));
+          ECS.sendCheck({ idType: f.id_type.value, listingIds: lids, note: f.note.value.trim(), files: files }).then(function () {
+            $$('.vf-thumb', f).forEach(function (x) { if (x.dataset.url) URL.revokeObjectURL(x.dataset.url); });
+            paint('<div class="co-done vf-sent">' + H.icon('check') + '<h2>' + esc(t('We got your papers')) + '</h2>' +
+              '<p>' + esc(t('We will check them and email you by {day}, at {email}. Only our team can open them, and we delete them once we answer.', { day: answerBy(new Date()), email: email || t('your email') })) + '</p>' +
+              '<a class="btn btn-primary" href="/host?tab=account" data-link>' + esc(t('Back to Keeper home')) + '</a></div>');
+            window.scrollTo(0, 0);
+          }).catch(function (x) { busy(b, false); err(e, x.message || t('Something went wrong. Please try again.')); });
+        });
+      }).catch(function (x) { host.innerHTML = HV.demoBar() + '<div class="host-wrap"><p class="host-error">' + esc(x.message) + '</p></div>'; });
+    });
+  };
+
   /* ================= /host/plans: what the paid plans cost. Opened from Account and from the Messages hints, never
    * as a step of signing up: a new Keeper goes from their details straight to the listing. ================= */
   var PLAN_PRICES = { basic: { 3: 1350, 6: 2400, 12: 4200 }, verified: { 3: 2160, 6: 3840, 12: 6720 }, premium: { 3: 3240, 6: 5760, 12: 10080 } };
@@ -1596,9 +1751,13 @@
             ECS.startCheckout({ plan: c.name, term: months, total: total, listing_id: l && l.id, listing_name: l && l.name, name: p.full_name || user.name, email: user.email, mobile: ECS.mobile(p.mobile || user.phone) })
               .then(function (res) {
                 if (res && res.url) { location.href = res.url; return; }
+                // Verified and Premium carry the mark: the ID and permit check can start now, while the payment is on its way.
+                var mark = (c.id === 'verified' || c.id === 'premium') && !(l && ECS.checkOn(l));
                 $('.co', host).innerHTML = '<div class="co-done">' + H.icon('check') + '<h1>' + esc(t('Order received')) + '</h1>' +
                   '<p>' + esc(t('We will text and email you the payment link for {amt}. Your {plan} plan starts when it is paid.', { amt: H.peso(total), plan: name })) + '</p>' +
-                  '<a class="btn btn-primary" href="/host" data-link>' + esc(t('Back to Keeper home')) + '</a></div>';
+                  (mark ? '<p>' + esc(t('Next, send us your ID and the business permit of your place, so the Verified Keeper mark can show. We check them within 2 days.')) + '</p>' +
+                    '<div class="co-btns"><a class="btn btn-primary" href="/host/verify" data-link>' + esc(t('Send your ID and permit')) + '</a><a class="btn btn-ghost" href="/host" data-link>' + esc(t('Back to Keeper home')) + '</a></div>'
+                    : '<a class="btn btn-primary" href="/host" data-link>' + esc(t('Back to Keeper home')) + '</a>') + '</div>';
                 window.scrollTo(0, 0);
               }).catch(function (x) { busy(b, false); err($('.co .field-err', host), x.message || t('Something went wrong. Please try again.')); });
           });
@@ -1674,7 +1833,7 @@
               row('Call and Text buttons on your listing', [false, true, true, true]) +
               group('Where your listing shows') +
               row('Place in search', ['Normal', 'Above free listings', 'Above Basic', 'Featured rooms, on top of every search']) +
-              row('Verified Keeper mark', [false, false, 'After an ID and permit check', true]) +
+              row('Verified Keeper mark', [false, false, 'After an ID and permit check', 'After an ID and permit check']) +
               row('Brass pin on the map', [false, false, false, true]) +
               row('Featured in ECStay ads and Facebook posts', [false, false, false, true]) +
               row('ECStay visit every 3 months', [false, false, false, 'With an "Availability checked" date on your listing']) +
@@ -1689,6 +1848,7 @@
 
             '<section class="pp-sec pp-faq"><h2>' + esc(t('Questions Keepers ask')) + '</h2>' +
               faq('Is listing really free?', 'Yes. The Free plan has no payment and no time limit. Your place stays listed whether or not you ever buy a plan.') +
+              faq('How does the ID and permit check work?', 'From your Keeper home, send photos of one government ID, a photo of you holding it, and this year\'s business permit for your place. We check them within 2 days and email you. Only our team can open the photos, and we delete them once we answer. The mark lasts until the end of January after your permit\'s year.') +
               faq('Who sees my mobile number?', 'On the Free plan, only our team. A paid plan adds Call and Text buttons to your listing, and renters who are signed in can then see the number and call or text you.') +
               faq('How do I pay?', 'Once, at the start of your term, by GCash or Maya. Choose a plan, check your order and pay. Nothing is charged automatically, and nothing renews by itself.') +
               faq('What happens when my term ends?', 'Your listing goes back to the Free plan and stays on ECStay. You can start a new term whenever you like.') +
@@ -1760,5 +1920,9 @@
     });
   };
 
-  document.addEventListener('ecs:changed', function () { if (/^\/host\/?$/.test(location.pathname)) HV.dashboard(document.getElementById('view-page')); });
+  document.addEventListener('ecs:changed', function () {
+    if (/^\/host\/?$/.test(location.pathname)) HV.dashboard(document.getElementById('view-page'));
+    // The papers page while they wait for the answer (never while a form is being filled in)
+    else if (/^\/host\/verify\/?$/.test(location.pathname) && document.querySelector('.vf-state.is-wait, .vf-sent')) HV.verify(document.getElementById('view-page'));
+  });
 })();

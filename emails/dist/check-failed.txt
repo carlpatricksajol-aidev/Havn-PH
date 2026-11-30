@@ -1,0 +1,20 @@
+We could not finish your ID and permit check
+
+Hi {{name}}, thank you for sending your papers. We could not verify them yet:
+
+Note from our team:
+"{{reason}}"
+
+Send them again and we will check them within 2 days.
+
+Send them again: {{verify_url}}
+
+We deleted the photos you sent. Your listing stays on ECStay as it is.
+
+--
+ECStay · Rooms and bedspaces in Davao City
+Help: {{site_url}}/help
+Privacy: {{site_url}}/privacy
+Terms: {{site_url}}/terms
+
+You got this email because you sent your ID and business permit to ECStay.

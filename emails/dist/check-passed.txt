@@ -1,0 +1,15 @@
+Your ID and permit check passed
+
+Good news, {{name}}. We checked your ID and the business permit for {{places}}. The Verified Keeper mark shows on it while it is on the Verified or Premium plan, until {{until}}. {{extra}}
+
+Go to your Keeper home: {{keeper_url}}
+
+We deleted the photos you sent. We keep only the result: the type of ID, its last 4 characters and the permit number. Business permits are renewed every January: send us the new one before {{until}} to keep the mark.
+
+--
+ECStay · Rooms and bedspaces in Davao City
+Help: {{site_url}}/help
+Privacy: {{site_url}}/privacy
+Terms: {{site_url}}/terms
+
+You got this email because you sent your ID and business permit to ECStay.

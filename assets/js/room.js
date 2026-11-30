@@ -87,7 +87,8 @@
         : '<div><dt>' + H.esc(t('Listed by')) + '</dt><dd>' + H.esc(kname ? t('{name}, the Keeper. On ECStay since {year}.', { name: kname, year: l.host.since }) : t('The Keeper. On ECStay since {year}.', { year: l.host.since })) + '</dd></div>' +
           '<div><dt>' + H.esc(t('Checked by ECStay')) + '</dt><dd>' + H.esc(l.reviewedAt ? t('On {date} we checked the photos, the price with its upfront costs and the pin on the map against our Keeper standards.', { date: day(l.reviewedAt) })
               : t('We checked the photos, the price with its upfront costs and the pin on the map against our Keeper standards before it went live.')) + ' ' +
-            H.esc(t('Our review checks what the Keeper sends us. We have not visited the place.')) + '<span class="trust-links"><a href="/listing-standards" data-link>' + H.esc(t('What we check')) + '</a></span></dd></div>') +
+            H.esc(t('Our review checks what the Keeper sends us. We have not visited the place.')) + '<span class="trust-links"><a href="/listing-standards" data-link>' + H.esc(t('What we check')) + '</a></span></dd></div>' +
+          (App.markOn(l) && l.checkedAt ? '<div><dt>' + H.esc(t('Verified Keeper')) + '</dt><dd>' + H.esc(t('On {date} ECStay checked the Keeper\'s government ID and the business permit for this place.', { date: day(l.checkedAt) })) + '</dd></div>' : '')) +
         '<div><dt>' + H.esc(t('Before you pay')) + '</dt><dd>' + H.esc(t('See the room in person first, and ask for a receipt.')) + '<span class="trust-links"><a href="/help#stay-safe" data-link>' + H.esc(t('Stay safe')) + '</a>' +
           (l.sample ? '' : '<a href="' + report + '" data-link>' + H.esc(t('Report this listing')) + '</a>') + '</span></dd></div>' +
       '</dl></section>';

@@ -49,6 +49,39 @@ async function listingWithOwner(id: string) {
   return { l, p };
 }
 
+// The ID and permit check (Verified Keeper mark): the papers sit in a private bucket until the check is decided.
+const PAPERS = 'keeper-papers';
+const ID_NAMES: Record<string, string> = { philid: 'National ID', drivers: "driver's license", passport: 'passport', umid: 'UMID', prc: 'PRC ID', postal: 'postal ID', other: 'government ID' };
+const longDate = (d: string) => new Date(d.length === 10 ? d + 'T12:00:00+08:00' : d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
+const names = (xs: string[]) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
+
+// Deletes the photos of a decided check. Then anything else in the bucket that is not part of a check still waiting
+// (papers of a check that was never sent, of an account that was removed) goes too, once it is an hour old.
+async function removePapers(c: any) {
+  const B = db.storage.from(PAPERS);
+  try {
+    const paths = (c.files || []).map((f: any) => f.path).filter(Boolean);
+    if (paths.length) { const r = await B.remove(paths); if (r.error) throw r.error; }
+    await db.from('keeper_checks').update({ papers_deleted_at: new Date().toISOString() }).eq('id', c.id);
+  } catch (e) { console.error('papers', c.id, e); }
+  try {
+    const { data: waiting } = await db.from('keeper_checks').select('id').eq('status', 'waiting');
+    const keep = new Set((waiting || []).map((w: any) => w.id));
+    const old = (f: any) => f.id && Date.now() - new Date(f.created_at).getTime() > 3600e3;
+    const { data: people } = await B.list('', { limit: 1000 });
+    for (const who of people || []) {
+      const { data: inside } = await B.list(who.name, { limit: 1000 });
+      const loose = (inside || []).filter(old).map((f: any) => `${who.name}/${f.name}`);
+      if (loose.length) await B.remove(loose);
+      for (const ck of (inside || []).filter((x: any) => !x.id && !keep.has(x.name))) {
+        const { data: files } = await B.list(`${who.name}/${ck.name}`, { limit: 100 });
+        const gone = (files || []).filter(old).map((f: any) => `${who.name}/${ck.name}/${f.name}`);
+        if (gone.length) await B.remove(gone);
+      }
+    }
+  } catch (e) { console.error('sweep', e); }
+}
+
 const STEPS_DONE = (l: any) =>
   [l.name && l.place_type && l.gender && (l.description || '').length >= 40, l.area && l.address && l.lat != null,
    (l.rooms || []).length && l.advance_months != null && l.deposit_months != null, (l.amenities || []).length && l.rules?.visitors,
@@ -90,6 +123,42 @@ Deno.serve(async (req) => {
       if (full) await send(to, 'new-inquiry', d, q.renter_email || undefined);
       else await send(to, 'new-inquiry-free', { listing_name: d.listing_name, renter_name: d.renter_name, move_in: d.move_in, message: d.message, inbox_url: d.inbox_url });
       if (q.renter_email) await send(q.renter_email, 'inquiry-sent', { ...d, near: area, search_url: `${SITE}/rooms` });
+    } else if (event === 'check-new') {
+      // A Keeper sent their ID and permits: the team has 2 days to answer.
+      const { data: c } = await db.from('keeper_checks').select('*').eq('id', data.check_id).single();
+      if (c && env('TEAM_EMAIL')) {
+        const { data: p } = await db.from('profiles').select('*').eq('id', c.keeper_id).single();
+        const { data: ls } = await db.from('listings').select('name').in('id', c.listing_ids || []);
+        const who = (p?.full_name || '').trim() || p?.email || 'A Keeper';
+        const places = names((ls || []).map((l: any) => l.name || 'Untitled listing'));
+        const r = await fetch('https://api.resend.com/emails', {
+          method: 'POST', headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: env('EMAIL_FROM'), to: [env('TEAM_EMAIL')], subject: `[ECStay check] ${who}: ID and business permit`,
+            text: `${who} (${p?.email || mobile(p?.mobile || '')}) sent their ${ID_NAMES[c.id_type] || 'government ID'} and the business permit for ${places}.\n\n` +
+              `We promised an answer within 2 days. Open the admin workspace, Checks.` + (c.note ? `\n\nTheir note: ${c.note}` : '') }),
+        });
+        if (!r.ok) throw new Error(`resend ${r.status}`);
+      }
+    } else if (event === 'check-passed' || event === 'check-failed') {
+      // The team decided: the photos are deleted first, then the Keeper hears the answer.
+      const { data: c } = await db.from('keeper_checks').select('*').eq('id', data.check_id).single();
+      if (!c) throw new Error('check not found');
+      await removePapers(c);
+      const { data: p } = await db.from('profiles').select('*').eq('id', c.keeper_id).single();
+      if (p?.email) {
+        if (event === 'check-passed') {
+          const { data: ls } = await db.from('listings').select('id,name,checked_until').in('id', c.listing_ids || []);
+          const byId: Record<string, any> = {}; (ls || []).forEach((l: any) => { byId[l.id] = l; });
+          const ok = (c.results || []).filter((x: any) => x.ok).map((x: any) => byId[x.listing_id]).filter(Boolean);
+          const not = (c.results || []).filter((x: any) => !x.ok).map((x: any) => byId[x.listing_id]?.name || 'one place').filter(Boolean);
+          const until = ok.map((l: any) => l.checked_until).filter(Boolean).sort()[0];
+          const extra = not.length ? `The permit for ${names(not)} did not pass` + (c.reason ? `: ${c.reason}` : '.') : c.reason ? `A note from us: ${c.reason}` : '';
+          await send(p.email, 'check-passed', { name: firstOf(p), places: names(ok.map((l: any) => l.name || 'your place')), until: until ? longDate(until) : '',
+            extra, keeper_url: `${SITE}/host?tab=account` });
+        } else {
+          await send(p.email, 'check-failed', { name: firstOf(p), reason: c.reason || '', verify_url: `${SITE}/host/verify` });
+        }
+      }
     } else if (event === 'contact') {
       const { data: m } = await db.from('contact_messages').select('*').eq('id', data.message_id).single();
       if (m && env('TEAM_EMAIL')) {

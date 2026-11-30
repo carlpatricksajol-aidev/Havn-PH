@@ -113,7 +113,7 @@
       '<span class="hr-b">' +
         '<span class="hr-t"><b>' + H.esc(title) + '</b>' + (l.sample ? '<span class="tag">' + H.esc(t('Sample')) + '</span>' : '') + '</span>' +
         (title !== l.name ? '<span class="hr-name">' + H.esc(l.name) + '</span>' : '') +
-        (l.plan === 'verified' || l.plan === 'premium' ? '<span class="card-ver hr-ver">' + (App.verIcon || '') + '<span>' + H.esc(t('Verified Keeper')) + '</span></span>' : '') +
+        (App.markOn(l) ? '<span class="card-ver hr-ver">' + (App.verIcon || '') + '<span>' + H.esc(t('Verified Keeper')) + '</span></span>' : '') +
         '<span class="hr-walk">' + H.icon('walk') + '<span>' + H.esc(H.nearText(l)) + '</span></span>' +
         '<span class="hr-meta">' + H.esc(H.genderLabel(l.gender) + ' · ' + bath) + ' · <em class="st-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</em></span>' +
         (!l.sample && l.reviewedAt ? '<span class="hr-chk">' + H.icon('check') + '<span>' + H.esc(t('Checked by ECStay on {date}', { date: new Date(l.reviewedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) })) + '</span></span>' : '') +
