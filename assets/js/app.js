@@ -898,7 +898,8 @@
       else {
         inner.innerHTML = (window.HostView ? HostView.demoBar() : '') + '<article class="doc doc-' + H.esc(arg) + '">' + (window.HostView && window.ECS && ECS.enabled() && (/[?&]from=keeper/.test(location.search) || H.store.get('ecs-keeper', false)) ? HostView.back('account') : '') + '<h1>' + H.esc(P.title) + '</h1>' + (arg === 'contact' ? '<div class="doc-two"><div class="doc-intro">' + P.html + '</div><div class="doc-form"></div></div>' : P.html) + '</article>';
         // A long page gets a list of its sections beside the text (wide screens), so it can be scanned.
-        var docEl = $('.doc', inner), heads = docEl ? $$(':scope > h2', docEl) : [];
+        // (Privacy and Terms in Tagalog keep their English text inside a div[lang]: their headings count too.)
+        var docEl = $('.doc', inner), heads = docEl ? $$(':scope > h2, :scope > div[lang] > h2', docEl) : [];
         if (docEl && heads.length >= 4 && !/^(about|help|contact)$/.test(arg)) {
           docEl.classList.add('has-toc');
           docEl.insertAdjacentHTML('beforeend', '<nav class="doc-toc" aria-label="' + H.esc(t('On this page')) + '"><div><p>' + H.esc(t('On this page')) + '</p><ol>' + heads.map(function (h, i) {
