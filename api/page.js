@@ -301,7 +301,9 @@ function setMeta(html, p) {
   const rep = (re, val) => { html = html.replace(re, val); };
   rep(/<title>[\s\S]*?<\/title>/, '<title>' + esc(title) + '</title>');
   rep(/(<meta name="description" content=")[^"]*(")/, '$1' + esc(p.desc) + '$2');
-  rep(/(<link rel="canonical" href=")[^"]*(")/, '$1' + esc(SITE + p.url) + '$2' + (p.robots ? '\n  <meta name="robots" content="' + p.robots + '">' : ''));
+  // The robots tag goes after the whole canonical tag (its closing ">" is part of the match): placed before that ">",
+  // it broke the head on sample rooms and "room not found" (a stray ">" on the page, share tags in the body, no noindex).
+  rep(/(<link rel="canonical" href=")[^"]*(">)/, '$1' + esc(SITE + p.url) + '$2' + (p.robots ? '\n  <meta name="robots" content="' + p.robots + '">' : ''));
   rep(/(<meta property="og:title" content=")[^"]*(")/, '$1' + esc(title) + '$2');
   rep(/(<meta property="og:description" content=")[^"]*(")/, '$1' + esc(p.desc) + '$2');
   rep(/(<meta property="og:url" content=")[^"]*(")/, '$1' + esc(SITE + p.url) + '$2');
