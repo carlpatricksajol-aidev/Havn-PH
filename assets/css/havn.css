@@ -4558,3 +4558,29 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 @media (min-width: 1024px) {
   .browse:not(.is-saved) { grid-template-columns: minmax(0, min(50%, 1280px)) minmax(0, 1fr); }
 }
+
+/* ===== 1 Dec 2026, rooms side by side ===== */
+/* Carl (1 Dec, after the list and the map went half and half): "let's make it as row maybe. Let's not do it as
+   vertical". On /rooms, from 640px up, the rooms stand side by side again: two per row (three when the list is
+   wider than about 1,100px, on windows of 2,200px and up), the photo on top and the facts under it, like the
+   Featured rooms above them. A phone keeps one room per line. Saved rooms and a room page's "Similar rooms" stay
+   a list, for comparing. */
+@media (min-width: 640px) {
+  .browse:not(.is-saved) #results-body .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
+  .browse:not(.is-saved) #results-body .card { display: block; padding: 0; border-top: 0; }
+  .browse:not(.is-saved) #results-body .card:last-child { border-bottom: 0; }
+  .browse:not(.is-saved) #results-body .card-media { aspect-ratio: 4 / 3; border-radius: var(--r-card); }
+  .browse:not(.is-saved) #results-body .card-body { padding-top: 12px; }
+  .browse:not(.is-saved) #results-body .card-title { font-size: 17px; }
+  .browse:not(.is-saved) #results-body :is(.card-name, .card-near, .card-meta) { font-size: 15px; }
+  .browse:not(.is-saved) #results-body .card-price { margin-top: 6px; font-size: 15px; }
+  .browse:not(.is-saved) #results-body .card-price b { font-size: 18px; }
+  :root .browse:not(.is-saved) #results-body .heart { top: 6px; right: 6px; }
+  /* while the rooms load: placeholders in the same shape */
+  .browse:not(.is-saved) #results-body .load-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
+  .browse:not(.is-saved) #results-body .load-row { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0; border-bottom: 0; }
+  .browse:not(.is-saved) #results-body .lr-img { aspect-ratio: 4 / 3; }
+}
+@media (min-width: 2200px) {
+  .browse:not(.is-saved) #results-body :is(.grid, .load-rows) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
