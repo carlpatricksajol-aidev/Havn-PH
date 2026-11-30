@@ -4561,10 +4561,11 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 
 /* ===== 1 Dec 2026, rooms side by side ===== */
 /* Carl (1 Dec, after the list and the map went half and half): "let's make it as row maybe. Let's not do it as
-   vertical". On /rooms, from 640px up, the rooms stand side by side again: two per row (three when the list is
-   wider than about 1,100px, on windows of 2,200px and up), the photo on top and the facts under it, like the
-   Featured rooms above them. A phone keeps one room per line. Saved rooms and a room page's "Similar rooms" stay
-   a list, for comparing. */
+   vertical", then "let's do it as 3 images per row". On /rooms, from 640px up, the rooms stand side by side, the
+   photo on top and the facts under it, like the Featured rooms above them: three per row wherever a card stays at
+   least about 200px wide (a tablet from 680px; beside the map, windows from 1360px), two where three would be too
+   small (640-679px, and small laptops of 1024-1359px, where the map takes half). A phone keeps one room per line.
+   Saved rooms and a room page's "Similar rooms" stay a list, for comparing. */
 @media (min-width: 640px) {
   .browse:not(.is-saved) #results-body .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
   .browse:not(.is-saved) #results-body .card { display: block; padding: 0; border-top: 0; }
@@ -4573,6 +4574,8 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
   .browse:not(.is-saved) #results-body .card-body { padding-top: 12px; }
   .browse:not(.is-saved) #results-body .card-title { font-size: 17px; }
   .browse:not(.is-saved) #results-body :is(.card-name, .card-near, .card-meta) { font-size: 15px; }
+  /* a long house name wraps instead of ending in "..." */
+  .browse:not(.is-saved) #results-body .card-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
   .browse:not(.is-saved) #results-body .card-price { margin-top: 6px; font-size: 15px; }
   .browse:not(.is-saved) #results-body .card-price b { font-size: 18px; }
   :root .browse:not(.is-saved) #results-body .heart { top: 6px; right: 6px; }
@@ -4581,6 +4584,17 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
   .browse:not(.is-saved) #results-body .load-row { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0; border-bottom: 0; }
   .browse:not(.is-saved) #results-body .lr-img { aspect-ratio: 4 / 3; }
 }
-@media (min-width: 2200px) {
-  .browse:not(.is-saved) #results-body :is(.grid, .load-rows) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* three per row */
+@media (min-width: 680px) and (max-width: 1023px), (min-width: 1360px) {
+  .browse:not(.is-saved) #results-body :is(.grid, .load-rows) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; }
+}
+/* the type of a narrow card (about 200-330px): the sizes of the Featured cards */
+@media (min-width: 680px) and (max-width: 1023px), (min-width: 1360px) and (max-width: 2199px) {
+  .browse:not(.is-saved) #results-body .card-body { padding-top: 10px; }
+  .browse:not(.is-saved) #results-body .card-title { font-size: 16px; }
+  .browse:not(.is-saved) #results-body :is(.card-name, .card-near, .card-meta) { font-size: 14.5px; }
+  .browse:not(.is-saved) #results-body .card-price { font-size: 14.5px; }
+  .browse:not(.is-saved) #results-body .card-price b { font-size: 17px; }
+  .browse:not(.is-saved) #results-body .card-in { font-size: 13.5px; }
+  :root .browse:not(.is-saved) #results-body .heart { top: 2px; right: 2px; }
 }

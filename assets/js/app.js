@@ -542,7 +542,7 @@
       return cardShell(l, saved, href, school, '<a class="slides" href="' + href + '" data-link tabindex="-1" aria-hidden="true">' + img + '</a>', '', opts.featured);
     }
     var imgs = l.photos.map(function (p, k) {
-      return '<img src="' + H.photo(p, 640) + '" srcset="' + H.photo(p, 640) + ' 640w, ' + H.photo(p, 1200) + ' 1200w" sizes="(min-width: 2200px) 400px, (min-width: 1024px) calc(25vw - 34px), (min-width: 640px) calc(50vw - 34px), 94vw" width="640" height="480" alt="" ' +
+      return '<img src="' + H.photo(p, 640) + '" srcset="' + H.photo(p, 640) + ' 640w, ' + H.photo(p, 1200) + ' 1200w" sizes="(min-width: 2560px) 400px, (min-width: 1360px) calc(16.7vw - 27px), (min-width: 1024px) calc(25vw - 34px), (min-width: 680px) calc(33.3vw - 27px), (min-width: 640px) calc(50vw - 34px), 94vw" width="640" height="480" alt="" ' +
         (eager && k === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async">';
     }).join('');
     return cardShell(l, saved, href, school,
@@ -740,7 +740,7 @@
       var waiting = window.ECS && !ECS.listingsLoaded && !HAVN_LISTINGS.length;
       if (waiting && (!S.saved || H.saved.count())) {
         if (!S.saved) $('#results-title').textContent = t('Rooms in Davao City');
-        box.innerHTML = H.loadingRows(4);   // two rows of two on a computer
+        box.innerHTML = H.loadingRows(6);   // two rows of three on a computer (three rows of two on a small laptop)
       } else if (S.saved) {
         // Saved has its own words. No account is needed: saved rooms are kept in this browser.
         box.innerHTML =
