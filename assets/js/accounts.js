@@ -552,7 +552,8 @@
       setContact: function (id, patch) {
         return client().then(function (c) { return c.from('contact_messages').update({ status: patch.status }).eq('id', id).select().single(); }).then(check);
       },
-      liveListings: function () { return client().then(function (c) { return c.from('listings_public').select('*'); }).then(check); },
+      // Oldest approval first: each one goes to the front of the list, so the newest listing shows first.
+      liveListings: function () { return client().then(function (c) { return c.from('listings_public').select('*').order('published_at', { ascending: true }); }).then(check); },
       reviewQueue: function () {
         return client().then(function (c) {
           return c.from('listings').select('*').eq('status', 'review').order('submitted_at', { ascending: true }).then(check).then(function (ls) {

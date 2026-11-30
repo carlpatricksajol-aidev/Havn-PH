@@ -110,6 +110,10 @@
     }).slice(0, 3).map(function (x) { return x.l; });
   }
 
+  /* What the plans page promises: Basic rooms show above free ones, Verified above Basic (Premium has the Featured
+     strip, and sits first in the list when the strip has no room for it). Only in the recommended order: a sort the
+     renter picks (price, nearest) is kept as they asked. */
+  var PLAN_RANK = { premium: 3, verified: 2, basic: 1 };
   function results(s, anyArea) {
     var sc = placeSchool(s);
     var list = HAVN_LISTINGS.filter(function (l) { return matches(l, s, anyArea); });
@@ -121,6 +125,8 @@
       if (s.sort === 'high') return b.price - a.price;
       if (s.sort === 'near') return dist(a) - dist(b);
       if (fa !== fb) return fa - fb;
+      var ra = PLAN_RANK[a.plan] || 0, rb = PLAN_RANK[b.plan] || 0;
+      if (ra !== rb) return rb - ra;
       if (sc) return dist(a) - dist(b);
       return order.indexOf(a.id) - order.indexOf(b.id);
     });
