@@ -24,7 +24,8 @@ const priceFrom = (rooms: { price: number }[] = []) => Math.min(...rooms.map((r)
 
 let subjects: Record<string, { subject: string; preheader: string }> | null = null;
 async function template(name: string) {
-  if (!subjects) subjects = await (await fetch(`${SITE}/emails/dist/subjects.json`)).json();
+  // Read again when a template is not in it yet (one added to the site after this instance started).
+  if (!subjects || !subjects[name]) subjects = await (await fetch(`${SITE}/emails/dist/subjects.json`)).json();
   const [html, text] = await Promise.all([fetch(`${SITE}/emails/dist/${name}`), fetch(`${SITE}/emails/dist/${name}.txt`)]);
   if (!html.ok) throw new Error(`template ${name}: ${html.status}`);
   return { html: await html.text(), text: text.ok ? await text.text() : '', subject: subjects![name]?.subject ?? 'ECStay' };

@@ -461,7 +461,7 @@
     });
     // The Verified Keeper mark: a check that did not pass, or a Verified or Premium place that has no valid check yet.
     var waitingCheck = d.check && d.check.status === 'waiting';
-    if (d.check && d.check.status === 'failed') {
+    if (d.check && d.check.status === 'failed' && checkable(d.ls).some(needsCheck)) {
       row('<b>' + esc(t('Your ID and permit check did not pass')) + '</b>', '<p class="kx-row-q">' + esc(d.check.reason || '') + '</p>', go('/host/verify', 'Send again'));
     } else if (!waitingCheck) d.ls.filter(function (l) { return ECS.planOn(l) && (l.plan === 'verified' || l.plan === 'premium') && HV.checkNeeded(l); }).slice(0, 1).forEach(function (l) {
       row('<b>' + esc(t(ECS.checkOn(l) ? 'Keep the Verified Keeper mark on {name}' : 'Show the Verified Keeper mark on {name}', { name: nm(l) })) + '</b>',
@@ -1621,8 +1621,9 @@
             '<a class="btn btn-primary btn-sm" href="/host/new" data-link>' + esc(t('Add your place')) + '</a>'));
           return;
         }
+        var failed = last && last.status === 'failed' ? state('is-bad', 'info', t('Your last check did not pass'), last.reason || '') : '';
         if (!open.length) {
-          paint(state('is-ok', 'check', t('All your places are checked'), t('When you renew your business permit in January, send the new one here to keep the mark.')) + doneList);
+          paint(failed + state('is-ok', 'check', t('All your places are checked'), t('When you renew your business permit in January, send the new one here to keep the mark.')) + doneList);
           return;
         }
 
@@ -1642,7 +1643,7 @@
               : '<p class="vf-place-one"><b>' + esc(l.name || t('Untitled listing')) + '</b><small>' + esc(where) + '</small></p>') +
             drop('permit', t('Business permit'), t('This year\'s, from the City of Davao, with this address on it'), l.id) + '</div>';
         };
-        paint((last && last.status === 'failed' ? state('is-bad', 'info', t('Your last check did not pass'), last.reason || '', '<p class="vf-again">' + esc(t('Send your papers again below.')) + '</p>') : '') +
+        paint((failed ? state('is-bad', 'info', t('Your last check did not pass'), last.reason || '', '<p class="vf-again">' + esc(t('Send your papers again below.')) + '</p>') : '') +
           '<form class="host-form vf-form" novalidate>' +
             '<section class="vf-sec"><h2><i>1</i>' + esc(t('Your ID')) + '</h2>' +
               '<label class="field"><span>' + esc(t('Type of ID')) + '<small>' + esc(t('One government ID with your photo, not expired')) + '</small></span><select name="id_type" required><option value="">' + esc(t('Choose one')) + '</option>' +
