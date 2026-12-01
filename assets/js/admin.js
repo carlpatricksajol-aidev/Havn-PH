@@ -59,8 +59,8 @@
     var nChecks = count(d.checks || [], function (c) { return c.status === 'waiting'; });
     var cur = tab(), here = location.pathname;
     var nav = [['today', 'grid', 'Today', nReview + nChecks + nNew + nOpen, true], ['review', 'check', 'Review', nReview, true], ['checks', 'shield', 'ID checks', nChecks, true], ['leads', 'users', 'Leads', nNew, true], ['listings', 'building', 'Listings', 0, false], ['people', 'user', 'People', 0, false], ['messages', 'message', 'Messages', nOpen, true], ['insights', 'eye', 'Insights', 0, false]];
-    var TITLE = { today: 'Today', review: 'Review listings', checks: 'ID and permit checks', leads: 'Leads', listings: 'Listings', people: 'People', messages: 'Messages', insights: 'Insights' };
-    var SUB = { today: 'What the team needs to do, most pressing first.', review: 'Check each listing against the Keeper standards, then approve it or ask for changes.', checks: 'Keepers who sent their ID and business permit for the Verified Keeper mark. We answer within 2 days.', leads: 'Every renter who wrote to a Keeper. Set the stage as it moves along.', listings: 'Every listing with its Keeper, status and plan.', people: 'Everyone who signed up.', messages: 'Messages from the contact page.', insights: 'How many people visit, what they search for, and which listings they open.' };
+    var TITLE = { today: 'Today', review: 'Review listings', checks: 'ID checks', leads: 'Leads', listings: 'Listings', people: 'People', messages: 'Messages', insights: 'Insights' };
+    var SUB = { today: 'What the team needs to do, most pressing first.', review: 'Check each listing against the Keeper standards, then approve it or ask for changes.', checks: 'Keepers who sent their ID for the Verified Keeper mark. We answer within 2 days.', leads: 'Every renter who wrote to a Keeper. Set the stage as it moves along.', listings: 'Every listing with its Keeper, status and plan.', people: 'Everyone who signed up.', messages: 'Messages from the contact page.', insights: 'How many people visit, what they search for, and which listings they open.' };
     var tools = cur === 'today' || cur === 'review' || cur === 'checks' || cur === 'insights' ? '' : '<div class="adm-tools"><label class="adm-search">' + H.icon('search') + '<input type="search" data-adm-search placeholder="' + esc(t('Search this page')) + '" aria-label="' + esc(t('Search this page')) + '"></label>' +
       (cur === 'leads' || cur === 'people' ? '<button type="button" class="btn btn-ghost btn-sm" data-adm-csv="' + cur + '">' + H.icon('external') + '<span>' + esc(t('Download as a sheet')) + '</span></button>' : '') + '</div>';
     host.innerHTML = '<div class="adm' + (H.store.get('ecs-nav-min', false) ? ' nav-min' : '') + '">' +
@@ -104,11 +104,11 @@
         late ? '<span class="aq-flag late">' + esc(t('Over 1 day')) + '</span>' : '<span class="aq-flag">' + esc(t('{n} hr left', { n: Math.max(1, Math.round(24 - hoursSince(at))) })) + '</span>');
     }).join('');
 
-    // 1b. ID and permit checks: we promise an answer within 2 days.
+    // 1b. ID checks: we promise an answer within 2 days.
     var chk = (d.checks || []).filter(function (c) { return c.status === 'waiting'; }).sort(function (a, b) { return a.sent_at < b.sent_at ? -1 : 1; });
     var chkHtml = chk.map(function (c) {
       var k = profById[c.keeper_id] || {}, late = hoursSince(c.sent_at) >= 48;
-      return row(H.icon('shield'), person(k), esc([places((c.listing_ids || []).length), t('waiting {time}', { time: since(c.sent_at) })].join(' · ')),
+      return row(H.icon('shield'), person(k), esc([t(idName(c.id_type)), t('waiting {time}', { time: since(c.sent_at) })].join(' · ')),
         '<a class="btn btn-primary btn-sm" href="' + esc(here) + '?tab=checks" data-adm-go data-link>' + esc(t('Check')) + '</a>',
         late ? '<span class="aq-flag late">' + esc(t('Over 2 days')) + '</span>' : '<span class="aq-flag">' + esc(t('{n} hr left', { n: Math.max(1, Math.round(48 - hoursSince(c.sent_at))) })) + '</span>');
     }).join('');
@@ -168,7 +168,7 @@
       '</ul>' +
       '<div class="kh-cols adm-cols"><div class="kh-col">' +
         card('Listings waiting for review', rev.length, revHtml && '<ul class="aq-list">' + revHtml + '</ul>', 'Nothing is waiting. Every listing sent to us has an answer.') +
-        (chkHtml ? card('ID and permit checks', chk.length, '<ul class="aq-list">' + chkHtml + '</ul>', '') : '') +
+        (chkHtml ? card('ID checks', chk.length, '<ul class="aq-list">' + chkHtml + '</ul>', '') : '') +
         card('New leads', fresh.length, leadHtml && '<ul class="aq-list">' + leadHtml + '</ul>', 'No new leads. Each one has been picked up.', d.inquiries.length ? go('leads', 'Open the board') : '') +
         (openHtml ? card('Messages from the contact page', open.length, '<ul class="aq-list">' + openHtml + '</ul>', '', go('messages', 'See all')) : '') +
       '</div><div class="kh-col">' +
@@ -232,7 +232,8 @@
   /* ---- ID checks: one Keeper's papers at a time, everything needed to decide on one card. The photos open through
    * links that work for 15 minutes (the bucket is private); they are deleted once the check is answered. ---- */
   function places(n) { return n === 1 ? t('1 place') : t('{n} places', { n: n }); }
-  var PAPER = { id_front: 'Front of the ID', id_back: 'Back of the ID', selfie: 'Holding the ID', permit: 'Business permit' };
+  function idName(type) { return (ECS.ID_TYPES.filter(function (o) { return o[0] === type; })[0] || [0, 'Another government ID'])[1]; }
+  var PAPER = { id_front: 'Front of the ID', id_back: 'Back of the ID', selfie: 'Holding the ID' };
   function paperFig(f) {
     var label = t(PAPER[f.kind] || 'Photo'), pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.path || '');
     return '<figure class="vc-paper' + (f.kind === 'selfie' ? ' is-selfie' : '') + '"><a data-paper="' + esc(f.path) + '" target="_blank" rel="noopener" aria-label="' + esc(t('Open {what} in a new tab', { what: label })) + '">' +
@@ -242,32 +243,17 @@
     var all = d.checks || [];
     var waiting = all.filter(function (c) { return c.status === 'waiting'; }).sort(function (a, b) { return a.sent_at < b.sent_at ? -1 : 1; });
     var answered = all.filter(function (c) { return c.status !== 'waiting'; }).slice(0, 20);
-    var year = Number(today().slice(0, 4));
     var cards = waiting.map(function (c, i) {
       var k = profById[c.keeper_id] || {}, files = c.files || [], late = hoursSince(c.sent_at) >= 48;
-      var idName = (ECS.ID_TYPES.filter(function (o) { return o[0] === c.id_type; })[0] || [0, 'Another government ID'])[1];
-      var place = function (lid) {
-        var l = listById[lid] || {}, permit = files.filter(function (f) { return f.kind === 'permit' && f.listing_id === lid; })[0], name = 'ok-' + c.id + '-' + lid;
-        return '<div class="vc-place" data-lid="' + esc(lid) + '">' + (permit ? paperFig(permit) : '<p class="adm-quiet">' + esc(t('No permit was sent for this place.')) + '</p>') +
-          '<div class="vc-place-b"><b>' + esc(l.name || t('Untitled listing')) + '</b>' +
-            '<small>' + esc([l.address, l.area].filter(Boolean).join(', ')) + (l.lat != null ? ' · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=' + l.lat + '&mlon=' + l.lng + '#map=18/' + l.lat + '/' + l.lng + '">' + esc(t('Check the pin')) + '</a>' : '') + '</small>' +
-            '<small>' + esc(ECS.planOn(l) ? t('{plan} plan until {date}', { plan: l.plan.charAt(0).toUpperCase() + l.plan.slice(1), date: day(l.plan_until + 'T12:00:00') }) : t('Free plan: the mark shows once it is on Verified or Premium')) + '</small>' +
-            '<div class="vc-fields"><label class="vc-f"><span>' + esc(t('Permit number')) + '</span><input data-permit-no maxlength="40" autocomplete="off"></label>' +
-              '<label class="vc-f vc-year"><span>' + esc(t('Year')) + '</span><input data-permit-year type="number" inputmode="numeric" min="' + (year - 1) + '" max="' + (year + 1) + '" value="' + year + '"></label></div>' +
-            '<div class="vc-ok" role="radiogroup" aria-label="' + esc(t('Permit for {name}', { name: l.name || t('this place') })) + '">' +
-              '<label><input type="radio" name="' + esc(name) + '" value="1" checked><span>' + esc(t('Passed')) + '</span></label>' +
-              '<label><input type="radio" name="' + esc(name) + '" value="0"><span>' + esc(t('Did not pass')) + '</span></label></div>' +
-          '</div></div>';
-      };
+      var own = (d.listings || []).filter(function (l) { return l.owner_id === c.keeper_id && l.status !== 'removed'; }).length;
       var mobile = k.mobile || '';
       var tick = function (x) { return '<li>' + H.icon('check') + '<span>' + x + '</span></li>'; };
       return '<article class="rvc vc" data-check="' + esc(c.id) + '">' +
         '<header class="rvc-h"><div><p class="rvc-n">' + esc(t('{n} of {m}', { n: i + 1, m: waiting.length })) + '</p><h2>' + esc(k.full_name || k.email || t('(no name yet)')) + '</h2>' +
-          '<p class="rvc-meta">' + esc([t(idName), places((c.listing_ids || []).length), t('sent {date}', { date: day(c.sent_at) })].join(' · ')) + '</p></div>' +
+          '<p class="rvc-meta">' + esc([t(idName(c.id_type)), places(own), t('sent {date}', { date: day(c.sent_at) })].join(' · ')) + '</p></div>' +
           '<span class="aq-flag' + (late ? ' late' : '') + '">' + esc(late ? t('Waiting {time}: over 2 days', { time: since(c.sent_at) }) : t('Waiting {time}', { time: since(c.sent_at) })) + '</span></header>' +
         '<div class="rvc-cols"><div class="rvc-main">' +
-          '<h3>' + esc(t('The ID')) + '</h3><div class="vc-papers">' + files.filter(function (f) { return f.kind !== 'permit'; }).map(paperFig).join('') + '</div>' +
-          '<h3>' + esc(t('Places and their permits')) + '</h3>' + (c.listing_ids || []).map(place).join('') +
+          '<h3>' + esc(t('The ID')) + '</h3><div class="vc-papers">' + files.map(paperFig).join('') + '</div>' +
           (c.note ? '<h3>' + esc(t('Note from the Keeper')) + '</h3><p class="rvc-desc">' + esc(c.note) + '</p>' : '') +
         '</div>' +
         '<aside class="rvc-side"><div class="rvc-keeper"><h3>' + esc(t('Keeper')) + '</h3><b>' + esc(k.full_name || t('(no name yet)')) + '</b>' +
@@ -278,12 +264,9 @@
             tick(esc(k.full_name ? t('The name on the ID is {name}, the name on the account', { name: k.full_name }) : t('The name on the ID matches the account'))) +
             tick(esc(t('The ID has not expired, and nothing on it looks edited'))) +
             (c.id_type === 'philid' ? tick(esc(t('National ID: scan its QR code with')) + ' <a href="https://verify.philsys.gov.ph" target="_blank" rel="noopener">PhilSys Check</a>') : '') +
-            tick(esc(t('Each permit is this year\'s, from the City of Davao, with the place\'s address'))) +
-            tick(esc(t('The name on the permit is the Keeper\'s, or their note explains it'))) +
-            tick(esc(t('In doubt, ask the Davao City Business Bureau to confirm the permit number'))) +
           '</ul>' +
           '<label class="rvc-note"><span>' + esc(t('Last 4 characters of the ID number')) + ' <small>' + esc(t('needed when it passes')) + '</small></span><input data-last4 maxlength="4" autocomplete="off" spellcheck="false"></label>' +
-          '<label class="rvc-note"><span>' + esc(t('Note to the Keeper')) + ' <small>' + esc(t('needed when something does not pass')) + '</small></span><textarea rows="3" maxlength="500" data-why placeholder="' + esc(t('e.g. The permit photo is blurry. Please send a sharper one.')) + '"></textarea></label>' +
+          '<label class="rvc-note"><span>' + esc(t('Note to the Keeper')) + ' <small>' + esc(t('needed when it does not pass')) + '</small></span><textarea rows="3" maxlength="500" data-why placeholder="' + esc(t('e.g. The photo of the ID is blurry. Please send a sharper one.')) + '"></textarea></label>' +
           '<button type="button" class="btn btn-primary btn-block" data-pass>' + esc(t('Passed: give the mark')) + '</button>' +
           '<button type="button" class="btn btn-ghost btn-block" data-fail>' + esc(t('Did not pass')) + '</button>' +
           '<p class="rvc-fine">' + esc(t('The Keeper gets an email either way, and the photos are deleted right after.')) + '</p></aside></div>' +
@@ -291,12 +274,11 @@
     }).join('');
     var row = function (c) {
       var k = profById[c.keeper_id] || {}, ok = c.status === 'passed';
-      var names = (c.listing_ids || []).map(function (lid) { return (listById[lid] || {}).name || t('Untitled listing'); }).join(', ');
       return '<li class="aq"><span class="aq-pic">' + H.icon(ok ? 'shield' : 'info') + '</span><div class="aq-b"><b>' + esc(k.full_name || k.email || t('(no name yet)')) + '</b>' +
-        '<small>' + esc([names, day(c.decided_at), t(c.papers_deleted_at ? 'Photos deleted' : 'Photos not deleted yet')].join(' · ')) + (c.reason ? '<em>' + esc(c.reason) + '</em>' : '') + '</small></div>' +
+        '<small>' + esc([t(idName(c.id_type)), day(c.decided_at), t(c.papers_deleted_at ? 'Photos deleted' : 'Photos not deleted yet')].join(' · ')) + (c.reason ? '<em>' + esc(c.reason) + '</em>' : '') + '</small></div>' +
         '<span class="aq-flag' + (ok ? '' : ' late') + '">' + esc(t(ok ? 'Passed' : 'Did not pass')) + '</span></li>';
     };
-    return (cards || '<div class="kcard"><div class="kcard-empty">' + H.icon('check') + '<p><b>' + esc(t('No ID checks waiting.')) + '</b> ' + esc(t('When a Keeper sends their ID and business permit, it shows here and counts down from 2 days.')) + '</p></div></div>') +
+    return (cards || '<div class="kcard"><div class="kcard-empty">' + H.icon('check') + '<p><b>' + esc(t('No ID checks waiting.')) + '</b> ' + esc(t('When a Keeper sends their ID, it shows here and counts down from 2 days.')) + '</p></div></div>') +
       (answered.length ? '<section class="kcard vc-past"><div class="kcard-h"><h2>' + esc(t('Answered')) + '</h2></div><ul class="aq-list">' + answered.map(row).join('') + '</ul></section>' : '');
   }
   // The papers open through short-lived links: asked for once, kept for 14 minutes, set on every picture and link.
@@ -346,7 +328,7 @@
 
   /* ---- A listing's paid plan: set here when the Keeper's payment arrives ---- */
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  function planCell(l) {
+  function planCell(l, idOk) {
     if (l.status !== 'live' && l.status !== 'paused') return '<span class="tbl-none">–</span>';
     var ended = l.plan && (!l.plan_until || l.plan_until < today());
     return '<select data-plan aria-label="' + esc(t('Plan')) + '">' + [['', 'Free'], ['basic', 'Basic'], ['verified', 'Verified'], ['premium', 'Premium']].map(function (o) {
@@ -354,7 +336,7 @@
       }).join('') + '</select>' +
       '<input type="date" data-plan-until aria-label="' + esc(t('Plan ends on')) + '" value="' + esc(l.plan_until || '') + '"' + (l.plan ? '' : ' hidden') + '>' +
       (ended ? '<small class="plan-ended">' + esc(t('Term ended')) + '</small>' : '') +
-      ((l.plan === 'verified' || l.plan === 'premium') && !ended && !ECS.checkOn(l) ? '<small class="plan-ended">' + esc(t('No mark yet: ID and permit not checked')) + '</small>' : '');
+      ((l.plan === 'verified' || l.plan === 'premium') && !ended && !idOk ? '<small class="plan-ended">' + esc(t('No mark yet: ID not checked')) + '</small>' : '');
   }
 
   /* ---- Listings: the ones that matter first; half-started drafts sit behind their own filter ---- */
@@ -366,6 +348,7 @@
       draft: function (l) { return l.status === 'draft'; }, all: function () { return true; } };
     var n = function (k) { return d.listings.filter(is[k]).length; };
     var liveKeepers = {}; d.listings.forEach(function (l) { if (l.status === 'live') liveKeepers[l.owner_id] = 1; });
+    var idOk = {}; (d.checks || []).forEach(function (c) { if (c.status === 'passed') idOk[c.keeper_id] = 1; });   // Keepers whose ID passed
     var order = { review: 0, changes: 1, live: 2, paused: 3, draft: 4, removed: 5 };
     var rows = d.listings.filter(is[listFilter]).sort(function (a, b) { return order[a.status] - order[b.status] || (ECS.stepsDone(b) - ECS.stepsDone(a)) || (a.updated_at < b.updated_at ? 1 : -1); });
     var tile = function (icon, v, label, tone) { return '<li><div class="kn"><span class="kn-ic ' + (tone || '') + '">' + H.icon(icon) + '</span><span class="kn-b"><b>' + v + '</b><span>' + esc(t(label)) + '</span></span></div></li>'; };
@@ -382,7 +365,7 @@
           '<td><b>' + esc(k.full_name || k.email || '') + '</b><small>' + esc(ECS.showMobile(l.contact_mobile || k.mobile || '')) + '</small></td>' +
           '<td><span class="pill st-' + l.status + '">' + esc(t(LSTATUS[l.status])) + '</span>' + (l.status === 'draft' ? '<small>' + esc(t('{n} of 6 steps done', { n: ECS.stepsDone(l) })) + '</small>' : '<small>' + esc(day(l.updated_at)) + '</small>') + '</td>' +
           '<td class="tbl-num">' + (l.status === 'live' || l.status === 'paused' ? '<b>' + ((v && v.views) || 0) + '</b><small>' + esc(t('{n} saves', { n: (v && v.saves) || 0 })) + '</small>' : '<span class="tbl-none">–</span>') + '</td>' +
-          '<td class="tbl-plan">' + planCell(l) + '</td>' +
+          '<td class="tbl-plan">' + planCell(l, !!idOk[l.owner_id]) + '</td>' +
           '<td class="tbl-act">' + (l.status === 'review' ? '<a class="btn btn-primary btn-sm" href="' + esc(location.pathname) + '?tab=review" data-adm-go data-link>' + esc(t('Review')) + '</a>' :
             l.status === 'live' ? '<a class="btn btn-ghost btn-sm" href="/room/' + l.id + '" data-link>' + esc(t('View')) + '</a><button type="button" class="btn-link" data-unpublish>' + esc(t('Take down')) + '</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="host-empty-line">' + esc(t('No listings in this group.')) + '</p>');
@@ -550,16 +533,8 @@
       else if ((b = e.target.closest('[data-pass], [data-fail]'))) {
         var vc = b.closest('.vc'), cid = vc.getAttribute('data-check'), pass = b.hasAttribute('data-pass');
         var why = vc.querySelector('[data-why]'), last4 = vc.querySelector('[data-last4]'), reason = why.value.trim();
-        var picks = Array.prototype.map.call(vc.querySelectorAll('.vc-place'), function (pl) {
-          return { listing_id: pl.getAttribute('data-lid'), ok: (pl.querySelector('input[type=radio]:checked') || {}).value === '1',
-            permit_no: pl.querySelector('[data-permit-no]').value.trim(), permit_year: Number(pl.querySelector('[data-permit-year]').value) };
-        });
         if (pass) {
-          var ok = picks.filter(function (x) { return x.ok; }), noNo = ok.filter(function (x) { return x.permit_no.length < 2; })[0];
           if (!/^[A-Za-z0-9]{2,4}$/.test(last4.value.replace(/[^A-Za-z0-9]/g, ''))) { last4.focus(); H.toast(t('Type the last 2 to 4 letters or numbers of the ID number.')); return; }
-          if (!ok.length) { H.toast(t('Mark at least one place as passed, or choose "Did not pass".')); return; }
-          if (noNo) { vc.querySelector('.vc-place[data-lid="' + noNo.listing_id + '"] [data-permit-no]').focus(); H.toast(t('Type the permit number of each place that passed.')); return; }
-          if (ok.length < picks.length && reason.length < 5) { why.focus(); H.toast(t('Write why the other place did not pass, so the Keeper knows.')); return; }
           if (!window.confirm(t('Give the Verified Keeper mark? The Keeper is emailed, and the photos are deleted.'))) return;
         } else {
           if (reason.length < 5) { why.focus(); H.toast(t('Write the reason, so the Keeper knows what to send again.')); return; }
@@ -567,7 +542,7 @@
         }
         var cur = ((data && data.checks) || []).filter(function (x) { return x.id === cid; })[0] || {};
         b.disabled = true; rev++;
-        ECS.decideCheck(cid, { passed: pass, last4: last4.value, places: pass ? picks : [], reason: reason, paths: (cur.files || []).map(function (f) { return f.path; }) }).then(function () {
+        ECS.decideCheck(cid, { passed: pass, last4: last4.value, reason: reason, paths: (cur.files || []).map(function (f) { return f.path; }) }).then(function () {
           H.toast(pass ? t('Passed. The Keeper has been emailed.') : t('Sent back with your note.'));
           why.blur(); last4.blur(); return reload(host);
         }).catch(function (x) { b.disabled = false; H.toast(x.message); });

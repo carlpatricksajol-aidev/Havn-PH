@@ -1,11 +1,11 @@
 {
   "check-failed": {
-    "subject": "We could not finish your ID and permit check",
+    "subject": "We could not finish your ID check",
     "preheader": "Here is what to send us again."
   },
   "check-passed": {
-    "subject": "Your ID and permit check passed",
-    "preheader": "The Verified Keeper mark can now show on {{places}}."
+    "subject": "Your ID check passed",
+    "preheader": "The Verified Keeper mark can now show on your places."
   },
   "finish-your-listing": {
     "subject": "Your listing is almost ready",

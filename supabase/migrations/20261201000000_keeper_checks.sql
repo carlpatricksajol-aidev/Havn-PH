@@ -1,4 +1,5 @@
 -- The ID and permit check behind the Verified Keeper mark (1 Dec 2026).
+-- CHANGED the same day by 20261201120000_id_check_only.sql: no business permit, and the check is per Keeper, not per place.
 --
 -- Carl (1 Dec): no video call. A Keeper sends photos of their papers, ECStay checks them and answers within 2 days,
 -- the same way a listing is reviewed. What a Keeper sends, from /host/verify:

@@ -50,10 +50,9 @@ async function listingWithOwner(id: string) {
   return { l, p };
 }
 
-// The ID and permit check (Verified Keeper mark): the papers sit in a private bucket until the check is decided.
+// The ID check (Verified Keeper mark): the photos sit in a private bucket until the check is decided.
 const PAPERS = 'keeper-papers';
 const ID_NAMES: Record<string, string> = { philid: 'National ID', drivers: "driver's license", passport: 'passport', umid: 'UMID', prc: 'PRC ID', postal: 'postal ID', other: 'government ID' };
-const longDate = (d: string) => new Date(d.length === 10 ? d + 'T12:00:00+08:00' : d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
 const names = (xs: string[]) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
 
 // Deletes the photos of a decided check. Then anything else in the bucket that is not part of a check still waiting
@@ -125,18 +124,16 @@ Deno.serve(async (req) => {
       else await send(to, 'new-inquiry-free', { listing_name: d.listing_name, renter_name: d.renter_name, move_in: d.move_in, message: d.message, inbox_url: d.inbox_url });
       if (q.renter_email) await send(q.renter_email, 'inquiry-sent', { ...d, near: area, search_url: `${SITE}/rooms` });
     } else if (event === 'check-new') {
-      // A Keeper sent their ID and permits: the team has 2 days to answer.
+      // A Keeper sent their ID: the team has 2 days to answer.
       const { data: c } = await db.from('keeper_checks').select('*').eq('id', data.check_id).single();
       if (c && env('TEAM_EMAIL')) {
         const { data: p } = await db.from('profiles').select('*').eq('id', c.keeper_id).single();
-        const { data: ls } = await db.from('listings').select('name').in('id', c.listing_ids || []);
         const who = (p?.full_name || '').trim() || p?.email || 'A Keeper';
-        const places = names((ls || []).map((l: any) => l.name || 'Untitled listing'));
         const r = await fetch('https://api.resend.com/emails', {
           method: 'POST', headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: env('EMAIL_FROM'), to: [env('TEAM_EMAIL')], subject: `[ECStay check] ${who}: ID and business permit`,
-            text: `${who} (${p?.email || mobile(p?.mobile || '')}) sent their ${ID_NAMES[c.id_type] || 'government ID'} and the business permit for ${places}.\n\n` +
-              `We promised an answer within 2 days. Open the admin workspace, Checks.` + (c.note ? `\n\nTheir note: ${c.note}` : '') }),
+          body: JSON.stringify({ from: env('EMAIL_FROM'), to: [env('TEAM_EMAIL')], subject: `[ECStay check] ${who}: ID`,
+            text: `${who} (${p?.email || mobile(p?.mobile || '')}) sent their ${ID_NAMES[c.id_type] || 'government ID'} for the Verified Keeper mark.\n\n` +
+              `We promised an answer within 2 days. Open the admin workspace, ID checks.` + (c.note ? `\n\nTheir note: ${c.note}` : '') }),
         });
         if (!r.ok) throw new Error(`resend ${r.status}`);
       }
@@ -148,14 +145,12 @@ Deno.serve(async (req) => {
       const { data: p } = await db.from('profiles').select('*').eq('id', c.keeper_id).single();
       if (p?.email) {
         if (event === 'check-passed') {
-          const { data: ls } = await db.from('listings').select('id,name,checked_until').in('id', c.listing_ids || []);
-          const byId: Record<string, any> = {}; (ls || []).forEach((l: any) => { byId[l.id] = l; });
-          const ok = (c.results || []).filter((x: any) => x.ok).map((x: any) => byId[x.listing_id]).filter(Boolean);
-          const not = (c.results || []).filter((x: any) => !x.ok).map((x: any) => byId[x.listing_id]?.name || 'one place').filter(Boolean);
-          const until = ok.map((l: any) => l.checked_until).filter(Boolean).sort()[0];
-          const extra = not.length ? `The permit for ${names(not)} did not pass` + (c.reason ? `: ${c.reason}` : '.') : c.reason ? `A note from us: ${c.reason}` : '';
-          await send(p.email, 'check-passed', { name: firstOf(p), places: names(ok.map((l: any) => l.name || 'your place')), until: until ? longDate(until) : '',
-            extra, keeper_url: `${SITE}/host?tab=account` });
+          // Where the mark shows now: the Keeper's live places on a running Verified or Premium plan.
+          const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // Manila date
+          const { data: ls } = await db.from('listings').select('name,plan,plan_until').eq('owner_id', c.keeper_id).eq('status', 'live');
+          const on = (ls || []).filter((l: any) => (l.plan === 'verified' || l.plan === 'premium') && l.plan_until && l.plan_until >= today).map((l: any) => l.name || 'your place');
+          const shows = on.length ? `The Verified Keeper mark now shows on ${names(on)}.` : 'The Verified Keeper mark shows on each of your places while it is on the Verified or Premium plan.';
+          await send(p.email, 'check-passed', { name: firstOf(p), shows, extra: c.reason ? `A note from us: ${c.reason}` : '', keeper_url: `${SITE}/host?tab=account` });
         } else {
           await send(p.email, 'check-failed', { name: firstOf(p), reason: c.reason || '', verify_url: `${SITE}/host/verify` });
         }

@@ -16,7 +16,7 @@
   var DEMO_FLAG = 'ecs-demo', DEMO_DB = 'ecs-demo-db', DEMO_SESSION = 'ecs-demo-session';
   var SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
   var BUCKET = 'listing-photos';
-  var PAPERS = 'keeper-papers';   // private: a Keeper's ID and permit photos, until the check is decided
+  var PAPERS = 'keeper-papers';   // private: a Keeper's ID photos, until the check is decided
 
   function ss(k, v) {
     try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; }
@@ -75,12 +75,15 @@
   ECS.PLAN_LIMITS = { free: { places: 1, photos: 5, videos: 0 }, basic: { places: 2, photos: 10, videos: 0 }, verified: { places: 3, photos: 15, videos: 1 }, premium: { places: 5, photos: 20, videos: 3 } };
   ECS.planOf = function (l) { return ECS.planOn(l) && ECS.PLAN_LIMITS[l.plan] ? l.plan : 'free'; };
   ECS.isAdmin = function () { return !!(ECS.user && ECS.user.role === 'admin'); };
-  /* The ID and permit check (Verified Keeper mark). A place's check is valid until checked_until (31 January after its
-   * permit's year); the mark shows while that check is valid AND the place's Verified or Premium plan runs. */
+  /* The ID check behind the Verified Keeper mark (Carl, 1 Dec 2026: no business permit). It is about the Keeper, not a
+   * place, and it does not run out: once it passed, the mark shows on each of their places while its Verified or
+   * Premium plan runs. */
   ECS.ID_TYPES = [['philid', 'National ID (PhilID or ePhilID)'], ['drivers', 'Driver\'s license'], ['passport', 'Passport'], ['umid', 'UMID'], ['prc', 'PRC ID'], ['postal', 'Postal ID'], ['other', 'Another government ID']];
   ECS.CHECK_DAYS = 2;   // how long the team takes to answer, at most
-  ECS.checkOn = function (l) { return !!(l && l.checked_at && l.checked_until && l.checked_until >= manilaDay()); };
-  ECS.markOn = function (l) { return ECS.planOn(l) && (l.plan === 'verified' || l.plan === 'premium') && ECS.checkOn(l); };
+  // The Keeper's check that passed, from their checks, or null.
+  ECS.idPassed = function (checks) { return (checks || []).filter(function (c) { return c.status === 'passed'; })[0] || null; };
+  // The mark shows on a place when its Verified or Premium plan runs and its Keeper's ID passed (markOn(l, true): would show).
+  ECS.markOn = function (l, passed) { return ECS.planOn(l) && (l.plan === 'verified' || l.plan === 'premium') && !!passed; };
   /* Papers to send: a photo is made smaller (long side 2000 px) and saved again as a JPEG, which also leaves out what a
    * phone writes into a photo (where and when it was taken). A PDF goes as it is, up to 10 MB. */
   ECS.PAPER_MAX = 10 * 1048576;
@@ -156,19 +159,19 @@
       return Object.assign({}, q, { paid: false, answered: a, locked: !a && used(d, u) >= ECS.FREE_REPLIES }, a ? {} : { renter_mobile: null, renter_email: null });
     }
     var CONTENT = ['name', 'place_type', 'gender', 'description', 'area', 'address', 'lat', 'lng', 'rooms', 'advance_months', 'deposit_months', 'bills', 'available_from', 'amenities', 'rules', 'photos', 'contact_mobile'];
-    /* Demo: an ID and permit check passes by itself 20 seconds after it was sent (also when the page was reloaded in the
-     * meantime). Its places get a check until 31 January next year, and the "passed" email lands in the demo outbox. */
+    /* Demo: an ID check passes by itself 20 seconds after it was sent (also when the page was reloaded in the meantime),
+     * and the "passed" email lands in the demo outbox, worded as the server words it. */
     var DEMO_CHECK_MS = 20000;
     function settleChecks() {
       var d = db(), changed = false;
       (d.checks || []).forEach(function (x) {
         if (x.status !== 'waiting' || Date.now() - new Date(x.sent_at).getTime() < DEMO_CHECK_MS) return;
-        var y = Number(manilaDay().slice(0, 4)), names = [];
         x.status = 'passed'; x.decided_at = now(); x.id_last4 = '4821'; x.files = []; x.papers_deleted_at = now();
-        x.results = x.listing_ids.map(function (id) { return { listing_id: id, ok: true, permit_no: 'B-' + y + '-0' + (1000 + Math.floor(Math.random() * 8999)), permit_year: y }; });
-        x.listing_ids.forEach(function (id) { var l = d.listings[id]; if (l) { l.checked_at = now(); l.checked_until = (y + 1) + '-01-31'; names.push(l.name); } });
+        var on = Object.keys(d.listings).map(function (k) { return d.listings[k]; })
+          .filter(function (l) { return l.owner_id === x.keeper_id && l.status === 'live' && ECS.markOn(l, true); }).map(function (l) { return l.name; });
         var pr = d.profiles[x.keeper_id] || {};
-        mail(d, pr.email || '', 'check-passed', { name: pr.first_name || (pr.full_name || '').split(' ')[0], places: names.join(', '), until: new Date((y + 1) + '-01-31T12:00:00').toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }), extra: '', keeper_url: location.origin + '/host?tab=account' });
+        mail(d, pr.email || '', 'check-passed', { name: pr.first_name || (pr.full_name || '').split(' ')[0], extra: '', keeper_url: location.origin + '/host?tab=account',
+          shows: on.length ? 'The Verified Keeper mark now shows on ' + on.join(', ') + '.' : 'The Verified Keeper mark shows on each of your places while it is on the Verified or Premium plan.' });
         changed = true;
       });
       if (changed) save(d);
@@ -393,7 +396,13 @@
       adminData: function () { return fail(t('The admin workspace works with real accounts only.')); },
       setLead: function () { return fail(t('The admin workspace works with real accounts only.')); },
       setContact: function () { return fail(t('The admin workspace works with real accounts only.')); },
-      liveListings: function () { var d = db(); return Promise.resolve(Object.keys(d.listings).map(function (k) { return d.listings[k]; }).filter(function (l) { return l.status === 'live'; })); },
+      liveListings: function () {
+        // As the database's public view: a place carries the day its Keeper's ID check passed.
+        var d = db(), ok = {};
+        (d.checks || []).forEach(function (c) { if (c.status === 'passed') ok[c.keeper_id] = c.decided_at; });
+        return Promise.resolve(Object.keys(d.listings).map(function (k) { return d.listings[k]; }).filter(function (l) { return l.status === 'live'; })
+          .map(function (l) { return Object.assign({}, l, { checked_at: ok[l.owner_id] || null }); }));
+      },
       // Demo: anyone may play the reviewer, so the whole journey can be tried.
       reviewQueue: function () {
         var d = db();
@@ -410,8 +419,8 @@
         mail(d, owner.email || '', status === 'live' ? 'listing-live' : 'listing-needs-changes', { listing_name: l.name, review_note: note || '' });
         save(d); return Promise.resolve(l);
       },
-      /* The ID and permit check. In the demo nothing is uploaded: the photos are only read to see they are photos or
-       * PDFs, and the check passes by itself after a short wait, so the whole journey can be seen. */
+      /* The ID check. In the demo nothing is uploaded: the photos are only read to see they are photos or PDFs, and
+       * the check passes by itself after a short wait, so the whole journey can be seen. Same rules as the database. */
       myChecks: function () {
         var u = me(); if (!u) return fail(t('Please sign in first.'));
         settleChecks();
@@ -420,11 +429,14 @@
       sendCheck: function (o) {
         var u = me(); if (!u) return fail(t('Please sign in first.'));
         var d = db(); d.checks = d.checks || [];
-        if (d.checks.some(function (c) { return c.keeper_id === u.id && c.status === 'waiting'; })) return fail(t('Your papers are already with us. We answer within 2 days.'));
+        var mineC = d.checks.filter(function (c) { return c.keeper_id === u.id; });
+        if (mineC.some(function (c) { return c.status === 'passed'; })) return fail(t('Your ID is already checked.'));
+        if (mineC.some(function (c) { return c.status === 'waiting'; })) return fail(t('Your ID is already with us. We answer within 2 days.'));
+        if (!ownIds(d, u).some(function (id) { return d.listings[id].status !== 'removed'; })) return fail(t('Add your place first, then send your ID.'));
         return Promise.all(o.files.map(function (f) { return prepPaper(f.file); })).then(function () {
           var d1 = db(); d1.checks = d1.checks || [];
-          var c = { id: uid(), keeper_id: u.id, status: 'waiting', id_type: o.idType, listing_ids: o.listingIds.slice(), note: o.note || null, sent_at: now(),
-            files: o.files.map(function (f) { return { kind: f.kind, listing_id: f.listing_id || null, path: 'demo/' + f.kind }; }) };
+          var c = { id: uid(), keeper_id: u.id, status: 'waiting', id_type: o.idType, note: o.note || null, sent_at: now(),
+            files: o.files.map(function (f) { return { kind: f.kind, path: 'demo/' + f.kind }; }) };
           d1.checks.unshift(c); save(d1);
           setTimeout(function () { if (settleChecks()) document.dispatchEvent(new CustomEvent('ecs:changed')); }, DEMO_CHECK_MS + 200);
           return c;
@@ -456,13 +468,13 @@
     function friendly(e) {
       var m = String(e && e.message || e || '');
       if (/reply_limit/.test(m)) return t(ECS.LIMIT_MSG);
-      // The ID and permit check: what the Keeper can do about it (the team's own messages stay in English)
-      if (/check_waiting/.test(m)) return t('Your papers are already with us. We answer within 2 days.');
-      if (/check_limit/.test(m)) return t('You have sent your papers 5 times this month. Please contact us.');
-      if (/check_(files|listing)/.test(m)) return t('A photo is missing. Add every photo and send them again.');
+      // The ID check: what the Keeper can do about it (the team's own messages stay in English)
+      if (/check_done/.test(m)) return t('Your ID is already checked.');
+      if (/check_waiting/.test(m)) return t('Your ID is already with us. We answer within 2 days.');
+      if (/check_limit/.test(m)) return t('You have sent your ID 5 times this month. Please contact us.');
+      if (/check_place/.test(m)) return t('Add your place first, then send your ID.');
+      if (/check_files/.test(m)) return t('A photo is missing. Add every photo and send them again.');
       if (/check_last4/.test(m)) return 'Type the last 2 to 4 letters or numbers of the ID number.';
-      if (/check_permit/.test(m)) return 'Each place that passes needs its permit number and a year from last year to next year.';
-      if (/check_none/.test(m)) return 'Mark at least one place as passed, or choose "Did not pass".';
       if (/check_reason/.test(m)) return 'Write the reason, so the Keeper knows what to send again.';
       if (/check_decided|check_missing/.test(m)) return 'Someone already answered this check. The page will refresh.';
       if (/payload too large|maximum allowed size|exceeded the maximum/i.test(m)) return t('That file is too big. Use a photo, or a PDF under 10 MB.');
@@ -641,11 +653,11 @@
       review: function (id, status, note) {
         return client().then(function (c) { return c.from('listings').update({ status: status, review_note: note || null }).eq('id', id).select().single(); }).then(check);
       },
-      /* The ID and permit check. The Keeper's papers go into a private bucket, in a folder of their own for this check
+      /* The ID check. The Keeper's photos go into a private bucket, in a folder of their own for this check
        * (<user id>/<check id>/...); then the check is written, naming each file. Only admins can open the files. */
       myChecks: function () {
         return Promise.all([client(), uidNow()]).then(function (a) {
-          return a[0].from('keeper_checks').select('id,status,id_type,listing_ids,note,sent_at,decided_at,reason,results').eq('keeper_id', a[1]).order('sent_at', { ascending: false }).limit(10);
+          return a[0].from('keeper_checks').select('id,status,id_type,note,sent_at,decided_at,reason').eq('keeper_id', a[1]).order('sent_at', { ascending: false }).limit(10);
         }).then(check);
       },
       sendCheck: function (o) {
@@ -655,11 +667,11 @@
             return prepPaper(f.file).then(function (x) {
               var path = me + '/' + id + '/' + (i + 1) + '-' + f.kind + x.ext;
               return c.storage.from(PAPERS).upload(path, x.blob, { contentType: x.type, cacheControl: '0', upsert: false }).then(check).then(function () {
-                return { kind: f.kind, listing_id: f.listing_id || null, path: path, type: x.type };
+                return { kind: f.kind, path: path, type: x.type };
               });
             });
           })).then(function (files) {
-            return c.from('keeper_checks').insert({ id: id, keeper_id: me, id_type: o.idType, listing_ids: o.listingIds, files: files, note: o.note || null }).then(check).then(function () { return { id: id, status: 'waiting', sent_at: new Date().toISOString() }; });
+            return c.from('keeper_checks').insert({ id: id, keeper_id: me, id_type: o.idType, files: files, note: o.note || null }).then(check).then(function () { return { id: id, status: 'waiting', sent_at: new Date().toISOString() }; });
           });
         });
       },
@@ -667,11 +679,11 @@
       checkPapers: function (paths) {
         return client().then(function (c) { return c.storage.from(PAPERS).createSignedUrls(paths, 900); }).then(check);
       },
-      // Admins: the answer. The database records it, marks the places that passed and emails the Keeper; the papers are
-      // deleted by the server, and this is the first try at it.
+      // Admins: the answer. The database records it (a pass puts the mark on the Keeper's Verified and Premium places)
+      // and emails the Keeper; the photos are deleted by the server, and this is the first try at it.
       decideCheck: function (id, o) {
         return client().then(function (c) {
-          return c.rpc('decide_check', { cid: id, passed: !!o.passed, last4: o.last4 || null, places: o.places || [], why: o.reason || null }).then(check).then(function (row) {
+          return c.rpc('decide_check', { cid: id, passed: !!o.passed, last4: o.last4 || null, why: o.reason || null }).then(check).then(function (row) {
             if (o.paths && o.paths.length) c.storage.from(PAPERS).remove(o.paths).then(function () {}, function () {});
             return row;
           });

@@ -73,7 +73,7 @@ window.ECS_PAGES = {
 </details>
 <details><summary>Are the rooms verified?</summary>
 <p>We review every listing before it goes live, checking the photos, price, location and details against our <a href="/listing-standards">listing standards</a>. Our review checks what the Keeper sends us. It does not replace your own visit, so always see the room before you pay.</p>
-<p>Rooms with the <strong>Verified Keeper</strong> mark go one step further: we checked the Keeper's government ID and this year's business permit for the place. The room page shows the date of that check.</p>
+<p>Rooms with the <strong>Verified Keeper</strong> mark go one step further: we checked the Keeper's government ID. The room page shows the date of that check.</p>
 </details>
 <details><summary>How do I pay?</summary>
 <p>You pay the Keeper directly, only after you have seen the room. ECStay does not take payments and will never ask you to pay by email or chat. Agree on the rent, advance, deposit and bills first, and ask for a receipt.</p>
@@ -95,7 +95,7 @@ window.ECS_PAGES = {
 <p>We review each listing before it goes live, and we will email you when it is live or if we need changes. Make any changes in your dashboard and we will look again.</p>
 </details>
 <details><summary>How do I get the Verified Keeper mark?</summary>
-<p>From your Keeper home, send photos of one government ID (front and back), a photo of you holding it, and this year's business permit (Mayor's permit) for your place. We check them within 2 days and email you. Only our team can open the photos, and we delete them once we answer. The mark shows on your listing while it is on the Verified or Premium plan, until the end of January after your permit's year.</p>
+<p>From your Keeper home, send photos of one government ID (front and back) and a photo of you holding it. We check them within 2 days and email you. Only our team can open the photos, and we delete them once we answer. You send your ID once: the mark then shows on each of your listings while it is on the Verified or Premium plan.</p>
 </details>
 <details><summary>Can I edit or pause my listing?</summary>
 <p>Yes, from your dashboard. Keep prices and availability current, and pause the listing when you are full. Big changes, such as a new location or new photos, may be reviewed again before they show.</p>
@@ -189,13 +189,13 @@ window.ECS_PAGES = {
 <ul>
 <li><strong>Account:</strong> your name and email address. If you sign in with Google, the name and profile photo on your Google account. We never receive your Google password.</li>
 <li><strong>Keepers:</strong> your contact mobile number (not shown on a free listing, where renters get it only when you reply to them; on a paid plan, signed-in renters can see it through the Call and Text buttons on your listing) and your listing: the name of the place, its location pin, room types, prices, deposit and advance, who can stay, amenities, house rules and photos. Listing details and photos are public once live, and the exact location is shown on purpose. Please keep people's faces, names and IDs out of your photos.</li>
-<li><strong>Keepers who ask for the Verified Keeper mark:</strong> photos of one government ID, a photo of you holding it, the business permit of each place you want checked, and any note you add. See <a href="#papers">The ID and permit check</a> below.</li>
+<li><strong>Keepers who ask for the Verified Keeper mark:</strong> photos of one government ID, a photo of you holding it, and any note you add. See <a href="#papers">The ID check</a> below.</li>
 <li><strong>Renters who ask about a room:</strong> your name, mobile number, email if you give it, move-in month and message.</li>
 <li><strong>Messages to us:</strong> what you send through the contact form.</li>
 <li><strong>Technical data:</strong> our host keeps basic server logs, such as IP address, browser type, the page requested and the time. When your browser loads the map, fonts or code libraries, the services that provide them also see your IP address.</li>
 </ul>
 <p><strong>On your device only:</strong> your browser stores your saved rooms, your language and whether you asked us not to show the Keeper pop-up again. These are not sent to us. When you sign in, your browser also keeps a sign-in token, removed when you sign out.</p>
-<p>We do not show ads or use analytics or advertising trackers today. If that changes, we will update this notice first. We do not ask for sensitive personal information such as government ID numbers or health details, except in the ID and permit check that a Keeper chooses to take. Please leave these out of your messages.</p>
+<p>We do not show ads or use analytics or advertising trackers today. If that changes, we will update this notice first. We do not ask for sensitive personal information such as government ID numbers or health details, except in the ID check that a Keeper chooses to take. Please leave these out of your messages.</p>
 
 <h2>Why we use it, and on what basis</h2>
 <ul>
@@ -203,7 +203,7 @@ window.ECS_PAGES = {
 <li><strong>To email you</strong> sign-in codes, review results and new inquiries, as part of that service.</li>
 <li><strong>To review listings and keep ECStay safe</strong>, by spotting fake listings and scams, preventing misuse and keeping logs. This is our legitimate interest in an honest, safe service, weighed against your rights.</li>
 <li><strong>To answer your messages</strong>, with the consent you give when you write to us.</li>
-<li><strong>To check a Keeper's ID and business permit</strong> for the Verified Keeper mark, with the consent the Keeper gives when they send them.</li>
+<li><strong>To check a Keeper's ID</strong> for the Verified Keeper mark, with the consent the Keeper gives when they send it.</li>
 <li><strong>To meet legal duties</strong>, such as answering privacy requests or a lawful order.</li>
 </ul>
 <p>Where we rely on consent, you can withdraw it at any time. This does not affect what we did before. We do not sell personal data.</p>
@@ -225,17 +225,17 @@ window.ECS_PAGES = {
 <li><strong>Inquiries:</strong> 12 months from when they are sent.</li>
 <li><strong>Listings and photos:</strong> while live, and 12 months after removal, to handle complaints and spot fake listings that come back.</li>
 <li><strong>Messages to us:</strong> as long as we need to deal with them, and no longer than 12 months after.</li>
-<li><strong>ID and permit photos:</strong> deleted as soon as we answer the check, which we aim to do within 2 days. The result of the check: while the Verified Keeper mark shows, and 12 months after.</li>
+<li><strong>ID photos:</strong> deleted as soon as we answer the check, which we aim to do within 2 days. The result of the check: until you delete your account.</li>
 <li><strong>Server logs:</strong> for the period our host keeps them.</li>
 </ul>
 <p>We keep data longer only when the law requires it or for a legal claim. Deleted data may stay in backups for a short time before it is overwritten.</p>
 
-<h2 id="papers">The ID and permit check</h2>
-<p>A Keeper who wants the Verified Keeper mark sends us photos of one government ID (front and back), a photo of themselves holding it, and this year's business permit for each place to be checked. We use them only to confirm that the Keeper is who they say they are and that the place has a business permit. We ask for this only when a Keeper chooses to send it, and with their consent, because an ID number is sensitive personal information under the Data Privacy Act.</p>
+<h2 id="papers">The ID check</h2>
+<p>A Keeper who wants the Verified Keeper mark sends us photos of one government ID (front and back) and a photo of themselves holding it. We use them only to confirm that the Keeper is who they say they are. We ask for this only when a Keeper chooses to send it, and with their consent, because an ID number is sensitive personal information under the Data Privacy Act.</p>
 <ul>
 <li><strong>Who can see them:</strong> only the ECStay team. The photos are kept in private storage that renters, other Keepers and the public cannot reach.</li>
 <li><strong>How long we keep them:</strong> we delete the photos as soon as we answer the check, which we aim to do within 2 days.</li>
-<li><strong>What we keep after that:</strong> the result. That is the type of ID, its last 4 characters, the number and year of each permit, who checked them and when. Renters see only the Verified Keeper mark and the date of the check.</li>
+<li><strong>What we keep after that:</strong> the result. That is the type of ID, its last 4 characters, who checked it and when. Renters see only the Verified Keeper mark and the date of the check.</li>
 <li><strong>If you change your mind:</strong> write to us through the <a href="/contact">contact form</a> before we answer, and we will delete what you sent. The mark then does not show.</li>
 </ul>
 

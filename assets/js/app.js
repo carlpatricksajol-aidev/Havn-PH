@@ -555,8 +555,8 @@
   var STAR_ICON = '<svg class="star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.8 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2 6.2 20.4l1.3-6.5L2.6 9.4l6.6-.8z"/></svg>';
   var VER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="m9 12 2.2 2.2L15 10"/></svg>';
   A.verIcon = VER_ICON;   // the home page's room rows show the same mark
-  /* The Verified Keeper mark: a Verified or Premium plan, and an ID and permit check that is still valid (the database
-   * gives checked_at only while it is). Sample rooms show it without a check: they are examples, marked Sample. */
+  /* The Verified Keeper mark: a Verified or Premium plan, and a Keeper whose ID check passed (the database gives
+   * checked_at, the day it passed). Sample rooms show it without a check: they are examples, marked Sample. */
   A.markOn = function (l) { return !!l && (l.plan === 'verified' || l.plan === 'premium') && (!!l.checkedAt || !!l.sample); };
   /* What a room is and where, in a few words: "Bedspace in Matina". A house with several room types: "Rooms in Matina". */
   function roomKinds(l) {

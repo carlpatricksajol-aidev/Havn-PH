@@ -4599,17 +4599,16 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
   :root .browse:not(.is-saved) #results-body .heart { top: 2px; right: 2px; }
 }
 
-/* ===== 1 Dec 2026, the ID and permit check (Verified Keeper mark) ===== */
-/* Carl (1 Dec): no video call; Keepers send their ID and permit, we check and answer within 2 days. /host/verify is
-   an account page like Your details (.kx-sub): three numbered parts (the ID, the permit of each place, a note), one
-   photo box per paper with a small picture once chosen, the consent, one button. The admin's "ID checks" tab reuses the
-   listing review card (.rvc). */
+/* ===== 1 Dec 2026, the ID check (Verified Keeper mark) ===== */
+/* Carl (1 Dec): no video call, and no business permit; Keepers send their ID, we check and answer within 2 days.
+   /host/verify is an account page like Your details (.kx-sub): two numbered parts (the ID, a note), one photo box per
+   photo with a small picture once chosen, the consent, one button. The admin's "ID checks" tab reuses the listing
+   review card (.rvc). */
 .vf { max-width: 640px; }
 .vf-lede { margin-top: 10px; max-width: 56ch; font-size: 16px; line-height: 1.55; color: var(--ink-2); }
 .vf-sec { margin-top: 36px; }
 .vf-sec h2 { display: flex; align-items: center; gap: 10px; font: 600 19px/1.3 var(--font-body); color: var(--text); }
 .vf-sec h2 i { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--evergreen); font: 600 14px/1 var(--font-body); font-style: normal; color: #fff; }
-.vf-help { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
 .kx-sub .field > span em { font-style: normal; font-weight: 400; color: var(--muted); }
 .vf-two { display: grid; gap: 0 16px; }
 @media (min-width: 560px) {
@@ -4621,7 +4620,6 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 
 /* One paper: a dashed box to tap; once chosen, its picture (or the PDF's name) and "Change". */
 .vf-file { margin-top: 20px; }
-.vf-file[hidden] { display: none; }
 .vf-drop { position: relative; display: block; cursor: pointer; }
 /* the file input stays hidden: the site's form rules would otherwise stretch it to the full width */
 .vf-drop input[type=file] { top: 0; left: 0; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; }
@@ -4642,15 +4640,6 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 .kx-sub .vf-file .f-msg, .kx-sub .field .f-msg { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font: 500 14px/1.4 var(--font-body); color: var(--red); }
 .kx-sub .f-msg .i { flex: none; width: 16px; height: 16px; margin-top: 2px; }
 
-/* The places, each with its permit */
-.vf-place { margin-top: 16px; padding: 4px 16px 18px; border: 1px solid var(--hair); border-radius: var(--r-card); background: var(--page); }
-.vf-place > .check { margin-top: 14px; }
-.vf-place .check span, .vf-place-one { display: grid; gap: 2px; }
-.vf-place-one { margin-top: 14px; }
-.vf-place b { font: 600 15.5px/1.35 var(--font-body); color: var(--text); }
-.vf-place small { font-size: 14px; line-height: 1.4; color: var(--muted); }
-.vf-place .vf-file { margin-top: 14px; }
-
 .vf-consent { margin-top: 32px; padding: 14px 16px; border: 1px solid var(--border-strong); border-radius: var(--r-ctl); background: #fff; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
 .vf-consent a { color: var(--evergreen); font-weight: 600; text-underline-offset: 3px; }
 .vf-consent.is-bad { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
@@ -4669,11 +4658,11 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 .vf-again { font-weight: 600; }
 .vf-done { list-style: none; display: grid; gap: 10px; margin: 12px 0 0; padding: 0; }
 .vf-done li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; padding: 14px 16px; border: 1px solid var(--hair); border-radius: var(--r-card); background: #fff; }
-.vf-done li > .i { width: 20px; height: 20px; margin-top: 1px; color: var(--brass-text); }
+.vf-done li > .i { width: 20px; height: 20px; margin-top: 1px; color: var(--muted); }
+.vf-done li.is-on > .i { color: var(--brass-text); }
 .vf-done li div { display: grid; gap: 2px; }
 .vf-done b { font: 600 15.5px/1.35 var(--font-body); color: var(--text); }
-.vf-done span { font-size: 14.5px; color: var(--ink-2); }
-.vf-done small { font-size: 13.5px; color: var(--muted); }
+.vf-done small { font-size: 14px; line-height: 1.45; color: var(--ink-2); }
 .vf-sent { margin-top: 8px; }
 .vf-sent h2 { font: 500 26px/1.2 var(--font-serif); letter-spacing: -0.015em; color: var(--text); }
 
@@ -4697,22 +4686,9 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 .vc-paper figcaption { font: 600 13.5px var(--font-body); color: var(--ink-2); }
 .vc-pdf { display: inline-flex; align-items: center; gap: 8px; font: 600 14.5px var(--font-body); }
 .vc-pdf .i { width: 18px; height: 18px; }
-.vc-place { display: grid; gap: 14px; margin-top: 12px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--page); }
-@media (min-width: 720px) { .vc-place { grid-template-columns: 240px minmax(0, 1fr); align-items: start; } }
-.vc-place-b { display: grid; gap: 4px; align-content: start; }
-.vc-place-b > b { font: 650 16px/1.35 var(--font-body); color: var(--text); }
-.vc-place-b > small { font-size: 14px; line-height: 1.45; color: var(--ink-2); }
-.vc-place-b a { color: var(--evergreen); font-weight: 600; }
-.vc-fields { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; margin-top: 8px; }
-.vc-f { display: grid; gap: 4px; font: 600 13.5px var(--font-body); color: var(--text); }
-.vc-f input, .rvc-note input { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--r-ctl); background: #fff; font: 400 15px var(--font-body); color: var(--text); }
-.vc-f input:focus, .rvc-note input:focus { outline: 0; border-color: var(--evergreen); box-shadow: var(--ring); }
+.rvc-note input { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--r-ctl); background: #fff; font: 400 15px var(--font-body); color: var(--text); }
+.rvc-note input:focus { outline: 0; border-color: var(--evergreen); box-shadow: var(--ring); }
 .rvc-note input[data-last4] { max-width: 140px; letter-spacing: .12em; text-transform: uppercase; }
-.vc-ok { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.vc-ok label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: #fff; font: 600 14px var(--font-body); color: var(--ink-2); cursor: pointer; }
-.vc-ok input { accent-color: var(--evergreen); }
-.vc-ok label:has(input:checked) { border-color: var(--evergreen); box-shadow: 0 0 0 1px var(--evergreen); color: var(--text); }
-.vc-ok label:has(input[value="0"]:checked) { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
 .rvc-check a { color: var(--evergreen); font-weight: 600; }
 .vc-past { margin-top: 20px; }
 .vc-past .aq-b em { display: block; margin-top: 4px; font-style: normal; color: var(--ink-2); }

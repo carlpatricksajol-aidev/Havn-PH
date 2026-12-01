@@ -1,13 +1,13 @@
-We could not finish your ID and permit check
+We could not finish your ID check
 
-Hi {{name}}, thank you for sending your papers. We could not verify them yet:
+Hi {{name}}, thank you for sending your ID. We could not verify it yet:
 
 Note from our team:
 "{{reason}}"
 
-Send them again and we will check them within 2 days.
+Send it again and we will check it within 2 days.
 
-Send them again: {{verify_url}}
+Send it again: {{verify_url}}
 
 We deleted the photos you sent. Your listing stays on ECStay as it is.
 
@@ -17,4 +17,4 @@ Help: {{site_url}}/help
 Privacy: {{site_url}}/privacy
 Terms: {{site_url}}/terms
 
-You got this email because you sent your ID and business permit to ECStay.
+You got this email because you sent your ID to ECStay.
