@@ -1828,56 +1828,104 @@
     show(cur);
   }
 
-  /* ================= Renter inquiry (room page) ================= */
+  /* ================= Renter inquiry (room page) =================
+   * Redesign (Carl, 3 Dec: "go" on the contact flow). It reads like starting a chat, not filling in a form: the room on
+   * top and who gets the message; the message first, with questions to tap in; the move-in month as chips; the
+   * renter's name and number folded into one line once their details are known ("Sending as ..." with Change).
+   * Sent: the message shows as a sent bubble, with the way to the conversation. The fields, the checks and what is
+   * sent are as before. */
+  var ASKS = ['Is it still available?', 'Can I visit this week?', 'How much is the deposit?', 'Are bills included?', 'Are visitors allowed?'];
   HV.inquire = function (l) {
-    var ms = monthsAhead(6).slice(1).map(function (m) { return m.l; });
+    var ms = monthsAhead(5).slice(1).map(function (m) { return m.l; });
+    var keeper = !l.sample && l.host && l.host.name && l.host.name !== 'ECStay landlord' ? l.host.name : '';
+    var initial = function (n) { return String(n || '?').replace(/^(Tita|Tito|Ate|Kuya|Nanay|Nay|Sir|Ms\.|Mr\.|Engr\.|Arch\.|Doc)\s+/i, '').charAt(0).toUpperCase(); };
+    var pic = l.photos && l.photos[0] ? '<span class="iq-pic"><img src="' + esc(H.photo(l.photos[0], 640)) + '" alt=""></span>' : '';
     var dlg = H.dialog({
       title: t('Ask about {name}', { name: l.name }),
-      className: 'sheet contact inquire',
+      className: 'sheet contact inquire iq',
       body:
-        (l.sample ? '<p class="note-box">' + H.icon('info') + '<span>' + esc(t('This is a sample listing. Your message goes to the ECStay team, who can point you to real rooms like it.')) + '</span></p>' : '') +
-        (!l.sample && l.host && l.host.name && l.host.name !== 'ECStay landlord' ? '<p class="inq-to"><span class="avatar" aria-hidden="true">' + esc(l.host.name.replace(/^(Tita|Tito|Ate|Kuya|Nanay|Nay|Sir|Ms\.|Mr\.|Engr\.|Arch\.|Doc)\s+/i, '').charAt(0).toUpperCase()) + '</span>' +
-          '<span>' + t('Your message goes to {name}, the Keeper.', { name: '<b>' + esc(l.host.name) + '</b>' }) + '</span></p>' : '') +
+        '<div class="iq-room">' + pic + '<span class="iq-room-b"><b>' + esc(App.cardTitle ? App.cardTitle(l) : l.name) + '</b>' +
+          '<span>' + esc(H.priceText ? H.priceText(l) : H.peso(l.price)) + ' ' + esc(t('/ month')) + '</span></span></div>' +
+        '<p class="inq-to iq-to">' + (l.sample ? '<span class="avatar iq-av iq-team" aria-hidden="true"><img src="/assets/brand/ecstay-mark-light.svg" width="24" height="16" alt=""></span>' :
+          '<span class="avatar iq-av" aria-hidden="true">' + esc(initial(keeper || 'K')) + '</span>') +
+          '<span>' + (l.sample ? esc(t('Your message goes to the ECStay team.')) : keeper ? t('Your message goes to {name}, the Keeper.', { name: '<b>' + esc(keeper) + '</b>' }) : esc(t('Your message goes to the Keeper.'))) + '</span></p>' +
+        (l.sample ? '<p class="note-box iq-note">' + H.duo('info') + '<span>' + esc(t('This is a sample listing. Your message goes to the ECStay team, who can point you to real rooms like it.')) + '</span></p>' : '') +
         '<form class="inq-form" novalidate>' +
-          '<label class="field"><span>' + esc(t('Your name')) + '</span><input name="renter_name" autocomplete="name" maxlength="80" required></label>' +
-          '<label class="field"><span>' + esc(t('Mobile number')) + '</span><input name="renter_mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="0917 123 4567" required></label>' +
-          '<label class="field"><span>' + esc(t('Email')) + ' <small>' + esc(t('optional, for a copy of your message')) + '</small></span><input name="renter_email" type="email" autocomplete="email" inputmode="email"></label>' +
-          '<label class="field"><span>' + esc(t('Move-in month')) + '</span><select name="move_in">' + ms.map(function (m, i) { return '<option' + (i === 0 ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '<option value="">' + esc(t('Not sure yet')) + '</option></select></label>' +
-          '<label class="field"><span>' + esc(t('Your message')) + '</span><textarea name="message" rows="4" maxlength="1000">' + esc(t('Hi! Is this still available? I\'d like to see the room.')) + '</textarea></label>' +
+          '<div class="field iq-msg"><label class="iq-label" for="iq-text">' + esc(t('Your message')) + '</label>' +
+            '<textarea id="iq-text" name="message" rows="3" maxlength="1000">' + esc(t('Hi! Is this still available? I\'d like to see the room.')) + '</textarea>' +
+            '<div class="iq-asks" role="group" aria-label="' + esc(t('Add a question')) + '">' + ASKS.map(function (q) {
+              return '<button type="button" class="xc iq-ask" data-ask="' + esc(t(q)) + '" aria-pressed="false">' + H.icon('plus') + '<span>' + esc(t(q)) + '</span></button>';
+            }).join('') + '</div></div>' +
+          '<fieldset class="field iq-when"><legend class="iq-label">' + esc(t('Move-in month')) + '</legend><div class="iq-months">' +
+            ms.map(function (m, i) { return '<label class="xc iq-m"><input type="radio" name="move_in" value="' + esc(m) + '"' + (i === 0 ? ' checked' : '') + '><span>' + esc(m) + '</span></label>'; }).join('') +
+            '<label class="xc iq-m"><input type="radio" name="move_in" value=""><span>' + esc(t('Not sure yet')) + '</span></label></div></fieldset>' +
+          '<div class="iq-me" hidden><span class="iq-av" aria-hidden="true"></span><span class="iq-me-b"><small>' + esc(t('Sending as')) + '</small><b></b></span>' +
+            '<button type="button" class="x-link" data-iq-edit>' + esc(t('Change')) + '</button></div>' +
+          '<div class="iq-fields">' +
+            '<label class="field"><span>' + esc(t('Your name')) + '</span><input name="renter_name" autocomplete="name" maxlength="80" required></label>' +
+            '<label class="field"><span>' + esc(t('Mobile number')) + '</span><input name="renter_mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="0917 123 4567" required></label>' +
+            '<label class="field iq-mail"><span>' + esc(t('Email')) + ' <small>' + esc(t('optional, for a copy of your message')) + '</small></span><input name="renter_email" type="email" autocomplete="email" inputmode="email"></label>' +
+          '</div>' +
           '<p class="field-err" role="alert" hidden></p>' +
         '</form>',
-      foot: '<button type="button" class="btn btn-primary btn-block" data-inq-send>' + H.icon('message') + '<span>' + esc(t('Send message')) + '</span></button>' +
+      foot: '<button type="button" class="xb xb-wide" data-inq-send data-snd="swoosh">' + H.duo('paper-plane-tilt', 'di-3') + '<span>' + esc(t('Send message')) + '</span></button>' +
         '<p class="fine">' + t(l.sample ? 'The ECStay team gets your name, mobile and message. See our {privacy}. Never pay before you\'ve seen the room.' : 'The Keeper gets your name, mobile and message. See our {privacy}. Never pay before you\'ve seen the room.', { privacy: '<a href="/privacy" target="_blank">' + esc(t('Privacy Notice')) + '</a>' }) + '</p>',
-      focus: '[name=renter_name]',
+      focus: 'textarea[name=message]',
     });
     var root = dlg.el, f = $('form', root), e = $('.field-err', root), btn = $('[data-inq-send]', root);
-    // Signed in: the name, number and email from their details, so nothing is typed twice (they can change them here).
+    var me = $('.iq-me', root), fields = $('.iq-fields', root), ta = f.message;
+    function showFields(focus) { me.hidden = true; fields.hidden = false; if (focus) f.renter_name.focus(); }
+    // The questions: a tap adds one to the message (on its own line); a second tap takes it out again.
+    $('.iq-asks', root).addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-ask]'); if (!b) return;
+      var q = b.getAttribute('data-ask'), lines = ta.value.split('\n').filter(function (x) { return x.trim(); });
+      var at = lines.indexOf(q);
+      if (at < 0) lines.push(q); else lines.splice(at, 1);
+      ta.value = lines.join('\n').slice(0, 1000);
+      b.setAttribute('aria-pressed', String(at < 0)); b.classList.toggle('on', at < 0);
+    });
+    $('[data-iq-edit]', root).addEventListener('click', function () { showFields(true); });
+    // Signed in: the name, number and email from their details, so nothing is typed twice. With a name and a number
+    // known, the three boxes fold into one line ("Sending as Maria Santos · 0917 123 4567"); Change opens them.
     if (ECS.user) ECS.profile().then(function (p) {
       if (!p || !document.body.contains(f)) return;
       if (!f.renter_name.value && p.full_name) f.renter_name.value = p.full_name;
       if (!f.renter_mobile.value && p.mobile) f.renter_mobile.value = ECS.showMobile(p.mobile);
       if (!f.renter_email.value && (p.email || ECS.user.email)) f.renter_email.value = p.email || ECS.user.email;
+      if (p.full_name && ECS.mobile(p.mobile)) {
+        $('.iq-av', me).textContent = initial(p.full_name);
+        $('b', me).textContent = p.full_name + ' · ' + ECS.showMobile(p.mobile);
+        me.hidden = false; fields.hidden = true;
+      }
     }).catch(function () {});
     function send() {
       var name = f.renter_name.value.trim(), mob = ECS.mobile(f.renter_mobile.value), mail = f.renter_email.value.trim();
-      if (markFields([[f.renter_name.closest('.field'), name.length >= 2, t('Please enter your name.')],
+      var checks = [[f.renter_name.closest('.field'), name.length >= 2, t('Please enter your name.')],
         [f.renter_mobile.closest('.field'), !!mob, t('Please enter a mobile number like 0917 123 4567.')],
-        [f.renter_email.closest('.field'), !mail || !!ECS.email(mail), t('Please enter a valid email address, or leave it empty.')]])) return;
+        [f.renter_email.closest('.field'), !mail || !!ECS.email(mail), t('Please enter a valid email address, or leave it empty.')]];
+      if (checks.some(function (c) { return !c[1]; })) showFields(false);
+      if (markFields(checks)) return;
       err(e, ''); busy(btn, true, t('Sending'));
+      var body = f.message.value.trim().slice(0, 1000), moveIn = (f.querySelector('[name=move_in]:checked') || {}).value || null;
       ECS.sendInquiry({
         listing_ref: l.id, listing_id: l.dbId || null, listing_name: l.name,
         renter_name: name, renter_mobile: mob, renter_email: ECS.email(mail) || null,
-        move_in: f.move_in.value || null, message: f.message.value.trim().slice(0, 1000),
+        move_in: moveIn, message: body,
       }).then(function () {
         if (ECS.user) ECS.profile().then(function (p) {
           p = p || {};
           if (p.full_name && p.mobile) return;
           return ECS.saveProfile({ full_name: p.full_name || name.slice(0, 80), mobile: p.mobile || mob, joined_as: p.joined_as || 'renter' }).then(function () { if (ECS.user && !ECS.user.name) { ECS.user.name = p.full_name || name; document.dispatchEvent(new CustomEvent('ecs:auth')); } });
         }).catch(function () {});
-        $('.dlg-body', root).innerHTML = '<div class="inq-done"><img src="/assets/capy/kapi.webp" width="120" height="120" alt="">' +
+        // Sent: their message as a sent bubble, a check, who has it and what happens next.
+        $('.dlg-body', root).innerHTML = '<div class="inq-done iq-sent">' +
+          '<div class="iq-thread"><p class="iq-bub">' + esc(body || t('(no message)')) + '</p>' +
+            '<p class="iq-tick">' + H.duo('check-circle') + '<span>' + esc(l.sample ? t('Sent to the ECStay team') : keeper ? t('Sent to {name}', { name: keeper }) : t('Sent to the Keeper')) + '</span></p></div>' +
           '<h3>' + esc(t('Message sent')) + '</h3><p>' + esc(l.sample ? t('The ECStay team will reply here in Messages, or by text.') : t('The Keeper can reply here in Messages, or by text or call.')) + '</p>' +
           '<p class="fine">' + esc(t('Stay safe: see the room in person before paying anything, and get a receipt.')) + '</p></div>';
-        $('.dlg-foot', root).innerHTML = (ECS.user ? '<a class="btn btn-primary btn-block" href="/messages" data-link data-close>' + esc(t('See the conversation')) + '</a>' : '') + '<button type="button" class="btn btn-ghost btn-block" data-close>' + esc(t('Done')) + '</button>';
+        $('.dlg-foot', root).innerHTML = (ECS.user ? '<a class="xb xb-wide" href="/messages" data-link data-close>' + H.duo('chat-circle-dots', 'di-3') + '<span>' + esc(t('See the conversation')) + '</span></a>' : '') +
+          '<button type="button" class="xb xb-line xb-wide" data-close>' + esc(t('Done')) + '</button>';
+        if (window.Motion) Motion.sound('chime');
       }).catch(function (x) { busy(btn, false); err(e, x.message); });
     }
     btn.addEventListener('click', send);

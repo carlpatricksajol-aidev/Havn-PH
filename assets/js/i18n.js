@@ -914,6 +914,18 @@
       '{n} min · {school}': '{n} minuto · {school}',
       '{km} km · {school}': '{km} km · {school}',
       'Sound': 'Tunog',
+      'Is it still available?': 'Bakante pa po ba?',
+      'Can I visit this week?': 'Pwede po ba akong bumisita ngayong linggo?',
+      'How much is the deposit?': 'Magkano po ang deposit?',
+      'Are bills included?': 'Kasama na po ba ang kuryente at tubig?',
+      'Are visitors allowed?': 'Pwede po ba ang bisita?',
+      'Add a question': 'Magdagdag ng tanong',
+      'Sending as': 'Ipapadala bilang',
+      'Your message goes to the ECStay team.': 'Mapupunta ang mensahe mo sa ECStay team.',
+      'Your message goes to the Keeper.': 'Mapupunta ang mensahe mo sa Keeper.',
+      'Sent to {name}': 'Naipadala kay {name}',
+      'Sent to the ECStay team': 'Naipadala sa ECStay team',
+      'Sent to the Keeper': 'Naipadala sa Keeper',
       /* end of round 9 (lead) */
     },
   };
