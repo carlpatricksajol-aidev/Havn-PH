@@ -188,9 +188,12 @@
     if (o.pins && o.pins.length) { pinsEl = document.createElement('div'); pinsEl.className = 'sc-pins'; el.appendChild(pinsEl); }
     el.classList.add('sc'); el.classList.toggle('is-night', night);
     function placePins(pos) {
+      var w = el.clientWidth;
       pinsEl.innerHTML = o.pins.map(function (p, i) {
-        var at = pos[p.house]; if (!at || (el.clientWidth < 640 && p.wideOnly)) return '';
-        return '<a class="sc-pin' + (p.brass ? ' brass' : '') + '" href="' + esc(p.href) + '" data-link style="left:' + f1(at.x) + 'px;top:' + f1(at.y) + 'px"' +
+        var at = pos[p.house]; if (!at || (w < 640 && p.wideOnly)) return '';
+        // near an edge, the card opens toward the middle so it stays inside the picture
+        var side = at.x > w - 140 ? ' end' : at.x < 140 ? ' start' : '';
+        return '<a class="sc-pin' + (p.brass ? ' brass' : '') + side + '" href="' + esc(p.href) + '" data-link style="left:' + f1(at.x) + 'px;top:' + f1(at.y) + 'px"' +
           (p.label ? ' aria-label="' + esc(p.label) + '"' : '') + '><span class="sc-tag" style="--d:-' + f1(i * .7) + 's">' + esc(p.tag) + '</span>' +
           (p.card ? '<span class="sc-card" aria-hidden="true">' + p.card + '</span>' : '') + '</a>';
       }).join('');
@@ -310,7 +313,7 @@
       s.push('<g class="hx hx-win"><circle class="hx hx-light" cx="' + (p[0] + 29) + '" cy="' + (p[1] + 23) + '" r="54" fill="url(#' + id + 'g)"/>' + rect(p[0] - 4, p[1] - 4, 66, 54, night ? '#3E5E51' : '#FFFFFF', 9) + inner +
         rect(p[0], p[1], 58, 46, 'rgba(242,203,126,.22)', 7, ' class="hx hx-light"') + '<path d="M' + (p[0] + 29) + ' ' + p[1] + 'v46" stroke="' + (night ? '#3E5E51' : '#FFFFFF') + '" stroke-width="3"/></g>');
     });
-    s.push(rect(172, 296, 56, 64, night ? '#0E211B' : '#1D3F35', 6));
+    s.push(rect(172, 296, 56, 64, night ? '#0E211B' : '#1D3F35', 6, ' class="hx hx-dframe"'));
     s.push('<g class="hx hx-light">' + rect(176, 300, 48, 60, '#F2CB7E', 4) + '</g>');
     s.push('<g class="hx hx-door"><rect x="176" y="300" width="48" height="60" rx="4" fill="' + (night ? '#C99A55' : '#B98B4E') + '"/><circle cx="214" cy="332" r="3.2" fill="#6E4C22"/></g>');
     s.push('<g class="hx hx-roof"><polygon points="46,194 200,104 354,194" fill="#B98B4E"/><polygon points="46,194 200,104 354,194 354,202 46,202" fill="#8A6431" opacity=".55"/><circle cx="200" cy="160" r="13" fill="' + (night ? '#F2CB7E' : '#2E5547') + '"/><path d="M200 147v26M187 160h26" stroke="#8A6431" stroke-width="3"/></g>');

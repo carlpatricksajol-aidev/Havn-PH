@@ -1,56 +1,193 @@
-/* ECStay — home page (redesign draft, 29 Nov 2026): headline and search, then the rooms as rows beside the street plan,
- * rows of rooms, and the closing cards + place links (the questions live in llms.txt). Line icons from the sprite in index.html. */
+/* ECStay — home page (redesign, Dec 2026). Carl, 2 Dec: "a product, not a website".
+ *   1. Davao, painted in code (scene.js): day, or night after 6 pm Davao time. Three listed rooms stand on the
+ *      houses as price pins. Over it: the keyword headline (one word changes: bedspaces, boarding houses, rooms,
+ *      studios), the search, and a few one-tap starts (a school, a mall, a budget, women only).
+ *   2. Open rooms near schools and work, with a row of kinds that filters them in place.
+ *   3. Near your school or work: the places with the most rooms around them, and how close the nearest one is.
+ *   4. For Keepers: the boarding house that builds itself, and "List my place".
+ *   5. Every place as a link (also what search engines read), then the footer.
+ * HomeView.streetPlan (the street plan with price pins and walk lines) is kept for the About page. */
 (function () {
   var HV = (window.HomeView = {});
+  var esc = function (s) { return H.esc(s); };
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 
-  // A line icon in a round badge.
-  function ic(name, cls) { return '<span class="' + cls + '" aria-hidden="true">' + H.icon(name) + '</span>'; }
-
-  var KIND_ICON = { mall: 'bag', hospital: 'hospital', work: 'briefcase' };
-
-  /* Room types. On a computer the search has its own "Room type" box, so the header carries no second set (the app
-   * shell still asks for one: it gets nothing). On phones and tablets, where that box is not shown, the types are a
-   * plain row of links under the search, in the same style as the "Rooms near" places. No icons: the words say it. */
+  // The header shell still asks for room-type tabs; the home page has its own row of kinds instead.
   HV.tabs = function () { return ''; };
-  function typeLinks(api) {
-    return '<p class="hero-near hero-types"><span>' + H.esc(t('Room type')) + '</span><span class="hp-c">' + HAVN_ROOM_TYPES.map(function (x) {
-      return '<a href="' + api.url({ types: [x] }) + '" data-link>' + H.esc(t(x)) + '</a>';
-    }).join('') + '</span></p>';
-  }
 
-  function rows() {
-    var near = function (id) { var p = H.school(id); return { icon: p.kind ? KIND_ICON[p.kind] : 'cap', title: t('Rooms near {place}', { place: p.short }), s: { place: 'school:' + id }, school: id }; };
-    return [
-      near('gmall'),
-      { icon: 'sparkle', title: t('Available now'), s: { avail: true } },
-      near('nccc-vp'),
-      { icon: 'wallet', title: t('{p} a month and below', { p: H.peso(5000) }), s: { max: 5000, sort: 'low' } },
-      near('addu'),
-      { icon: 'bath', title: t('With their own CR'), s: { amen: ['own-cr'] } },
-    ];
-  }
+  var KIND_ICON = { 'Bedspace': 'bunk', 'Shared room': 'users', 'Private room': 'door', 'Studio': 'couch' };
+  function placeIcon(p) { return p.kind === 'mall' ? 'storefront' : p.kind === 'hospital' ? 'hospital' : p.kind === 'work' ? 'briefcase' : 'graduation-cap'; }
+  var ROT = ['Bedspaces', 'Boarding houses', 'Rooms', 'Studios'];
 
-  /* The first screen (redesign, 29 Nov 2026): the keyword headline at a reading size, one line on what the site does,
-   * the search and a few well-known places. The rooms themselves start right under it (find()). */
-  var HERO_PLACES = ['gmall', 'sm-lanang', 'abreeza', 'addu', 'um', 'usep'];
-  function top(api) {
-    var near = HERO_PLACES.map(function (id) { return H.school(id); }).filter(function (p) { return p && api.count({ place: 'school:' + p.id }) > 0; });
-    return '<section class="top hero uh" aria-labelledby="top-t"><div class="top-in">' +
-      '<div class="top-copy">' +
-        '<h1 id="top-t">' + H.esc(t('Boarding houses, bedspaces and rooms for rent in Davao City')) + '</h1>' +
-        '<p class="hero-sub">' + H.esc(t('Find a place near your school or work, with the walking time, the monthly price and the exact spot on the map.')) + '</p></div>' +
-      '<div class="top-search">' + api.searchHtml + '</div>' +
-      (near.length ? '<p class="hero-near"><span>' + H.esc(t('Rooms near')) + '</span><span class="hp-c">' + near.map(function (p) {
-        return '<a href="' + api.url({ place: 'school:' + p.id }) + '" data-link>' + H.esc(p.short) + '</a>';
-      }).join('') + '</span></p>' : '') +
-      typeLinks(api) +
+  /* ---------------- 1. The painted first screen ---------------- */
+  var HERO_PLACES = ['addu', 'um-matina', 'sm-lanang', 'abreeza', 'gmall', 'usep', 'um'];
+  function hero(api) {
+    var n = api.count({});
+    var line = t('{kind} for rent in Davao City', { kind: '\u0001' }).split('\u0001');
+    var rot = '<span class="hm-rot" id="hm-rot">' + ROT.map(function (w) { return '<span>' + esc(t(w)) + '</span>'; }).join('') + '</span>';
+    var chips = [];
+    HERO_PLACES.forEach(function (id) {
+      var p = H.school(id); if (!p || chips.length >= 3 || !api.count({ place: 'school:' + id })) return;
+      chips.push('<a class="xc xc-glass" href="' + api.url({ place: 'school:' + id }) + '" data-link>' + H.duo(placeIcon(p)) + esc(t('Near {place}', { place: p.short })) + '</a>');
+    });
+    if (api.count({ max: 5000 })) chips.push('<a class="xc xc-glass" href="' + api.url({ max: 5000 }) + '" data-link>' + H.duo('coins') + esc(t('Up to {p}', { p: H.peso(5000) })) + '</a>');
+    if (api.count({ gender: 'female' })) chips.push('<a class="xc xc-glass" href="' + api.url({ gender: 'female' }) + '" data-link>' + H.duo('gender-female') + esc(t('Female only')) + '</a>');
+    return '<section class="hm-hero" id="hm-hero" aria-labelledby="hm-t"><div class="x-shell hm-in">' +
+      (n ? '<p class="hm-kick"><span class="hm-dot" aria-hidden="true"></span>' + esc(n === 1 ? t('1 place listed in Davao City') : t('{n} places listed in Davao City', { n: n })) + '</p>' : '') +
+      '<h1 id="hm-t" class="hm-h1"><span class="x-sr">' + esc(t('Boarding houses, bedspaces and rooms for rent in Davao City')) + '</span>' +
+        '<span class="hm-h1v" aria-hidden="true">' + esc(line[0]) + rot + '<br>' + esc((line[1] || '').trim()) + '</span></h1>' +
+      '<div class="hm-search">' + api.searchHtml + '</div>' +
+      (chips.length ? '<nav class="hm-chips" aria-label="' + esc(t('Quick starts')) + '">' + chips.join('') + '</nav>' : '') +
     '</div></section>';
   }
 
-  /* The street plan (/assets/scene/davao-streets.webp): the real streets of central Davao (OpenStreetMap), drawn
-   * without labels in the page's own colours, between these corners. Price pins, school marks and walk lines are
-   * placed from the same coordinates the listings and schools use, so what it shows is true. A walk line is straight
-   * because the walking time is worked out from the straight distance (H.walkMin). */
+  /* Three listed rooms on the three houses: a Featured (Premium) room in the middle, in brass, and two others
+     beside it. Full rooms are left out. Each pin opens its room; pointing at it shows the photo first. */
+  function pinsFor(api) {
+    var list = api.list({ avail: true });
+    var prem = list.filter(function (l) { return l.plan === 'premium'; })[0];
+    // beside it, rooms that are not Featured first (so the one brass pin means Featured), then any other
+    var rest = list.filter(function (l) { return l.plan !== 'premium'; }).concat(list.filter(function (l) { return l.plan === 'premium' && l !== prem; }));
+    var picks = prem ? [rest[0], prem, rest[1]] : rest.slice(0, 3);
+    return picks.map(function (l, i) {
+      if (!l) return null;
+      var title = App.cardTitle(l);
+      return { house: i, href: '/room/' + l.id, tag: H.peso(l.price), brass: l.plan === 'premium',
+        label: title + ', ' + H.peso(l.price) + ' ' + t('/ month'),
+        card: '<img src="' + H.photo(l.photos[0], 640) + '" alt="" width="640" height="400" loading="lazy" decoding="async"><span><b>' + esc(title) + '</b><em>' + esc(H.nearText(l)) + '</em>' +
+          (l.sample ? '<span class="xt">' + esc(t('Sample')) + '</span>' : '') + '</span>' };
+    }).filter(Boolean);
+  }
+
+  /* ---------------- 2. Open rooms, filtered by kind in place ---------------- */
+  var kindNow = '';
+  function openList(api) { return api.list(kindNow ? { avail: true, types: [kindNow] } : { avail: true }); }
+  function gridHtml(api) {
+    return openList(api).slice(0, 8).map(function (l, i) { return api.card(l, i < 4, {}); }).join('');
+  }
+  function seeAll(api) {
+    var s = kindNow ? { avail: true, types: [kindNow] } : { avail: true }, n = api.count(s);
+    return '<a class="x-see hm-see" href="' + api.url(s) + '" data-link>' + esc(t('See all {n}', { n: n })) + H.icon('arrow-right') + '</a>';
+  }
+  function openSec(api) {
+    var all = api.list({});
+    var head = function (inner) { return '<section class="hm-sec hm-open" aria-labelledby="hm-open-t">' + inner + '</section>'; };
+    if (!all.length && window.ECS && !ECS.listingsLoaded) return head('<h2 id="hm-open-t" class="x-h2">' + esc(t('Open now near schools and work')) + '</h2><div class="hm-wait">' + H.loadingRows(3) + '</div>');
+    if (!all.length && window.ECS && ECS.listingsFailed) return head('<h2 id="hm-open-t" class="x-h2">' + esc(t('Open now near schools and work')) + '</h2>' + H.loadFailed());
+    if (!all.length) {
+      return head('<div class="hm-empty">' + H.duo('house-line', 'di-2') + '<div><h2 id="hm-open-t" class="x-h2">' + esc(t('The first boarding houses are being added')) + '</h2>' +
+        '<p>' + esc(t('We review every listing before it goes live. Have a place to rent out? You can list it now.')) + '</p></div>' +
+        '<a class="xb" href="/list" data-link>' + esc(t('Become a Keeper')) + '</a></div>');
+    }
+    if (kindNow && !api.count({ avail: true, types: [kindNow] })) kindNow = '';
+    var kinds = HAVN_ROOM_TYPES.filter(function (k) { return api.count({ avail: true, types: [k] }) > 0; });
+    var chip = function (k, label, icon) {
+      var on = kindNow === k;
+      return '<button type="button" class="hm-kchip' + (on ? ' on' : '') + '" data-kind="' + esc(k) + '" aria-pressed="' + on + '"><i>' + H.duo(icon) + '</i>' + esc(label) + '</button>';
+    };
+    return head(
+      '<div class="hm-head"><div><h2 id="hm-open-t" class="x-h2">' + esc(t('Open now near schools and work')) + '</h2>' +
+        '<p class="x-small">' + esc(t('Walking times are estimates, from the pin to the school.')) + '</p></div>' + seeAll(api) + '</div>' +
+      (kinds.length > 1 ? '<div class="hm-kinds" role="group" aria-label="' + esc(t('Kind of room')) + '">' + chip('', t('Every kind'), 'buildings') +
+        kinds.map(function (k) { return chip(k, t(k), KIND_ICON[k] || 'bed'); }).join('') + '</div>' : '') +
+      '<div class="hm-grid" id="hm-grid" aria-live="polite">' + gridHtml(api) + '</div>' + api.sampleNote);
+  }
+
+  /* ---------------- 3. Near your school or work ---------------- */
+  function nearSec(api) {
+    var places = HAVN_SCHOOLS.concat(window.HAVN_LANDMARKS || []).map(function (p) {
+      var list = api.list({ place: 'school:' + p.id });
+      if (!list.length) return null;
+      var close = Math.min.apply(null, list.map(function (l) { return H.walkMin(H.km(l, p)); }));
+      return { p: p, n: list.length, close: close };
+    }).filter(Boolean).sort(function (a, b) { return b.n - a.n || a.close - b.close; }).slice(0, 6);
+    if (places.length < 2) return '';
+    var max = places[0].n;
+    return '<section class="hm-sec" aria-labelledby="hm-near-t"><div class="hm-head"><div><h2 id="hm-near-t" class="x-h2">' + esc(t('Near your school or work')) + '</h2>' +
+      '<p class="x-small">' + esc(t('Rooms within 2 km, and how close the nearest one is.')) + '</p></div></div>' +
+      '<div class="hm-near">' + places.map(function (x) {
+        return '<a class="hm-np" href="' + api.url({ place: 'school:' + x.p.id }) + '" data-link data-rv>' + H.duo(placeIcon(x.p)) +
+          '<b>' + esc(x.p.short) + '</b><span>' + esc(x.n === 1 ? t('1 room nearby') : t('{n} rooms nearby', { n: x.n })) + '</span>' +
+          (x.close <= 25 ? '<span class="hm-np-w">' + H.duo('person-simple-walk') + esc(t('Nearest: about {n} min walk', { n: x.close })) + '</span>' : '') +
+          '<span class="hm-bar" aria-hidden="true"><i style="--w:' + Math.max(12, Math.round(x.n / max * 100)) + '%"></i></span></a>';
+      }).join('') + '</div></section>';
+  }
+
+  /* ---------------- 4. For Keepers ---------------- */
+  function kband() {
+    return '<section class="hm-kband x-grain" aria-labelledby="hm-kb-t" data-rv><span class="hm-glow" aria-hidden="true"></span><div class="hm-kband-in">' +
+      '<div class="hm-kb-copy"><span class="xt hm-kb-tag">' + H.duo('key') + esc(t('For Keepers')) + '</span>' +
+        '<h2 id="hm-kb-t" class="x-h2">' + esc(t('Have rooms to rent? List them free.')) + '</h2>' +
+        '<p>' + esc(t('Renters near your place find you, save you and message you. We check every listing within a day.')) + '</p>' +
+        '<a class="xb xb-brass xb-lg xb-shine" href="/list" data-link>' + esc(t('List my place')) + H.duo('arrow-right', 'go') + '</a></div>' +
+      '<div class="hm-kb-art hx-house" id="hm-house" data-step="0" aria-hidden="true"></div>' +
+    '</div></section>';
+  }
+
+  /* ---------------- 5. Every place, as plain links ---------------- */
+  function placesNav(api) {
+    var places = HAVN_SCHOOLS.concat(window.HAVN_LANDMARKS || []);
+    return '<nav class="hm-places" aria-labelledby="hm-pl-t"><h2 id="hm-pl-t">' + esc(t('Browse rooms by place')) + '</h2><ul>' +
+      places.map(function (p) { return '<li><a href="' + api.url({ place: 'school:' + p.id }) + '" data-link>' + esc(t('Rooms near {place}', { place: p.short })) + '</a></li>'; }).join('') +
+      '</ul></nav>';
+  }
+
+  var scene = null;
+  HV.render = function (host, api) {
+    if (scene) { scene.destroy(); scene = null; }
+    host.innerHTML = '<div class="hm">' + hero(api) +
+      '<div class="x-shell hm-body">' + openSec(api) + nearSec(api) + kband() + placesNav(api) + '</div>' +
+      api.footScene + '</div>';
+    var heroEl = $('#hm-hero', host);
+    if (window.Scene) {
+      scene = Scene.mount(heroEl, { toggle: true, seed: 11, landMaxNarrow: 230, housesWide: [.705, .815, .925], palmsWide: [.655, .76, .87, .985, .42, .07], pins: pinsFor(api) });
+      Scene.rotate($('#hm-rot', host));
+      var house = $('#hm-house', host);
+      if (house) {
+        var photos = api.list({}).slice(0, 5).map(function (l) { return H.photo(l.photos[0], 640); });
+        house.innerHTML = Scene.house({ night: true, photos: photos, price: H.peso(3500) + t('/mo'), bubbles: false });
+        Scene.onSeen(house, function () { Scene.build(house, 4, 420); }, '0px 0px -20% 0px');
+      }
+      Scene.reveal(host);
+    }
+    bindKinds(host, api);
+  };
+
+  /* The row of kinds filters the rooms in place: the grid fades out, the new rooms rise in one after another. */
+  function bindKinds(host, api) {
+    var row = $('.hm-kinds', host), grid = $('#hm-grid', host);
+    if (!row || !grid) return;
+    row.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-kind]'); if (!b || b.classList.contains('on')) return;
+      kindNow = b.getAttribute('data-kind');
+      $$('[data-kind]', row).forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+      var see = $('.hm-see', host); if (see) see.outerHTML = seeAll(api);
+      var draw = function () {
+        grid.innerHTML = gridHtml(api);
+        if (!(window.Scene && Scene.RM)) $$('.card', grid).forEach(function (c, i) { c.style.setProperty('--cd', (i * 55) + 'ms'); c.classList.add('hm-in'); });
+        grid.classList.remove('swap');
+      };
+      if (window.Scene && Scene.RM) return draw();
+      grid.classList.add('swap'); setTimeout(draw, 130);
+    });
+  }
+
+  /* Phones: the bottom bar slides away while scrolling down the home page and comes back on the way up. */
+  var lastY = 0;
+  window.addEventListener('scroll', function () {
+    var nav = document.getElementById('bottom-nav'), home = document.getElementById('view-home');
+    if (!nav) return;
+    if (!home || home.hidden || !home.querySelector('.hm')) { nav.classList.remove('away'); return; }
+    var y = window.scrollY; if (Math.abs(y - lastY) < 6) return;
+    nav.classList.toggle('away', y > lastY && y > 240); lastY = y;
+  }, { passive: true });
+
+  /* ---------------- The street plan (About page) ----------------
+   * /assets/scene/davao-streets.webp: the real streets of central Davao (OpenStreetMap), drawn without labels in the
+   * page's own colours, between these corners. Price pins, school marks and walk lines are placed from the same
+   * coordinates the listings and schools use, so what it shows is true. A walk line is straight because the walking
+   * time is worked out from the straight distance (H.walkMin). */
   var PLAN = { w: 125.59006277473048, s: 7.06030449360577, e: 125.63093722526759, n: 7.094694865678051 };
   var PLAN_LABELS = ['usep', 'addu', 'um', 'ddc', 'spc', 'nccc-vp', 'city-hall'];
   function mercY(lat) { return Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); }
@@ -67,9 +204,7 @@
       shown.push({ l: l, a: a, b: b, min: min, school: walk ? d.school : null });
     });
     var placed = [], pins = '', walked = {};
-    // A room very close to its school: the minutes go above the price and the school's name under its dot, so nothing covers anything.
     var near = function (s) { return Math.sqrt(Math.pow(s.a.x - s.b.x, 2) + Math.pow(s.a.y - s.b.y, 2)) < 11 && s.a.y > 20; }, under = {};
-    // ...and when the school is above the room, the price hangs below its point instead of standing on it.
     var down = function (s) { return !!s.school && near(s) && s.b.y < s.a.y - 2 && s.a.y < 86; };
     shown.forEach(function (s) { if (s.school) { walked[s.school.id] = true; if (near(s) && s.b.y >= s.a.y - 2) under[s.school.id] = true; } });
     Object.keys(walked).concat(PLAN_LABELS).forEach(function (id, n, all) {
@@ -79,7 +214,7 @@
       for (var i = 0; i < placed.length; i++) if (Math.abs(placed[i].x - q.x) < 14 && Math.abs(placed[i].y - q.y) < 6) return;
       if (!walked[id]) for (var k = 0; k < shown.length; k++) if (Math.abs(shown[k].a.x - q.x) < 12 && Math.abs(shown[k].a.y - q.y) < 8) return;
       placed.push(q);
-      pins += '<span class="plan-pin' + (q.x > 82 ? ' flip' : '') + (walked[id] ? ' on' : '') + (under[id] ? ' under' : '') + '" style="left:' + pc(q.x) + ';top:' + pc(q.y) + '"><i></i>' + H.esc(p.short) + '</span>';
+      pins += '<span class="plan-pin' + (q.x > 82 ? ' flip' : '') + (walked[id] ? ' on' : '') + (under[id] ? ' under' : '') + '" style="left:' + pc(q.x) + ';top:' + pc(q.y) + '"><i></i>' + esc(p.short) + '</span>';
     });
     var lines = '', marks = '';
     shown.forEach(function (s) {
@@ -87,244 +222,18 @@
       if (s.school) {
         lines += '<line data-for="' + l.id + '" x1="' + s.b.x.toFixed(2) + '" y1="' + s.b.y.toFixed(2) + '" x2="' + s.a.x.toFixed(2) + '" y2="' + s.a.y.toFixed(2) + '" vector-effect="non-scaling-stroke"/>';
         var close = near(s);
-        marks += '<span class="plan-walk' + (close ? ' by-pin' : '') + (down(s) ? ' below' : '') + '" data-for="' + l.id + '" style="left:' + pc(close ? s.a.x : (s.a.x + s.b.x) / 2) + ';top:' + pc(close ? s.a.y : (s.a.y + s.b.y) / 2) + '">' + H.icon('walk') + H.esc(t('About {n} min', { n: s.min })) + '</span>';
+        marks += '<span class="plan-walk' + (close ? ' by-pin' : '') + (down(s) ? ' below' : '') + '" data-for="' + l.id + '" style="left:' + pc(close ? s.a.x : (s.a.x + s.b.x) / 2) + ';top:' + pc(close ? s.a.y : (s.a.y + s.b.y) / 2) + '">' + H.icon('walk') + esc(t('About {n} min', { n: s.min })) + '</span>';
       }
-      marks += '<a class="plan-price' + (down(s) ? ' down' : '') + '" data-for="' + l.id + '" href="/room/' + l.id + '" data-link style="left:' + pc(s.a.x) + ';top:' + pc(s.a.y) + '" aria-label="' + H.esc(App.cardTitle(l) + ', ' + H.peso(l.price) + ' ' + t('/ month')) + '"><b>' + H.peso(l.price) + '</b></a>';
+      marks += '<a class="plan-price' + (down(s) ? ' down' : '') + '" data-for="' + l.id + '" href="/room/' + l.id + '" data-link style="left:' + pc(s.a.x) + ';top:' + pc(s.a.y) + '" aria-label="' + esc(App.cardTitle(l) + ', ' + H.peso(l.price) + ' ' + t('/ month')) + '"><b>' + H.peso(l.price) + '</b></a>';
     });
-    return '<figure class="plan" aria-label="' + H.esc(t('Street map of central Davao')) + '">' +
+    return '<figure class="plan" aria-label="' + esc(t('Street map of central Davao')) + '">' +
       '<div class="plan-map"><img class="plan-img" src="/assets/scene/davao-streets-920.webp" srcset="/assets/scene/davao-streets-920.webp 920w, /assets/scene/davao-streets.webp 1840w" sizes="(min-width: 1024px) 480px, 100vw" width="920" height="780" alt="" loading="lazy" decoding="async">' +
       '<div class="plan-pins" aria-hidden="true">' + pins + '</div>' +
       '<svg class="plan-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">' + lines + '</svg>' + marks + '</div>' +
-      '<figcaption class="plan-cap">' + (lines ? '<span class="plan-est">' + H.esc(t('Walking times are estimates. A line points to the nearest school; it is not the route.')) + '</span>' : '') +
-      '<a class="plan-open" href="' + api.url({}) + '" data-link>' + H.esc(t('Open the full map')) + H.icon('arrow-right') + '</a>' +
+      '<figcaption class="plan-cap">' + (lines ? '<span class="plan-est">' + esc(t('Walking times are estimates. A line points to the nearest school; it is not the route.')) + '</span>' : '') +
+      '<a class="plan-open" href="' + api.url({}) + '" data-link>' + esc(t('Open the full map')) + H.icon('arrow-right') + '</a>' +
       '<a class="plan-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></figcaption>' +
     '</figure>';
   }
-
   HV.streetPlan = function (list) { return plan({ url: function () { return '/rooms'; } }, list || []); };
-
-  /* One room as a row: the photo, what and where, the walk, who can stay, and what it costs to move in. */
-  function findRow(l, first) {
-    var adv = l.advance == null ? 1 : l.advance, dep = l.deposit == null ? 1 : l.deposit;
-    var title = App.cardTitle(l), bath = l.bath === 'own' ? t('Own CR') : t('Shared CR');
-    var from = (l.rooms || []).some(function (r) { return r.price && r.price !== l.price; });
-    return '<li class="hr' + (l.status === 'full' ? ' is-full' : '') + '" data-id="' + l.id + '"><a href="/room/' + l.id + '" data-link>' +
-      '<img src="' + H.photo(l.photos[0], 640) + '" width="640" height="480" alt="" decoding="async" ' + (first ? 'fetchpriority="high"' : 'loading="lazy"') + '>' +
-      '<span class="hr-b">' +
-        '<span class="hr-t"><b>' + H.esc(title) + '</b>' + (l.sample ? '<span class="tag">' + H.esc(t('Sample')) + '</span>' : '') + '</span>' +
-        (title !== l.name ? '<span class="hr-name">' + H.esc(l.name) + '</span>' : '') +
-        (App.markOn(l) ? '<span class="card-ver hr-ver">' + (App.verIcon || '') + '<span>' + H.esc(t('Verified Keeper')) + '</span></span>' : '') +
-        '<span class="hr-walk">' + H.icon('walk') + '<span>' + H.esc(H.nearText(l)) + '</span></span>' +
-        '<span class="hr-meta">' + H.esc(H.genderLabel(l.gender) + ' · ' + bath) + ' · <em class="st-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</em></span>' +
-        (!l.sample && l.reviewedAt ? '<span class="hr-chk">' + H.icon('check') + '<span>' + H.esc(t('Checked by ECStay on {date}', { date: new Date(l.reviewedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) })) + '</span></span>' : '') +
-        '<span class="hr-price">' + (from ? H.esc(t('From')) + ' ' : '') + '<strong>' + H.peso(l.price) + '</strong> ' + H.esc(t('/ month')) +
-          (adv + dep ? '<small>' + H.esc(t('{amt} to move in', { amt: H.peso(l.price * (adv + dep)) })) + '</small>' : '') + '</span>' +
-      '</span></a></li>';
-  }
-  /* Rooms as rows beside the plan that shows where each one is. With only a handful listed, every room once; with
-     many, the first few that sit on the plan (`total` is how many are listed in all). */
-  function find(api, all, total) {
-    return '<section class="hfind" aria-labelledby="hfind-t">' +
-      '<div class="h-head"><h2 id="hfind-t">' + H.esc(t('Rooms in Davao City')) + '</h2>' +
-        '<p class="hfind-n">' + H.esc(t('{n} listed', { n: total || all.length })) + '</p>' +
-        '<a class="hrow-all" href="' + api.url({}) + '" data-link>' + H.esc(t('See all')) + H.icon('arrow-right') + '</a></div>' +
-      '<div class="hfind-body"><ul class="hfind-list">' + all.map(function (l, n) { return findRow(l, n === 0); }).join('') + '</ul>' +
-      plan(api, all) + '</div></section>';
-  }
-  // Whether a room's pin lands on the street plan (the same margins plan() keeps).
-  function onPlanArea(l) { if (typeof l.lat !== 'number') return false; var a = onPlan(l); return a.x >= 7 && a.x <= 93 && a.y >= 9 && a.y <= 93; }
-  // Pointing at a row lights its pin and walk line on the plan, and the other way round.
-  function bindFind(host) {
-    var sec = host.querySelector('.hfind'); if (!sec) return;
-    var set = function (id) {
-      Array.prototype.forEach.call(sec.querySelectorAll('[data-for], .hr'), function (el) {
-        el.classList.toggle('on', !!id && (el.getAttribute('data-for') || el.getAttribute('data-id')) === id);
-      });
-      sec.classList.toggle('has-on', !!id);
-    };
-    var idOf = function (e) { var el = e.target.closest('.hr, .plan-price'); return el ? el.getAttribute('data-id') || el.getAttribute('data-for') : null; };
-    sec.addEventListener('pointerover', function (e) { if (e.pointerType === 'mouse') set(idOf(e)); });
-    sec.addEventListener('pointerleave', function () { set(null); });
-    sec.addEventListener('focusin', function (e) { set(idOf(e)); });
-    sec.addEventListener('focusout', function () { set(null); });
-    tidyPlan(sec);
-  }
-
-  /* With several rooms on the plan, one label can land on another. Where it would cover something, a school name
-     that no walk line points to is left off first, then a walk time (the row beside the plan says it too). The
-     labels are placed in % of the plan, so this runs again when the plan changes size and once the fonts are in. */
-  var tidyNow = null, tidyT = 0;
-  window.addEventListener('resize', function () { clearTimeout(tidyT); tidyT = setTimeout(function () { if (tidyNow) tidyNow(); }, 150); });
-  function tidyPlan(sec) {
-    var plan = sec.querySelector('.plan'); if (!plan) { tidyNow = null; return; }
-    var all = function (q) { return Array.prototype.slice.call(plan.querySelectorAll(q)); };
-    var walks = all('.plan-walk'), pins = all('.plan-pin'), prices = all('.plan-price');
-    var R = function (e) { return e.getBoundingClientRect(); };
-    var hit = function (a, b) { return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; };
-    var shown = function (e) { return e.style.display !== 'none'; };
-    var run = function () {
-      walks.concat(pins).forEach(function (e) { e.style.display = ''; });
-      if (!plan.offsetWidth) return;   // not shown (phones): nothing to measure
-      pins.forEach(function (s) {
-        if (s.classList.contains('on')) return;
-        var r = R(s);
-        if (prices.concat(walks).some(function (x) { return hit(r, R(x)); })) s.style.display = 'none';
-      });
-      walks.forEach(function (w, i) {
-        var r = R(w), id = w.getAttribute('data-for');
-        if (prices.some(function (p) { return p.getAttribute('data-for') !== id && hit(r, R(p)); }) ||
-            pins.some(function (s) { return shown(s) && hit(r, R(s)); }) ||
-            walks.slice(0, i).some(function (o) { return shown(o) && hit(r, R(o)); })) w.style.display = 'none';
-      });
-    };
-    tidyNow = run;
-    run();
-    requestAnimationFrame(function () { if (tidyNow === run) run(); });   // in case the page was not on screen yet
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (tidyNow === run) run(); });
-  }
-
-  function rowHtml(api, r, idx, list, few) {
-    return '<section class="hrow' + (few ? ' few' : '') + '" aria-labelledby="row-' + idx + '">' +
-      '<div class="h-head"><h2 id="row-' + idx + '">' + H.esc(r.title) + '</h2>' +
-        '<a class="hrow-all" href="' + api.url(r.s) + '" data-link>' + H.esc(t('See all')) + H.icon('arrow-right') + '</a>' +
-      '</div>' +
-      '<div class="hrow-body">' +
-        '<div class="hrow-nav"><button type="button" class="hrow-btn" data-row-step="-1" aria-label="' + H.esc(t('Previous')) + '">' + H.icon('chev-left') + '</button>' +
-        '<button type="button" class="hrow-btn" data-row-step="1" aria-label="' + H.esc(t('Next')) + '">' + H.icon('chev-right') + '</button></div>' +
-      '<div class="hrow-track">' + list.map(function (l) { return api.card(l, false, { single: true, school: r.school }); }).join('') + '</div>' +
-    '</div></section>';
-  }
-
-  /* The rooms. With only a handful listed, one list beside the street plan shows them all once (several rows would
-   * repeat the same rooms). With many, the plan still opens the page with the first 6 rooms that sit on it (in the
-   * list's own order, so paid plans first), then themed rows. In a row, rooms not shown above come first, so each
-   * row opens with something new (a row sorted by price keeps its order); a row with nothing new is left out.
-   * With none yet, a short note instead of an empty page. */
-  function rooms(api) {
-    var all = api.list({});
-    if (!all.length && window.ECS && !ECS.listingsLoaded) return '<section class="h-loading">' + H.loadingRows(3) + '</section>';
-    if (!all.length && window.ECS && ECS.listingsFailed) return '<section class="h-loading">' + H.loadFailed() + '</section>';
-    if (!all.length) {
-      return '<section class="h-empty">' + ic('home', 'h-ic') + '<div><h2>' + H.esc(t('The first boarding houses are being added')) + '</h2>' +
-        '<p>' + H.esc(t('We review every listing before it goes live. Have a place to rent out? You can list it now.')) + '</p></div>' +
-        '<a class="btn btn-primary" href="/list" data-link>' + H.esc(t('Become a Keeper')) + '</a></section>';
-    }
-    if (all.length <= 8) return find(api, all);
-    // The first 6 on the plan whose price pins and walk times do not cover each other (a pin is about 13% of the
-    // plan wide and 7% high; the walk time sits beside it).
-    var seen = {}, first = [];
-    all.filter(onPlanArea).forEach(function (l) {
-      if (first.length >= 6) return;
-      var a = onPlan(l);
-      if (first.some(function (f) { var b = onPlan(f); return Math.abs(a.x - b.x) < 16 && Math.abs(a.y - b.y) < 11; })) return;
-      first.push(l);
-    });
-    first.forEach(function (l) { seen[l.id] = true; });
-    return (first.length >= 3 ? find(api, first, all.length) : '') + rows().map(function (r, i) {
-      var list = api.list(r.s);
-      if (list.length < 2) return '';
-      if (!r.s.sort) list = list.filter(function (l) { return !seen[l.id]; }).concat(list.filter(function (l) { return seen[l.id]; }));
-      var shown = list.slice(0, 8), fresh = shown.filter(function (l) { return !seen[l.id]; }).length;
-      if (!fresh) return '';
-      shown.forEach(function (l) { seen[l.id] = true; });
-      return rowHtml(api, r, i, list, false);
-    }).join('');
-  }
-
-  function kapiStill() {
-    return '<img class="capy-still" src="/assets/capy/kapi.webp" width="360" height="360" alt="" loading="lazy">';
-  }
-
-  /* The close: one band for Keepers (Kapi at an evergreen door: "Open your door."), then a plain list of
-   * "Rooms near ..." links (the pattern rental sites end their home pages with; also crawlable). */
-  function closing(api) {
-    var places = HAVN_SCHOOLS.concat(window.HAVN_LANDMARKS || []);
-    var pt = function (text) { return '<li>' + H.icon('check') + '<span>' + H.esc(t(text)) + '</span></li>'; };
-    return '<section class="end" aria-label="' + H.esc(t('For Keepers')) + '">' +
-      '<div class="end-door">' +
-        '<div class="end-copy"><p class="hero-eyebrow">' + H.esc(t('For Keepers')) + '</p>' +
-          '<h2>' + H.esc(t('Have a place to rent out?')) + ' <span class="end-open">' + H.esc(t('Open your door.')) + '</span></h2>' +
-          '<p>' + H.esc(t('Become a Keeper and open your door to students and young workers in Davao.')) + '</p>' +
-          '<ul class="end-points">' + pt('Free to list') + pt('About 10 minutes') + pt('We review every listing') + '</ul>' +
-          '<a class="btn btn-primary btn-lg" href="/list" data-link>' + H.esc(t('Become a Keeper')) + '</a></div>' +
-        '<div class="end-stage" aria-hidden="true"><span class="hero-arch door"></span>' +
-          '<div class="capy end-kapi" data-capy="stand">' + kapiStill() + '</div></div>' +
-      '</div>' +
-      '<nav class="end-links" aria-labelledby="end-links-t"><h2 id="end-links-t">' + H.esc(t('Browse rooms by place')) + '</h2><ul>' +
-        places.map(function (p) {
-          return '<li><a href="' + api.url({ place: 'school:' + p.id }) + '" data-link>' + H.esc(t('Rooms near {place}', { place: p.short })) + '</a></li>';
-        }).join('') + '</ul></nav>' +
-    '</section>';
-  }
-
-  HV.render = function (host, api) {
-    host.innerHTML = '<div class="home">' + top(api) +
-      '<div class="home-wrap">' +
-        '<div class="h-rows">' + rooms(api) + api.sampleNote + '</div>' +
-      '</div>' +
-      closing(api) + api.footScene +
-    '</div>';
-    bindRows(host);
-    bindFind(host);
-    startCapy(host);
-  };
-
-  /* Kapi the capybara: the painted picture first, then the moving 3D Kapi when the browser can draw it. Since
-   * 19 Nov 2026 the 3D Kapi is made from that same picture (Meshy 7, clips Idle / Wave / Talk / Walk), so the two
-   * match. The picture stays on data saver, slow connections or without WebGL: it breathes, says hello, and hops
-   * when tapped. The one at the top starts when the page is idle; the others when they come near the screen. */
-  function startCapy(host) {
-    var els = Array.prototype.slice.call(host.querySelectorAll('[data-capy]'));
-    if (!els.length) return;
-    els.forEach(function (el, i) {
-      var hello = function () {
-        el.classList.add('talk'); clearTimeout(el.__talkT);
-        el.__talkT = setTimeout(function () { el.classList.remove('talk'); }, 2600);
-      };
-      // The picture's own tap (the 3D Kapi has his own once he is there).
-      el.addEventListener('click', function () { if (el.classList.contains('live')) return; el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); hello(); });
-      el.addEventListener('animationend', function (e) { if (e.animationName === 'capy-hop') el.classList.remove('hop'); });
-    });
-    // The 3D model is about 2.5 MB: skip it on data saver or slow connections (the pictures stay).
-    var net = navigator.connection;
-    if (net && (net.saveData || /(^|-)2g|3g/.test(net.effectiveType || ''))) return;
-    var c = document.createElement('canvas');
-    var ok = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
-    if (!ok) return;
-    var mod = null;
-    var mount = function (el) {
-      mod = mod || import('/assets/js/capy.js');
-      mod.then(function (m) { m.mount(el); }).catch(function () { /* the still picture stays */ });
-    };
-    var rest = els;
-    if (!window.IntersectionObserver) { rest.forEach(mount); return; }
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); mount(e.target); } });
-    }, { rootMargin: '400px 0px' });
-    rest.forEach(function (el) { io.observe(el); });
-  }
-
-  /* Row arrows: scroll a page of cards; disabled at either end, hidden when everything fits. */
-  function bindRows(host) {
-    Array.prototype.forEach.call(host.querySelectorAll('.hrow'), function (sec) {
-      var track = sec.querySelector('.hrow-track'), nav = sec.querySelector('.hrow-nav');
-      var prev = sec.querySelector('[data-row-step="-1"]'), next = sec.querySelector('[data-row-step="1"]');
-      function paint() {
-        var max = track.scrollWidth - track.clientWidth;
-        nav.hidden = max < 4;
-        prev.disabled = track.scrollLeft < 4;
-        next.disabled = track.scrollLeft > max - 4;
-        // the arrows sit at the middle of the photos, on the left and right edges
-        var media = sec.querySelector('.card-media'), body = sec.querySelector('.hrow-body');
-        if (media && body) body.style.setProperty('--mid', (media.getBoundingClientRect().top - body.getBoundingClientRect().top + media.offsetHeight / 2) + 'px');
-      }
-      sec.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-row-step]'); if (!b) return;
-        track.scrollBy({ left: +b.getAttribute('data-row-step') * track.clientWidth * 0.9, behavior: 'smooth' });
-      });
-      track.addEventListener('scroll', paint, { passive: true });
-      if (window.ResizeObserver) new ResizeObserver(paint).observe(track);
-      paint();
-    });
-  }
 })();
