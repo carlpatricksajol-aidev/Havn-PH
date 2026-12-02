@@ -911,6 +911,9 @@
       'Renters who saved your place.': 'Mga renter na nag-save ng lugar mo.',
       'Renters who wrote, 30 days': 'Mga renter na nag-message, 30 araw',
       '{n} waiting for you': '{n} naghihintay sa iyo',
+      '{n} min · {school}': '{n} minuto · {school}',
+      '{km} km · {school}': '{km} km · {school}',
+      'Sound': 'Tunog',
       /* end of round 9 (lead) */
     },
   };

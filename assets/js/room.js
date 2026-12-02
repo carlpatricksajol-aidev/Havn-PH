@@ -141,7 +141,7 @@
           '<p class="room-sub">' + D('map-pin') + '<span>' + H.esc(t('{type} in {area}', { type: t(l.type), area: l.area }) + ' · ' + [l.street, 'Davao City'].filter(Boolean).join(', ')) + '</span></p></div>' +
           '<div class="room-actions">' +
             '<button type="button" class="rp-act" data-share>' + D('export') + '<span>' + H.esc(t('Share')) + '</span></button>' +
-            '<button type="button" class="rp-act save-btn" data-save="' + l.id + '" aria-pressed="' + saved + '">' + D('heart') + '<span data-save-label>' + H.esc(saved ? t('Saved') : t('Save')) + '</span></button>' +
+            '<button type="button" class="rp-act save-btn" data-save="' + l.id + '" aria-pressed="' + saved + '">' + H.jg('heart', { variant: 'duotone', sound: true, fb: D('heart') }) + '<span data-save-label>' + H.esc(saved ? t('Saved') : t('Save')) + '</span></button>' +
           '</div>' +
         '</div>' +
         '<div class="gallery rp-gal" data-slides data-n="' + Math.min(nPh, 5) + '">' +
@@ -189,9 +189,9 @@
                 '<div><b>' + H.esc(t('ECStay team')) + '</b><span>' + H.esc(t('Sample listing: messages come to us')) + '</span></div></div>'
               : '<div class="pc-keeper"><span class="avatar" aria-hidden="true">' + H.esc(initials(kname || t('Keeper'))) + '</span>' +
                 '<div><b>' + H.esc(kname || t('Keeper')) + '</b><span>' + H.esc((kname ? t('Keeper') + ' · ' : '') + (l.reviewedAt ? t('Checked by ECStay on {date}', { date: day(l.reviewedAt) }) : t('On ECStay since {year}', { year: l.host.since }))) + '</span></div></div>') +
-            '<button type="button" class="xb xb-wide xb-shine" data-contact>' + D('chat-circle-dots', 'di-3') + '<span>' + H.esc(contactLabel) + '</span></button>' +
-            (l.plan ? '<div class="pc-reach"><button type="button" class="xb xb-line" data-reach="tel">' + D('phone') + '<span>' + H.esc(t('Call')) + '</span></button>' +
-              '<button type="button" class="xb xb-line" data-reach="sms">' + D('chat-circle-text') + '<span>' + H.esc(t('Text')) + '</span></button></div>' +
+            '<button type="button" class="xb xb-wide xb-shine" data-contact>' + H.jg('message', { sound: true, fb: D('chat-circle-dots', 'di-3') }) + '<span>' + H.esc(contactLabel) + '</span></button>' +
+            (l.plan ? '<div class="pc-reach"><button type="button" class="xb xb-line" data-reach="tel">' + H.jg('phone', { sound: true, fb: D('phone') }) + '<span>' + H.esc(t('Call')) + '</span></button>' +
+              '<button type="button" class="xb xb-line" data-reach="sms">' + H.jg('send', { sound: true, fb: D('chat-circle-text') }) + '<span>' + H.esc(t('Text')) + '</span></button></div>' +
               '<p class="pc-num" data-reach-num hidden></p>' : '') +
             '<p class="pc-note">' + H.esc(t('ECStay is free for renters. You pay the Keeper directly, only after you see the room.')) + '</p>' +
           '</div></aside>' +
@@ -200,8 +200,8 @@
           sameArea.map(function (x) { return App.cardHtml(x, false); }).join('') + '</div></section>' +
         '<div class="contact-bar rp-bar">' +
           '<div class="rp-bar-p"><b class="tnum">' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) + '<span class="cb-status s-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</span></div>' +
-          '<div class="cb-act">' + (l.plan ? '<button type="button" class="xb xb-line cb-call" data-reach="tel" aria-label="' + H.esc(t('Call the Keeper')) + '">' + D('phone') + '</button>' : '') +
-          '<button type="button" class="xb" data-contact>' + D('chat-circle-dots', 'di-3') + '<span>' + H.esc(contactLabel) + '</span></button></div>' +
+          '<div class="cb-act">' + (l.plan ? '<button type="button" class="xb xb-line cb-call" data-reach="tel" aria-label="' + H.esc(t('Call the Keeper')) + '">' + H.jg('phone', { sound: true, fb: D('phone') }) + '</button>' : '') +
+          '<button type="button" class="xb" data-contact>' + H.jg('message', { sound: true, fb: D('chat-circle-dots', 'di-3') }) + '<span>' + H.esc(contactLabel) + '</span></button></div>' +
         '</div>' +
       '</article>' + (window.App && App.footHtml ? App.footHtml() : '');
 

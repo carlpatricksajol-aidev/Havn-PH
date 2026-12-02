@@ -457,14 +457,17 @@
     var keeper = !!(window.ECS && ECS.enabled() && ECS.user) && !!H.store.get('ecs-keeper', false);
     var keeperPage = keeper && page && (/^\/host\/(profile|plans|review)\/?$/.test(path) || (PAGE_PATHS.test(path) && /[?&]from=keeper/.test(location.search)));
     nav.hidden = view === 'room' || (page && (/^\/(signin|messages)/.test(path) || /^\/host\/(new|edit)/.test(path) || (keeper && /^\/host\/?$/.test(path)) || path === A.desk() || document.body.classList.contains('is-auth')));
-    var link = function (href, icon, label, on) { return '<a href="' + href + '" data-link' + (on ? ' aria-current="page"' : '') + '>' + H.icon(icon) + '<span>' + H.esc(t(label)) + '</span></a>'; };
+    // home, map, heart and message move when tapped (Jiggicons, jigg.js); no sound here: the bar is tapped all day.
+    var NI = { home: 1, map: 1, heart: 1, message: 1 };
+    var ni = function (icon) { return NI[icon] ? H.jg(icon, { variant: icon === 'heart' ? 'duotone' : 'outline' }) : H.icon(icon); };
+    var link = function (href, icon, label, on) { return '<a href="' + href + '" data-link' + (on ? ' aria-current="page"' : '') + '>' + ni(icon) + '<span>' + H.esc(t(label)) + '</span></a>'; };
     nav.innerHTML = keeperPage ?
       link('/host', 'home', 'Keeper home') + link('/host?tab=listings', 'building', 'Listings') + link('/host?tab=messages', 'message', 'Messages') + link('/host?tab=account', 'user', 'Account', true) :
-      (keeper ? link('/host', 'home', 'Keeper home') : '<button type="button" data-tab="home" aria-pressed="' + (tab === 'home') + '">' + H.icon('home') + '<span>' + H.esc(t('Home')) + '</span></button>') +
+      (keeper ? link('/host', 'home', 'Keeper home') : '<button type="button" data-tab="home" aria-pressed="' + (tab === 'home') + '">' + ni('home') + '<span>' + H.esc(t('Home')) + '</span></button>') +
       '<button type="button" data-tab="list" aria-pressed="' + (tab === 'list') + '">' + H.icon('list') + '<span>' + H.esc(t('Rooms')) + '</span></button>' +
-      '<button type="button" data-tab="map" aria-pressed="' + (tab === 'map') + '">' + H.icon('map') + '<span>' + H.esc(t('Map')) + '</span></button>' +
+      '<button type="button" data-tab="map" aria-pressed="' + (tab === 'map') + '">' + ni('map') + '<span>' + H.esc(t('Map')) + '</span></button>' +
       (page ? link('/rooms?saved=1', 'heart', 'Saved').replace('</a>', (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</a>') :
-        '<button type="button" data-tab="saved" aria-pressed="' + (tab === 'saved') + '">' + H.icon('heart') + '<span>' + H.esc(t('Saved')) + '</span>' + (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</button>');
+        '<button type="button" data-tab="saved" aria-pressed="' + (tab === 'saved') + '">' + ni('heart') + '<span>' + H.esc(t('Saved')) + '</span>' + (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</button>');
     nav.classList.remove('three');
     nav.classList.toggle('is-keeper', keeperPage);
     // From a page (Help, Keeper standards, an account page) Rooms, Map and Saved open the rooms list. The bar's own
@@ -572,28 +575,53 @@
     if (kinds.length > 1) return area ? t('Rooms in {area}', { area: area }) : l.name;
     return area ? t('{type} in {area}', { type: t(kinds[0]), area: area }) : t(kinds[0]);
   };
+  /* The room card (Carl, 2 Dec: "adding icons as identification instead of long phrases", and the spacing "hurts my
+     eye"). Every card has the same rows in the same order, each one line, so cards side by side line up:
+       the photo (status, heart, Sample) / the title, with the Verified Keeper seal / the house name /
+       the walk, short ("6 min · AdDU") / a row of icons: who can stay, the CR, the room types when there are
+       several, the ECStay check / the price / the money to move in.
+     An icon keeps its words for screen readers and as a tooltip, so nothing is lost, only shown smaller. */
+  var GENDER_ICON = { female: 'gender-female', male: 'gender-male' };
+  function walkShort(l, schoolId) {
+    var d = schoolId ? { school: H.school(schoolId), km: H.km(l, H.school(schoolId)) } : H.schoolsByDistance(l)[0];
+    if (!schoolId && l.landmark && d.km > 3) return l.landmark;
+    var min = H.walkMin(d.km);
+    return min <= 25 ? t('{n} min · {school}', { n: min, school: d.school.short }) : t('{km} km · {school}', { km: d.km.toFixed(1), school: d.school.short });
+  }
+  // One fact: its icon, the words shown (if any) and the full words (read out, and the tooltip).
+  function fact(icons, words, shown, cls) {
+    return '<li' + (cls ? ' class="' + cls + '"' : '') + ' title="' + H.esc(words) + '">' + icons +
+      (shown === words ? '<span>' + H.esc(shown) + '</span>' : (shown ? '<span aria-hidden="true">' + H.esc(shown) + '</span>' : '') + '<span class="x-sr">' + H.esc(words) + '</span>') + '</li>';
+  }
   function cardShell(l, saved, href, school, media, slidesAttr, featured) {
     var bath = l.bath === 'own' ? t('Own CR') : t('Shared CR');
     var kinds = roomKinds(l), title = A.cardTitle(l);
     var from = (l.rooms || []).some(function (r) { return r.price && r.price !== l.price; });
-    var meta = (kinds.length > 1 ? kinds.map(function (k) { return t(k); }).join(', ') + ' · ' : '') + H.genderLabel(l.gender) + ' · ' + bath;
     var verified = A.markOn(l);
     var overBy = featured && S.max && l.price > S.max ? l.price - S.max : 0;
     var adv = l.advance == null ? 1 : l.advance, dep = l.deposit == null ? 1 : l.deposit;
+    var walkFull = H.nearText(l, school);
+    var kindWords = kinds.map(function (k) { return t(k); }).join(', ');
+    // Mixed shows both signs (the two-people icon already means "Shared room" in the room types)
+    var who = GENDER_ICON[l.gender] && l.gender !== 'mixed' ? H.duo(GENDER_ICON[l.gender]) : H.duo('gender-female') + H.duo('gender-male');
+    var facts = fact(who, H.genderLabel(l.gender), '', 'cf-who') +
+      fact(H.duo('toilet'), bath, bath, 'cf-cr') +
+      (kinds.length > 1 ? fact(kinds.map(function (k) { return H.duo(TYPE_ICON[k] || 'bed'); }).join(''), kindWords, '', 'cf-kinds') : '') +
+      (!l.sample && l.reviewedAt ? fact(H.duo('check-circle'), t('Checked by ECStay on {date}', { date: new Date(l.reviewedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) }), '', 'cf-chk') : '');
     return '<article class="card' + (l.status === 'full' ? ' is-full' : '') + '" data-id="' + l.id + '">' +
       '<div class="card-media"' + slidesAttr + '>' + media +
         '<span class="status s-' + l.status + '"><i aria-hidden="true"></i>' + H.esc(H.statusLabel(l)) + '</span>' +
-        '<button type="button" class="heart" data-save="' + l.id + '" aria-pressed="' + saved + '" aria-label="' + H.esc(saved ? t('Remove from saved') : t('Save this room')) + '">' + H.icon('heart') + '</button>' +
+        (l.sample ? '<span class="card-sample">' + H.esc(t('Sample')) + '</span>' : '') +
+        '<button type="button" class="heart" data-save="' + l.id + '" aria-pressed="' + saved + '" aria-label="' + H.esc(saved ? t('Remove from saved') : t('Save this room')) + '">' + H.jg('heart', { variant: 'duotone', sound: true }) + '</button>' +
       '</div>' +
       '<a class="card-body" href="' + href + '" data-link>' +
-        '<h2 class="card-title"><span>' + H.esc(title) + '</span>' + (featured ? '<span class="tag tag-feat">' + H.esc(t('Featured')) + '</span>' : l.sample ? '<span class="tag">' + H.esc(t('Sample')) + '</span>' : '') + '</h2>' +
+        '<h2 class="card-title"><span>' + H.esc(title) + '</span>' +
+          (verified ? '<span class="card-seal" title="' + H.esc(t('Verified Keeper')) + '">' + H.duo('seal-check') + '<span class="x-sr">' + H.esc(t('Verified Keeper')) + '</span></span>' : '') + '</h2>' +
         (title !== l.name ? '<p class="card-name">' + H.esc(l.name) + '</p>' : '') +
-        (verified ? '<p class="card-ver">' + VER_ICON + '<span>' + H.esc(t('Verified Keeper')) + '</span></p>' : '') +
-        '<p class="card-near">' + H.duo('person-simple-walk') + '<span>' + H.esc(H.nearText(l, school)) + '</span></p>' +
-        '<p class="card-meta">' + H.esc(meta) + '<em class="card-st st-' + l.status + '"> · <span>' + H.esc(H.statusLabel(l)) + '</span></em></p>' +
-        (!l.sample && l.reviewedAt ? '<p class="card-chk">' + H.icon('check') + '<span>' + H.esc(t('Checked by ECStay on {date}', { date: new Date(l.reviewedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) })) + '</span></p>' : '') +
-        '<p class="card-price">' + (from ? '<small>' + H.esc(t('From')) + '</small> ' : '') + '<b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) +
-          (adv + dep ? '<span class="card-in">' + H.esc(t('{amt} to move in', { amt: H.peso(l.price * (adv + dep)) })) + '</span>' : '') + '</p>' +
+        '<p class="card-near" title="' + H.esc(walkFull) + '">' + H.duo('person-simple-walk') + '<span aria-hidden="true">' + H.esc(walkShort(l, school)) + '</span><span class="x-sr">' + H.esc(walkFull) + '</span></p>' +
+        '<ul class="card-facts">' + facts + '</ul>' +
+        '<p class="card-price">' + (from ? '<small>' + H.esc(t('From')) + '</small> ' : '') + '<b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) + '</p>' +
+        (adv + dep ? '<p class="card-in">' + H.esc(t('{amt} to move in', { amt: H.peso(l.price * (adv + dep)) })) + '</p>' : '') +
         (overBy ? '<p class="card-over">' + H.esc(t('{amt} over your budget', { amt: H.peso(overBy) })) + '</p>' : '') +
       '</a>' +
     '</article>';
@@ -836,7 +864,7 @@
         '<div class="foot-bar">' +
           '<p class="foot-brand"><img src="/assets/brand/ecstay-mark-light.svg" width="42" height="28" alt=""><span><b class="logo-word">ECStay</b> ' + H.esc(t('Rooms and bedspaces in Davao')) + '</span></p>' +
           '<p class="foot-copy">© 2026 ECStay · Davao City, Philippines</p>' +
-          langButtons('lang-foot') +
+          '<div class="foot-set">' + soundButton() + langButtons('lang-foot') + '</div>' +
         '</div>' +
         '<p class="foot-note">' + H.esc(t('Stock photos are used in sample listings.')) + '</p>' +
       '</div>' +
@@ -844,6 +872,17 @@
   }
 
   A.footHtml = footHtml;   // the room page ends with the same footer
+
+  /* The sound switch (footer): the icons that move also make a quiet sound (jigg.js); this turns it off for this
+     browser. Shown only once the moving icons have loaded (CSS: html.jg-on). */
+  function soundOn() { return !window.ECSJigg || ECSJigg.soundOn(); }
+  function soundButton() {
+    var on = soundOn();
+    return '<button type="button" class="foot-sound" data-sound aria-pressed="' + on + '">' + H.duo(on ? 'speaker-high' : 'speaker-slash') + '<span>' + H.esc(t('Sound')) + '</span></button>';
+  }
+  function redrawSound() { Array.prototype.forEach.call(document.querySelectorAll('[data-sound]'), function (b) { b.outerHTML = soundButton(); }); }
+  document.addEventListener('ecs:sound', redrawSound);
+  document.addEventListener('ecs:jigg', redrawSound);   // the footer was drawn before the setting could be read
 
   /* ---------------- Home ---------------- */
   function homeApi() {
@@ -1266,6 +1305,7 @@
       H.toast(on ? t('Saved') : t('Remove from saved'));
       return;
     }
+    if (e.target.closest('[data-sound]')) { if (window.ECSJigg) ECSJigg.setSound(!ECSJigg.soundOn()); return; }
     if (e.target.closest('[data-open-filters]')) { openFilters(); return; }
     if (e.target.closest('[data-find]')) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
