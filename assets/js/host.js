@@ -1039,6 +1039,9 @@
         if (!pr.full_name || !pr.mobile) { go('/host/profile?welcome=1&next=' + encodeURIComponent('/host/new')); return new Promise(function () {}); }
         if (b) return ECS.listing(b.id);
         if (pr.role === 'admin') return fresh();   // admins own the sample listings: no place limit
+        // The demo Keeper already holds three places on Free, so the limit would hide the form the demo is there to show
+        // (Carl, 2 Dec: /host/new?demo=1 opened "Your plan holds 1 place"). Real Keepers still get the plan page.
+        if (ECS.mode === 'demo') return fresh();
         return ls.filter(function (x) { return x.status !== 'removed'; }).length >= ECS.placeMax(ls) ? full(ls) : fresh();
       }, fresh);
       Promise.all([p, ECS.profile().catch(function () { return {}; })]).then(function (r) {
