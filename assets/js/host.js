@@ -544,17 +544,22 @@
     $$('.kh9-stats [data-count]', host).forEach(function (b) { Scene.onSeen(b, function () { Scene.countUp(b, +b.getAttribute('data-count'), 1100); }, '0px'); });
   }
 
-  /* Renters (people with no listing who did not come to list a place): a plain account page, made from the same
-   * blocks as the Keeper side (kx-sec, kx-card, kx-rows, kl). No greeting, no figures: what they asked about, what
-   * they saved, their own details. */
+  /* Renters (people with no listing who did not come to list a place): their room hunt.
+   * Redesign (Carl, 3 Dec: "the renter's side is too lame"), following a landing-page craft guide he pointed to
+   * (MotionSites' web-builder skill: one focal point, one signature moment, size and space do the work):
+   *   - the painted Davao street, by the time in Davao, with a greeting, where the hunt stands in one line and one
+   *     way on ("Find more rooms");
+   *   - the signature: the rooms they saved stand on that street as price tags on the houses (tap one: the room);
+   *   - the Keepers' replies as chat bubbles, the newest reply first;
+   *   - the saved rooms as big cards in a row;
+   *   - their details in one card; Help and Log out; one line for people who have a place to rent out. */
   function paintRenter() {
-    var d = dash;
+    var d = dash, first = !paintRenter.drawn;
+    paintRenter.drawn = true;
     d.host.innerHTML = HV.demoBar() +
-      '<div class="kx kx-renter"><div class="kx-main">' +
-        '<header class="kx-head"><h1>' + esc(t('Your account')) + '</h1></header>' +
-        renterHome() +
-      '</div></div>';
+      '<div class="kx kx-renter rh' + (first ? ' rh-enter' : '') + '"><div class="kx-main">' + renterHome() + '</div></div>';
     bindDash($('.kx', d.host));
+    bindRenter(d.host);
     // A room unsaved from this page leaves its list (the heart is the site-wide one).
     if (!paintRenter.bound) {
       paintRenter.bound = true;
@@ -562,6 +567,21 @@
         if (dash && !dash.keeper && !dash.firstRun && /^\/host\/?$/.test(location.pathname) && $('.kx-renter', dash.host)) paintRenter();
       });
     }
+  }
+  // the rooms that stand on the painted street: the saved ones, else the ones asked about (three at most)
+  function renterPins() {
+    var d = dash, list = H.saved.ids().map(H.byId).filter(Boolean);
+    if (!list.length) list = d.rt.map(function (th) { return th.q.listing_ref && H.byId(th.q.listing_ref); }).filter(Boolean);
+    return list.slice(0, 3).map(function (l, i) {
+      var title = App.cardTitle(l), lo = H.priceRange ? H.priceRange(l).lo : l.price;
+      return { house: i, href: '/room/' + l.id, tag: H.peso(lo),
+        label: title + ', ' + (H.priceText ? H.priceText(l) : H.peso(l.price)) + ' ' + t('/ month'),
+        card: '<img src="' + H.photo(l.photos[0], 640) + '" alt="" width="640" height="400" loading="lazy" decoding="async"><span><b>' + esc(title) + '</b><em>' + esc(H.nearText(l)) + '</em></span>' };
+    });
+  }
+  function bindRenter(host) {
+    var el = $('#rh-hero', host); if (!el || !window.Scene) return;
+    Scene.mount(el, { seed: 23, land: .42, landMax: 200, landMaxNarrow: 170, houseScale: 1.12, houses: [.5, .7, .9], housesWide: [.62, .76, .9], palms: [.38, .62, .8, .98], palmsWide: [.56, .7, .84, .97, .3], apo: .78, sunXNarrow: .86, sunYNarrow: .8, parallax: false, pins: renterPins() });
   }
 
   /* ---- First run: signed in to list a place, nothing added yet. One start, the six steps, what to have ready. ---- */
@@ -738,46 +758,58 @@
     return planBlock() + checkBlock() + '<section class="kx-sec"><h2>' + esc(t('Your account')) + '</h2>' + linkRows(true) + '</section>' + (ECS.mode === 'demo' ? outboxHtml(dash.out, true) : '');
   }
 
-  /* ---- People with no listing: a short account page ---- */
-  /* The renter's account page, top to bottom: the rooms they asked about (photo, name, area and price, the last
-   * message, where it stands), the rooms they saved (the rooms list's own rows), their details with one Edit link,
-   * then Help and Log out, and one line for people who have a place to rent out. Each thing once. */
   function renterHome() {
-    var d = dash, name = d.p.full_name || d.user.name || '', saved = H.saved.ids().map(H.byId), SHOW = 4, SAVED = 3;
-    var asked = d.rt.slice(0, SHOW).map(function (th) {
+    var d = dash, name = d.p.full_name || d.user.name || '', firstName = (d.p.first_name || splitName(d.p, d.user)[0] || '').trim();
+    var saved = H.saved.ids().map(H.byId).filter(Boolean), SHOW = 4, SAVED = 6;
+    var h = manilaHour(), part = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
+    // where the hunt stands, in one line
+    var replied = d.rt.filter(function (th) { return th.waiting; }).length, bits = [];
+    if (replied) bits.push(replied === 1 ? t('1 Keeper replied') : t('{n} Keepers replied', { n: replied }));
+    else if (d.rt.length) bits.push(t('Waiting for replies'));
+    if (saved.length) bits.push(saved.length === 1 ? t('1 room saved') : t('{n} rooms saved', { n: saved.length }));
+    var hero = '<section class="rh-hero" id="rh-hero"><div class="rh-in">' +
+        '<p class="rh-kick">' + H.duo('house-line') + '<span>' + esc(t('Your room hunt')) + '</span></p>' +
+        '<h1>' + esc(firstName ? t(part + ', {name}', { name: firstName }) : t(part)) + '</h1>' +
+        '<p class="rh-sub">' + esc(bits.length ? bits.join(' · ') : t('Near your school or work')) + '</p>' +
+        '<a class="xb xb-lg rh-go" href="/rooms" data-link>' + H.duo('magnifying-glass', 'di-3') + '<span>' + esc(t('Find more rooms')) + '</span></a>' +
+      '</div></section>';
+    // the Keepers' replies, newest reply first, each as the bubble it is
+    var threads = d.rt.slice().sort(function (a, b) { return (b.waiting ? 1 : 0) - (a.waiting ? 1 : 0); }).slice(0, SHOW);
+    var asked = threads.map(function (th) {
       var last = th.msgs[th.msgs.length - 1], mine = last.sender_role === th.role, r = th.room;
       var RL = th.q.listing_ref && H.byId ? H.byId(th.q.listing_ref) : null;
       var meta = [r.area, RL && H.priceText ? t('{p} a month', { p: H.priceText(RL) }) : r.price ? t('from {p} a month', { p: H.peso(r.price) }) : ''].filter(Boolean).join(' · ');
-      return '<li><a class="kl ra" href="/messages/' + esc(th.q.id) + '" data-link>' +
+      return '<li><a class="kl ra rh-th' + (th.waiting ? ' new' : '') + '" href="/messages/' + esc(th.q.id) + '" data-link>' +
         '<span class="kl-img">' + (r.photo ? '<img src="' + esc(H.photo(r.photo, 640)) + '" alt="" loading="lazy">' : H.icon('home')) + '</span>' +
-        '<span class="kl-b"><span class="kl-t"><b>' + esc(r.name) + '</b></span>' +
+        '<span class="kl-b"><span class="kl-t"><b>' + esc(r.name) + '</b><time>' + esc(ago(last.created_at)) + '</time></span>' +
           (meta ? '<span class="kl-m">' + esc(meta) + '</span>' : '') +
-          '<span class="ra-last">' + esc((mine ? t('You') + ': ' : '') + (last.body || '')) + '</span>' +
-          '<span class="ra-state' + (th.waiting ? ' new' : '') + '"><i aria-hidden="true"></i><span>' + esc(t(th.waiting ? 'The Keeper replied' : 'Waiting for the Keeper')) + '</span>' +
-            '<time>' + esc(ago(last.created_at)) + '</time></span>' +
+          '<span class="rh-bub ' + (mine ? 'mine' : 'theirs') + '">' + esc((mine ? t('You') + ': ' : '') + (last.body || '')) + '</span>' +
+          '<span class="ra-state' + (th.waiting ? ' new' : '') + '"><i aria-hidden="true"></i><span>' + esc(t(th.waiting ? 'The Keeper replied' : 'Waiting for the Keeper')) + '</span></span>' +
         '</span>' + H.icon('chev-right') + '</a></li>';
     }).join('');
     var rooms = saved.slice(0, SAVED).map(function (l) { return App.cardHtml(l, false, { single: true }); }).join('');
-    var fact = function (label, value) {
-      return '<div><dt>' + esc(t(label)) + '</dt><dd' + (value ? '' : ' class="none"') + '>' + esc(value || t('Not added yet')) + '</dd></div>';
-    };
-    return '<section class="kx-sec"><div class="kx-sec-h"><h2>' + esc(t('Rooms you asked about')) + '</h2>' +
+    var mob = ECS.showMobile(d.p.mobile || ''), mail = d.p.email || d.user.email || '';
+    return hero +
+      '<section class="kx-sec rh-sec"><div class="kx-sec-h"><h2>' + esc(t('Rooms you asked about')) + '</h2>' +
         (d.rt.length > SHOW ? '<a class="kx-more" href="/messages" data-link>' + esc(t('All messages')) + '</a>' : '') + '</div>' +
-        (asked ? '<ul class="kx-card kx-rows">' + asked + '</ul>' :
-          '<div class="kx-card rx-empty"><p><b>' + esc(t('No messages yet.')) + '</b> ' + esc(t('When you ask a Keeper about a room, the conversation shows here.')) + '</p>' +
-            '<a class="btn btn-primary" href="/rooms" data-link>' + esc(t('Find a room')) + '</a></div>') +
+        (asked ? '<ul class="kx-card kx-rows rh-rows">' + asked + '</ul>' :
+          '<div class="kx-card rx-empty rh-empty">' + H.duo('chat-circle-dots') + '<p><b>' + esc(t('No messages yet.')) + '</b> ' + esc(t('When you ask a Keeper about a room, the conversation shows here.')) + '</p></div>') +
       '</section>' +
-      '<section class="kx-sec"><div class="kx-sec-h"><h2>' + esc(t('Saved rooms')) + '</h2>' +
-        (saved.length > SAVED ? '<a class="kx-more" href="/rooms?saved=1" data-link>' + esc(t('See all {n}', { n: saved.length })) + '</a>' : '') + '</div>' +
-        (rooms ? '<div class="kx-card rx-saved">' + rooms + '</div>' :
-          '<p class="kx-card kx-none rx-none">' + H.icon('heart') + '<span><b>' + esc(t('Nothing saved yet.')) + '</b> ' + esc(t('Tap the heart on a room to keep it here and compare later.')) + '</span></p>') +
+      '<section class="kx-sec rh-sec"><div class="kx-sec-h"><h2>' + esc(t('Saved rooms')) + '</h2>' +
+        (saved.length > SAVED ? '<a class="kx-more" href="/rooms?saved=1" data-link>' + esc(t('See all {n}', { n: saved.length })) + '</a>' :
+          saved.length ? '<a class="kx-more" href="/rooms?saved=1" data-link>' + esc(t('Open the list')) + '</a>' : '') + '</div>' +
+        (rooms ? '<div class="rh-saved">' + rooms + '</div>' :
+          '<p class="kx-card kx-none rx-none rh-empty">' + H.duo('heart') + '<span><b>' + esc(t('Nothing saved yet.')) + '</b> ' + esc(t('Tap the heart on a room to keep it here and compare later.')) + '</span></p>') +
       '</section>' +
-      '<section class="kx-sec"><div class="kx-sec-h"><h2 id="rx-me">' + esc(t('Your details')) + '</h2>' +
-        '<a class="kx-more" href="/host/profile" data-link aria-describedby="rx-me">' + esc(t('Edit')) + '</a></div>' +
-        '<dl class="kx-card rx-facts">' + fact('Name', name) + fact('Mobile number', ECS.showMobile(d.p.mobile || '')) + fact('Email', d.p.email || d.user.email || '') + '</dl>' +
+      '<section class="kx-sec rh-sec"><h2 class="x-sr" id="rx-me">' + esc(t('Your details')) + '</h2>' +
+        '<div class="rh-me"><span class="rh-av" aria-hidden="true">' + esc(initials(name || mail || '?')) + '</span>' +
+          '<dl class="rx-facts rh-facts"><div><dt>' + esc(t('Name')) + '</dt><dd' + (name ? '' : ' class="none"') + '>' + esc(name || t('Not added yet')) + '</dd></div>' +
+            '<div><dt>' + esc(t('Mobile number')) + '</dt><dd' + (mob ? '' : ' class="none"') + '>' + esc(mob || t('Not added yet')) + '</dd></div>' +
+            '<div><dt>' + esc(t('Email')) + '</dt><dd' + (mail ? '' : ' class="none"') + '>' + esc(mail || t('Not added yet')) + '</dd></div></dl>' +
+          '<a class="xb xb-line rh-edit" href="/host/profile" data-link aria-describedby="rx-me">' + H.duo('pencil-simple') + '<span>' + esc(t('Edit')) + '</span></a></div>' +
       '</section>' +
-      '<p class="rx-links"><a href="/help" data-link>' + esc(t('Help')) + '</a><button type="button" data-signout>' + esc(t('Log out')) + '</button></p>' +
-      '<p class="rx-keeper">' + esc(t('Have a place to rent out?')) + ' <a href="/host/new" data-link>' + esc(t('Become a Keeper')) + '</a></p>' +
+      '<a class="rh-keeper" href="/host/new" data-link><span class="rh-kic">' + H.duo('house-line') + '</span><span class="rh-kt"><b>' + esc(t('Have rooms to rent? List them free.')) + '</b><small>' + esc(t('We review every listing')) + '</small></span><span class="xb xb-brass">' + esc(t('Become a Keeper')) + '</span></a>' +
+      '<p class="rx-links rh-links"><a class="xc" href="/help" data-link>' + H.duo('question') + '<span>' + esc(t('Help')) + '</span></a><button type="button" class="xc" data-signout>' + H.icon('logout') + '<span>' + esc(t('Log out')) + '</span></button></p>' +
       (ECS.mode === 'demo' ? '<div class="rx-demo">' + outboxHtml(d.out, true) +
         '<p class="kx-muted"><a href="/host/review" data-link>' + esc(t('Review queue (try the reviewer side)')) + '</a></p></div>' : '');
   }

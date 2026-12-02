@@ -90,7 +90,10 @@
     out.push('<rect width="' + w + '" height="' + h + '" fill="url(#' + id + 'sky)"/>');
     var skyH = h - L * 1.05;
     // the sun, or the moon and stars
-    var sx = w * (o.sunX || (narrow ? .8 : .87)), sy = Math.max(46, Math.min(skyH * .42, 150)), sr = Math.max(18, Math.min(44, L * .13));
+    // sunXNarrow / sunYNarrow: where it sits on a phone (shares of the width and of the sky), so it can stay clear
+    // of words laid over the sky
+    var sx = w * ((narrow && o.sunXNarrow) || o.sunX || (narrow ? .8 : .87)), sr = Math.max(18, Math.min(44, L * .13));
+    var sy = narrow && o.sunYNarrow ? skyH * o.sunYNarrow : Math.max(46, Math.min(skyH * .42, 150));
     out.push('<g class="sc-l" data-d=".34">');
     out.push('<circle cx="' + f1(sx) + '" cy="' + f1(sy) + '" r="' + f1(sr * 4.2) + '" fill="url(#' + id + 'glow)"/>');
     if (!night) out.push('<circle cx="' + f1(sx) + '" cy="' + f1(sy) + '" r="' + f1(sr) + '" fill="' + P.sun + '"/>');
@@ -179,7 +182,7 @@
    *             text on the pin (the price), `card` the HTML shown on hover or focus
    *   onMode    called with true / false when the person switches day and night
    *   plus the painter's own: seed, land, landMax, landMaxNarrow, houses, housesWide, palms, palmsWide, apo, apoH,
-   *   sunX, kapi, houseShift, houseScale */
+   *   sunX, sunXNarrow, sunYNarrow, kapi, houseShift, houseScale */
   S.mount = function (el, o) {
     o = o || {};
     var art = document.createElement('div'); art.className = 'sc-art'; el.insertBefore(art, el.firstChild);

@@ -926,6 +926,14 @@
       'Sent to {name}': 'Naipadala kay {name}',
       'Sent to the ECStay team': 'Naipadala sa ECStay team',
       'Sent to the Keeper': 'Naipadala sa Keeper',
+      'Your room hunt': 'Ang paghahanap mo ng kwarto',
+      '1 Keeper replied': '1 Keeper ang sumagot',
+      '{n} Keepers replied': '{n} Keeper ang sumagot',
+      'Waiting for replies': 'Naghihintay ng sagot',
+      '1 room saved': '1 kwartong naka-save',
+      '{n} rooms saved': '{n} kwartong naka-save',
+      'Find more rooms': 'Maghanap pa ng kwarto',
+      'Open the list': 'Buksan ang listahan',
       /* end of round 9 (lead) */
     },
   };
