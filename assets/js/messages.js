@@ -45,7 +45,7 @@
     if (m.sender_role === 'renter') return firstName(th.q.renter_name) || t('Renter');
     return m.sender_role === 'keeper' ? t('Keeper') : t('ECStay team');
   }
-  function kapi() { return window.Scene && Scene.kapi ? '<span class="msg-kapi">' + Scene.kapi(true) + '</span>' : '<img src="/assets/capy/kapi.webp" width="120" height="120" alt="">'; }
+  function kapi() { return window.Scene && Scene.kapiPose ? '<span class="msg-kapi">' + Scene.kapiPose('bird') + '</span>' : '<img src="/assets/capy/kapi.webp" width="120" height="120" alt="">'; }
   function cover(th) { return th.room.photo ? '<img src="' + esc(H.photo(th.room.photo, 640)) + '" alt="" loading="lazy">' : H.icon('home'); }
 
   /* `embed`: the inbox sits inside the Keeper home. It then stays on that page (the address does not change) and

@@ -772,7 +772,7 @@
         '<h1>' + esc(firstName ? t(part + ', {name}', { name: firstName }) : t(part)) + '</h1>' +
         '<p class="rh-sub">' + esc(bits.length ? bits.join(' · ') : t('Near your school or work')) + '</p>' +
         '<a class="xb xb-lg rh-go" href="/rooms" data-link>' + H.duo('magnifying-glass', 'di-3') + '<span>' + esc(t('Find more rooms')) + '</span></a>' +
-      '</div></section>';
+      '</div><span class="rh-leaves" aria-hidden="true">' + (window.Scene && Scene.leaf ? Scene.leaf('banana', 'kpl-bl') : '') + (window.Scene && Scene.leaf ? Scene.leaf('sprig', 'kpl-tr') : '') + '</span></section>';
     // the Keepers' replies, newest reply first, each as the bubble it is
     var threads = d.rt.slice().sort(function (a, b) { return (b.waiting ? 1 : 0) - (a.waiting ? 1 : 0); }).slice(0, SHOW);
     var asked = threads.map(function (th) {
@@ -793,22 +793,23 @@
       '<section class="kx-sec rh-sec"><div class="kx-sec-h"><h2>' + esc(t('Rooms you asked about')) + '</h2>' +
         (d.rt.length > SHOW ? '<a class="kx-more" href="/messages" data-link>' + esc(t('All messages')) + '</a>' : '') + '</div>' +
         (asked ? '<ul class="kx-card kx-rows rh-rows">' + asked + '</ul>' :
-          '<div class="kx-card rx-empty rh-empty">' + H.duo('chat-circle-dots') + '<p><b>' + esc(t('No messages yet.')) + '</b> ' + esc(t('When you ask a Keeper about a room, the conversation shows here.')) + '</p></div>') +
+          '<div class="kx-card rx-empty rh-empty rh-empty-art"><span class="rh-art">' + (window.Scene && Scene.kapiPose ? Scene.kapiPose('bird') : H.duo('chat-circle-dots')) + '</span><p><b>' + esc(t('No messages yet.')) + '</b> ' + esc(t('When you ask a Keeper about a room, the conversation shows here.')) + '</p></div>') +
       '</section>' +
       '<section class="kx-sec rh-sec"><div class="kx-sec-h"><h2>' + esc(t('Saved rooms')) + '</h2>' +
         (saved.length > SAVED ? '<a class="kx-more" href="/rooms?saved=1" data-link>' + esc(t('See all {n}', { n: saved.length })) + '</a>' :
           saved.length ? '<a class="kx-more" href="/rooms?saved=1" data-link>' + esc(t('Open the list')) + '</a>' : '') + '</div>' +
         (rooms ? '<div class="rh-saved">' + rooms + '</div>' :
-          '<p class="kx-card kx-none rx-none rh-empty">' + H.duo('heart') + '<span><b>' + esc(t('Nothing saved yet.')) + '</b> ' + esc(t('Tap the heart on a room to keep it here and compare later.')) + '</span></p>') +
+          '<div class="kx-card rh-empty rh-empty-art"><span class="rh-art">' + (window.Scene && Scene.kapiPose ? Scene.kapiPose('bath') : H.duo('heart')) + '</span><p><b>' + esc(t('Nothing saved yet.')) + '</b> ' + esc(t('Tap the heart on a room to keep it here and compare later.')) + '</p></div>') +
       '</section>' +
       '<section class="kx-sec rh-sec"><h2 class="x-sr" id="rx-me">' + esc(t('Your details')) + '</h2>' +
-        '<div class="rh-me"><span class="rh-av" aria-hidden="true">' + esc(initials(name || mail || '?')) + '</span>' +
+        '<div class="rh-me"><span class="rh-sprig" aria-hidden="true">' + (window.Scene && Scene.leaf ? Scene.leaf('sprig', '') : '') + '</span><span class="rh-av" aria-hidden="true">' + esc(initials(name || mail || '?')) + '</span>' +
           '<dl class="rx-facts rh-facts"><div><dt>' + esc(t('Name')) + '</dt><dd' + (name ? '' : ' class="none"') + '>' + esc(name || t('Not added yet')) + '</dd></div>' +
             '<div><dt>' + esc(t('Mobile number')) + '</dt><dd' + (mob ? '' : ' class="none"') + '>' + esc(mob || t('Not added yet')) + '</dd></div>' +
             '<div><dt>' + esc(t('Email')) + '</dt><dd' + (mail ? '' : ' class="none"') + '>' + esc(mail || t('Not added yet')) + '</dd></div></dl>' +
           '<a class="xb xb-line rh-edit" href="/host/profile" data-link aria-describedby="rx-me">' + H.duo('pencil-simple') + '<span>' + esc(t('Edit')) + '</span></a></div>' +
       '</section>' +
-      '<a class="rh-keeper" href="/host/new" data-link><span class="rh-kic">' + H.duo('house-line') + '</span><span class="rh-kt"><b>' + esc(t('Have rooms to rent? List them free.')) + '</b><small>' + esc(t('We review every listing')) + '</small></span><span class="xb xb-brass">' + esc(t('Become a Keeper')) + '</span></a>' +
+      '<div class="rh-kwrap"><span class="rh-kpeek" aria-hidden="true">' + (window.Scene && Scene.kapiPose ? Scene.kapiPose('peek') : '') + '</span>' +
+      '<a class="rh-keeper" href="/host/new" data-link><span class="rh-kic">' + H.duo('house-line') + '</span><span class="rh-kt"><b>' + esc(t('Have rooms to rent? List them free.')) + '</b><small>' + esc(t('We review every listing')) + '</small></span><span class="xb xb-brass">' + esc(t('Become a Keeper')) + '</span></a></div>' +
       '<p class="rx-links rh-links"><a class="xc" href="/help" data-link>' + H.duo('question') + '<span>' + esc(t('Help')) + '</span></a><button type="button" class="xc" data-signout>' + H.icon('logout') + '<span>' + esc(t('Log out')) + '</span></button></p>' +
       (ECS.mode === 'demo' ? '<div class="rx-demo">' + outboxHtml(d.out, true) +
         '<p class="kx-muted"><a href="/host/review" data-link>' + esc(t('Review queue (try the reviewer side)')) + '</a></p></div>' : '');

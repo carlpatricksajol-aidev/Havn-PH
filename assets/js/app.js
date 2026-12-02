@@ -781,7 +781,7 @@
       } else if (S.saved) {
         // Saved has its own words. No account is needed: saved rooms are kept in this browser.
         box.innerHTML =
-          '<div class="empty empty-saved">' + emptyIcon('heart') + '<h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.icon('heart') + '<span>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</span></p>' +
+          '<div class="empty empty-saved">' + (window.Scene && Scene.kapiPose ? '<span class="rx-art" aria-hidden="true">' + Scene.kapiPose('bath') + '</span>' : emptyIcon('heart')) + '<h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.icon('heart') + '<span>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</span></p>' +
             '<a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('Browse rooms')) + '</a></div>';
       } else if (boxOn(S) && results(S, true).length) {
         var c = boxCenter(S.bbox);
@@ -849,6 +849,7 @@
   function footHtml() {
     var a = function (href, label) { return '<a href="' + href + '" data-link>' + H.esc(t(label)) + '</a>'; };
     return '<footer class="foot">' +
+      (window.Scene && Scene.kapiPose ? '<div class="foot-kapi" aria-hidden="true">' + Scene.leaf('sprig', 'fk-sprig') + Scene.kapiPose('nap') + Scene.leaf('leaf', 'fk-leaf') + '</div>' : '') +
       '<div class="foot-in">' +
         '<nav class="foot-cols" aria-label="' + H.esc(t('Site')) + '">' +
           '<div>' + a('/about', 'About') + a('/help', 'Help') + a('/contact', 'Contact') +

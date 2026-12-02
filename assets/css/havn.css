@@ -6851,3 +6851,67 @@ html.mo-on .foot-sound { display: inline-flex; }
 #main .rh-links a, #main .rh-links button { display: inline-flex; align-items: center; gap: 8px; width: auto; height: 40px; min-height: 0; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); font: 650 14.5px/1 var(--f-text); color: var(--ink); text-decoration: none; }
 #main .rh-links a .di, #main .rh-links button .i { width: 18px; height: 18px; color: var(--e700); --duo: var(--b500); --duo-o: .5; }
 @media (hover: hover) and (pointer: fine) { #main .rh-links a:hover, #main .rh-links button:hover { box-shadow: inset 0 0 0 1.5px var(--e400); } }
+
+/* ================= Redesign, Dec 2026 (round 16): Kapi's world =================
+   Carl, 3 Dec: "what do Capybara likes? Is it leaves? ... open to all age", "I don't see the comfortness".
+   Kapi in his hot spring (a calamansi on his head), napping, peeking, with a bird; leaves, a sprig, a banana leaf
+   (scene.js Scene.kapiPose / Scene.leaf). Their motion is small, slow and one way (steam rises, rings spread,
+   "z"s float up), and it stops for people who ask for less motion. */
+.kapi-flat .kp-steam path { transform-box: fill-box; transform-origin: 50% 100%; animation: kp-steam 3.8s ease-in-out infinite; }
+.kapi-flat .kp-steam path + path { animation-delay: 1.9s; }
+@keyframes kp-steam { 0% { transform: translateY(8px); opacity: 0; } 35% { opacity: .9; } 100% { transform: translateY(-12px); opacity: 0; } }
+.kapi-flat .kp-ring { transform-box: fill-box; transform-origin: 50% 50%; animation: kp-ring 3.4s ease-out infinite; }
+.kapi-flat .kp-ring2 { animation-delay: 1.7s; }
+@keyframes kp-ring { 0% { transform: scale(.72); opacity: .95; } 100% { transform: scale(1.28); opacity: 0; } }
+.kapi-flat .kp-z text { animation: kp-z 3s ease-in-out infinite; }
+.kapi-flat .kp-z .kp-z2 { animation-delay: 1s; }
+@keyframes kp-z { 0% { transform: translate(0, 6px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(6px, -10px); opacity: 0; } }
+.kapi-flat .kp-bird { animation: kp-bird 2.6s ease-in-out infinite alternate; }
+@keyframes kp-bird { to { transform: translate(66px, -10px); } }
+.kpl { display: block; }
+
+/* ---------- the renter's page ---------- */
+/* nothing yet: Kapi beside the words (the words had no room before) */
+#main .rh-empty-art { display: flex; align-items: center; gap: 22px; padding: 18px 24px; }
+#main .rh-empty-art > p { flex: 1; min-width: 0; margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink2); }
+#main .rh-empty-art > p b { display: block; margin-bottom: 2px; font: 750 19px/1.2 var(--f-disp); color: var(--ink); }
+#main .rh-art { flex: none; display: block; width: 132px; }
+#main .rh-art .kp-bird { width: 92px; margin-inline: auto; }
+@media (max-width: 520px) { #main .rh-empty-art { flex-direction: column; text-align: center; } #main .rh-art { width: 150px; } }
+/* the street: a banana leaf in the near corner, a sprig at the far one */
+#main .rh-leaves { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; border-radius: inherit; }
+#main .rh-leaves .kpl-bl { position: absolute; left: -34px; bottom: -22px; width: 270px; transform: rotate(6deg); }
+#main .rh-leaves .kpl-tr { position: absolute; right: 16px; top: 14px; width: 52px; transform: rotate(150deg); opacity: .9; }
+#main .rh-hero.is-night .rh-leaves .kpl { filter: brightness(.6) saturate(.85); }
+@media (max-width: 760px) { #main .rh-leaves .kpl-bl { width: 190px; left: -40px; bottom: -26px; } #main .rh-leaves .kpl-tr { width: 40px; } }
+/* the details card: a sprig in its corner */
+#main .rh-me { position: relative; }
+#main .rh-sprig { position: absolute; right: -10px; top: -20px; width: 46px; transform: rotate(14deg); pointer-events: none; }
+/* Become a Keeper: Kapi peeks over the band */
+#main .rh-kwrap { position: relative; margin-top: 60px; }
+#main .rh-kwrap .rh-keeper { margin-top: 0; position: relative; z-index: 1; }
+#main .rh-kpeek { position: absolute; z-index: 2; right: 232px; top: -44px; width: 86px; pointer-events: none; }
+@media (max-width: 640px) { #main .rh-kpeek { right: 22px; width: 72px; top: -37px; } }
+
+/* ---------- /rooms, Saved, nothing yet ---------- */
+#main .browse .empty-saved .rx-art { display: block; width: 150px; margin-bottom: 6px; }
+
+/* ---------- the footer: Kapi naps on its edge ---------- */
+#main .foot { position: relative; margin-top: 92px; }
+#main .foot-kapi { position: absolute; right: max(24px, 8vw); top: -71px; display: flex; align-items: flex-end; gap: 0; pointer-events: none; }
+#main .foot-kapi .kp-nap { width: 86px; }
+#main .foot-kapi .fk-sprig { width: 38px; margin-right: -6px; transform: rotate(-8deg); }
+#main .foot-kapi .fk-leaf { width: 32px; margin-left: -4px; transform: rotate(-24deg) translateY(-2px); }
+/* the light footer beside the map on wide screens has no ledge to nap on */
+@media (min-width: 1024px) { #main .browse:not(.is-saved) .foot-kapi { display: none; } #main .browse:not(.is-saved) .foot { margin-top: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kapi-flat .kp-steam path, .kapi-flat .kp-ring, .kapi-flat .kp-z text, .kapi-flat .kp-bird { animation: none; }
+  .kapi-flat .kp-ring2 { display: none; }
+}
+#main .rh-empty-art, #main .rh-empty-art > p { text-align: left; }
+@media (max-width: 520px) { #main .rh-empty-art, #main .rh-empty-art > p { text-align: center; } }
+/* the art keeps its own shape wherever it sits (older rules size small svgs in cards) */
+#main :is(.rh-art, .rx-art, .foot-kapi, .rh-kpeek, .rh-sprig, .rh-leaves, .msg-kapi, .nf-kapi) svg { height: auto; max-height: none; }
+/* an older .rh-empty > span rule draws a 48px round badge: the art is not that */
+#main .rh-empty > .rh-art { height: auto; border-radius: 0; background: none; display: block; place-items: normal; }

@@ -284,6 +284,80 @@
   }
   S.kapi = function (wave) { return '<svg class="kapi-flat" viewBox="0 0 120 140" aria-hidden="true" focusable="false" overflow="visible">' + kapiInner(wave) + '</svg>'; };
 
+  /* ================= Kapi's world =================
+   * Carl, 3 Dec: "what do Capybara likes? Is it leaves? then maybe add leaves as a good element ... open to all age",
+   * "I don't see the comfortness it gives". What a capybara loves, drawn in the scene's flat style and the brand's
+   * colours: a warm bath (in Japan they soak with a citrus on their head; here it is a calamansi), grass and leaves,
+   * naps, and the birds that sit on them. Decoration only: every piece is aria-hidden.
+   *   Scene.kapiPose('bath' | 'nap' | 'peek' | 'bird')
+   *   Scene.leaf('leaf' | 'sprig' | 'banana' | 'calamansi', cls) */
+  var KW = { e800: '#1D3F35', e700: '#27503F', e600: '#33624F', e500: '#4C7F69', e400: '#73A08B', e200: '#C6DBD0', e100: '#E2EEE7', b500: '#B98B4E', b400: '#CEA265', b300: '#E1BD86' };
+  // Kapi's head (ears, face, eyes open or shut), on the same 120-wide grid as the standing Kapi
+  function kapiHead(shut) {
+    return '<circle cx="33" cy="12" r="7.5" fill="#B0763F"/><circle cx="87" cy="12" r="7.5" fill="#B0763F"/>' +
+      '<circle cx="33" cy="12" r="3.6" fill="#7A4A26"/><circle cx="87" cy="12" r="3.6" fill="#7A4A26"/>' +
+      '<rect x="24" y="6" width="72" height="58" rx="27" fill="#C98B4D"/>' +
+      '<rect x="41" y="29" width="38" height="29" rx="14.5" fill="#8A5A33"/>' +
+      '<ellipse cx="53" cy="37" rx="2.8" ry="2.1" fill="#3B2414"/><ellipse cx="67" cy="37" rx="2.8" ry="2.1" fill="#3B2414"/>' +
+      '<path d="M54 48 Q60 53 66 48" stroke="#3B2414" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+      (shut ? '<path d="M32 25 Q37 29 42 25" stroke="#1B120B" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M78 25 Q83 29 88 25" stroke="#1B120B" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+        : '<circle cx="37" cy="25" r="3.8" fill="#1B120B"/><circle cx="83" cy="25" r="3.8" fill="#1B120B"/><circle cx="38.3" cy="23.7" r="1.2" fill="#fff"/><circle cx="84.3" cy="23.7" r="1.2" fill="#fff"/>') +
+      '<ellipse cx="32" cy="40" rx="5" ry="3" fill="#E89A7C" opacity=".45"/><ellipse cx="88" cy="40" rx="5" ry="3" fill="#E89A7C" opacity=".45"/>';
+  }
+  // a calamansi with its leaf, centred on (x, y)
+  function calamansi(x, y, r) {
+    return '<g transform="translate(' + x + ' ' + y + ')"><circle r="' + r + '" fill="' + KW.b400 + '"/><circle cx="' + (-r * .35) + '" cy="' + (-r * .35) + '" r="' + (r * .32) + '" fill="#fff" opacity=".35"/>' +
+      '<path d="M0 ' + (-r) + ' C' + (r * .6) + ' ' + (-r * 2) + ' ' + (r * 1.7) + ' ' + (-r * 1.9) + ' ' + (r * 1.9) + ' ' + (-r * 1.4) + ' C' + (r * 1.2) + ' ' + (-r * .9) + ' ' + (r * .5) + ' ' + (-r * .9) + ' 0 ' + (-r) + 'Z" fill="' + KW.e600 + '"/></g>';
+  }
+  S.kapiPose = function (pose) {
+    var svg = function (vb, inner, cls) { return '<svg class="kapi-flat kp-' + pose + (cls ? ' ' + cls : '') + '" viewBox="' + vb + '" aria-hidden="true" focusable="false" overflow="visible">' + inner + '</svg>'; };
+    if (pose === 'bath') {
+      // the hot spring: Kapi up to his shoulders, a calamansi on his head, steam and two rings on the water
+      return svg('0 0 160 150',
+        '<g class="kp-steam"><path d="M22 74 q-6 -10 0 -20 q6 -10 0 -20" stroke="' + KW.e200 + '" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>' +
+          '<path d="M138 70 q-6 -10 0 -20 q6 -10 0 -20" stroke="' + KW.e200 + '" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/></g>' +
+        // the far half of the pool, Kapi (a short body: only his shoulders are above the water), the near half of the pool
+        '<ellipse cx="80" cy="118" rx="76" ry="24" fill="' + KW.e200 + '"/>' +
+        '<g transform="translate(20 28)"><ellipse cx="60" cy="86" rx="38" ry="26" fill="#C98B4D"/>' +
+          '<path d="M32 57 Q60 73 88 57 L84 67 Q60 82 36 67Z" fill="' + KW.e800 + '"/>' + kapiHead(true) + calamansi(60, 2, 8) + '</g>' +
+        '<path d="M4 118 Q80 100 156 118 A76 24 0 0 1 4 118Z" fill="' + KW.e200 + '"/>' +
+        '<path d="M4 118 Q80 100 156 118" stroke="' + KW.e100 + '" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".9"/>' +
+        '<g class="kp-ring"><ellipse cx="80" cy="113" rx="46" ry="7" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/></g>' +
+        '<g class="kp-ring kp-ring2"><ellipse cx="80" cy="113" rx="46" ry="7" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/></g>' +
+        '<ellipse cx="80" cy="145" rx="62" ry="4" fill="rgba(0,0,0,.1)"/>');
+    }
+    if (pose === 'peek') {
+      // just his head and two paws over an edge
+      return svg('0 0 120 74', kapiHead(false) + '<rect x="30" y="58" width="20" height="16" rx="8" fill="#B0763F"/><rect x="70" y="58" width="20" height="16" rx="8" fill="#B0763F"/>');
+    }
+    if (pose === 'nap') {
+      return svg('0 0 150 140', '<g transform="translate(0 0)">' + kapiInner(false).replace(/<circle cx="37" cy="25"[^>]*\/><circle cx="83" cy="25"[^>]*\/><circle cx="38.3"[^>]*\/><circle cx="84.3"[^>]*\/>/,
+          '<path d="M32 25 Q37 29 42 25" stroke="#1B120B" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M78 25 Q83 29 88 25" stroke="#1B120B" stroke-width="2.4" fill="none" stroke-linecap="round"/>') + '</g>' +
+        '<g class="kp-z" fill="' + KW.e500 + '" font-family="Bricolage Grotesque, Figtree, sans-serif" font-weight="800"><text x="104" y="22" font-size="16">z</text><text x="118" y="8" font-size="12" class="kp-z2">z</text></g>');
+    }
+    // 'bird': a little bird resting on his head
+    return svg('0 0 120 140', kapiInner(false) +
+      '<g class="kp-bird" transform="translate(66 -8)"><ellipse cx="10" cy="10" rx="11" ry="8" fill="' + KW.b400 + '"/><circle cx="19" cy="4" r="6" fill="' + KW.b400 + '"/>' +
+        '<path d="M24 4 L30 6 L24 8Z" fill="' + KW.e700 + '"/><circle cx="20.5" cy="3" r="1.4" fill="#1B120B"/><path d="M2 9 Q8 2 14 9 Q8 13 2 9Z" fill="' + KW.b500 + '"/></g>');
+  };
+  S.leaf = function (kind, cls) {
+    var svg = function (vb, inner) { return '<svg class="kpl kpl-' + kind + (cls ? ' ' + cls : '') + '" viewBox="' + vb + '" aria-hidden="true" focusable="false" overflow="visible">' + inner + '</svg>'; };
+    if (kind === 'calamansi') return svg('-12 -24 30 36', calamansi(0, 0, 9));
+    if (kind === 'banana') {
+      // a big banana leaf: a long blade, its rib, and the tears it always has
+      return svg('0 0 220 120', '<path d="M6 112 C40 60 120 8 214 6 C186 46 110 104 6 112Z" fill="' + KW.e600 + '"/>' +
+        '<path d="M6 112 C60 80 140 30 214 6" stroke="' + KW.e800 + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+        '<path d="M70 82 L96 96 M110 56 L136 70 M146 34 L170 46 M58 70 L66 52 M98 46 L104 28 M136 26 L140 12" stroke="' + KW.e800 + '" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>');
+    }
+    if (kind === 'sprig') {
+      return svg('0 0 64 64', '<path d="M8 60 C20 44 30 30 44 8" stroke="' + KW.e700 + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+        '<path d="M44 8 C56 6 62 14 58 24 C48 26 42 18 44 8Z" fill="' + KW.e500 + '"/>' +
+        '<path d="M30 28 C22 18 10 20 6 28 C14 36 26 36 30 28Z" fill="' + KW.e400 + '"/>' +
+        '<path d="M22 44 C34 40 44 46 44 54 C32 58 24 52 22 44Z" fill="' + KW.e600 + '"/>');
+    }
+    return svg('0 0 48 30', '<path d="M2 20 C10 4 34 2 46 10 C34 22 12 28 2 20Z" fill="' + KW.e500 + '"/><path d="M4 19 C16 14 30 10 44 10" stroke="' + KW.e700 + '" stroke-width="2" fill="none" stroke-linecap="round"/>');
+  };
+
   /* ================= the boarding house that builds itself =================
    * opts: night (default true), photos (up to 5 image URLs for the windows), price (text on the tag), bubbles
    * (false: no speech bubbles), ask / reply (the bubbles' words), kapi (false: no Kapi by the door).
