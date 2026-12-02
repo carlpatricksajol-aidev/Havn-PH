@@ -14,7 +14,7 @@
   /* A two-tone icon (Phosphor duotone, MIT, in /assets/icons/duo.svg): the line in currentColor, the fill in
    * var(--duo) at var(--duo-o). Used by the redesigned screens (Dec 2026); the line icons above stay elsewhere. */
   H.duo = function (name, cls) {
-    return '<svg class="di' + (cls ? ' ' + cls : '') + '" aria-hidden="true" focusable="false"><use href="/assets/icons/duo.svg?v=2#d-' + name + '"/></svg>';
+    return '<svg class="di' + (cls ? ' ' + cls : '') + '" aria-hidden="true" focusable="false"><use href="/assets/icons/duo.svg?v=3#d-' + name + '"/></svg>';
   };
 
   H.peso = function (n) { return '₱' + Number(n).toLocaleString('en-PH'); };

@@ -5829,3 +5829,7 @@ body:has(.e9) .site-header { display: none; }
   .e9 .e9-tile:has(> input:checked) .e9-ti, .e9 .e9-tile:active, .e9 .e9-chip:active, .e9 .e9-chip:has(> input:checked) .di, .e9 .e9-walk, .e9 .e9-sb:active, .e9 .e9-idea:active, .dlg-wrap.e9-cele .dlg { transform: none !important; }
   .e9 .e9-chk { transform: none; }
 }
+
+/* ================= Redesign, Dec 2026 (round 10): /rooms (app.js browse, map.js pins) and the room card everywhere ================= */
+
+/* ================= Redesign, Dec 2026 (round 10): the room page (room.js, root .room) ================= */
