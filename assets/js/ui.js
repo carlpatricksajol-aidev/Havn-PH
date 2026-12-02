@@ -9,22 +9,22 @@
   };
 
   H.icon = function (name, cls) {
-    return '<svg class="i ' + (cls || '') + '" aria-hidden="true" focusable="false"><use href="#i-' + name + '"/></svg>';
+    return '<svg class="i ' + (cls || '') + '" data-i="' + name + '" aria-hidden="true" focusable="false"><use href="#i-' + name + '"/></svg>';
   };
   /* A two-tone icon (Phosphor duotone, MIT, in /assets/icons/duo.svg): the line in currentColor, the fill in
    * var(--duo) at var(--duo-o). Used by the redesigned screens (Dec 2026); the line icons above stay elsewhere. */
   H.duo = function (name, cls) {
-    return '<svg class="di' + (cls ? ' ' + cls : '') + '" aria-hidden="true" focusable="false"><use href="/assets/icons/duo.svg?v=4#d-' + name + '"/></svg>';
+    return '<svg class="di' + (cls ? ' ' + cls : '') + '" data-i="' + name + '" aria-hidden="true" focusable="false"><use href="/assets/icons/duo.svg?v=4#d-' + name + '"/></svg>';
   };
-  /* An icon that moves (and, with sound: true, makes a quiet sound) when its button is pressed: a Jiggicon, loaded by
-   * jigg.js (Carl, 2 Dec). fb is the plain icon drawn beside it; CSS shows the plain one until the moving one is ready,
-   * so a page never shows an empty button. Names: heart, message, phone, home, map, star, send (the free set in use).
-   * o: { fb: html, variant: 'outline' | 'solid' | 'duotone', animate: 'click' | 'hover', sound: bool, cls } */
-  H.jg = function (name, o) {
-    o = o || {};
-    var fb = (o.fb || H.icon(name)).replace('class="', 'class="jg-fb ');
-    return '<jigg-icon class="jg' + (o.cls ? ' ' + o.cls : '') + '" name="' + name + '" variant="' + (o.variant || 'outline') + '" animate="' + (o.animate || 'click') + '"' +
-      (o.sound ? ' sound' : '') + ' aria-hidden="true"></jigg-icon>' + fb;
+  /* What a place costs a month: one price, or the lowest to the highest when its rooms cost different amounts
+   * ("₱5,200–7,500"). Carl, 3 Dec, about "From ₱5,200": "what is this 'From (Price)' means?" */
+  H.priceRange = function (l) {
+    var ps = (l.rooms || []).map(function (r) { return +r.price || 0; }).filter(Boolean);
+    return ps.length ? { lo: Math.min.apply(null, ps), hi: Math.max.apply(null, ps) } : { lo: l.price, hi: l.price };
+  };
+  H.priceText = function (l) {
+    var r = H.priceRange(l);
+    return r.hi > r.lo ? H.peso(r.lo) + '\u2013' + H.peso(r.hi).replace(/^[^0-9]+/, '') : H.peso(r.lo);
   };
 
   H.peso = function (n) { return '₱' + Number(n).toLocaleString('en-PH'); };

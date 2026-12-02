@@ -435,7 +435,7 @@
     });
     if (q.length >= 2) {
       HAVN_LISTINGS.forEach(function (l) {
-        if (l.name.toLowerCase().indexOf(q) !== -1) out.push({ icon: 'home', title: l.name, sub: t(l.type) + ' · ' + H.peso(l.price), room: l.id });
+        if (l.name.toLowerCase().indexOf(q) !== -1) out.push({ icon: 'home', title: l.name, sub: t(l.type) + ' · ' + H.priceText(l), room: l.id });
       });
     }
     return out.slice(0, q ? 8 : 12);
@@ -457,9 +457,7 @@
     var keeper = !!(window.ECS && ECS.enabled() && ECS.user) && !!H.store.get('ecs-keeper', false);
     var keeperPage = keeper && page && (/^\/host\/(profile|plans|review)\/?$/.test(path) || (PAGE_PATHS.test(path) && /[?&]from=keeper/.test(location.search)));
     nav.hidden = view === 'room' || (page && (/^\/(signin|messages)/.test(path) || /^\/host\/(new|edit)/.test(path) || (keeper && /^\/host\/?$/.test(path)) || path === A.desk() || document.body.classList.contains('is-auth')));
-    // home, map, heart and message move when tapped (Jiggicons, jigg.js); no sound here: the bar is tapped all day.
-    var NI = { home: 1, map: 1, heart: 1, message: 1 };
-    var ni = function (icon) { return NI[icon] ? H.jg(icon, { variant: icon === 'heart' ? 'duotone' : 'outline' }) : H.icon(icon); };
+    var ni = function (icon) { return H.icon(icon); };   // each icon moves when tapped (motion.js)
     var link = function (href, icon, label, on) { return '<a href="' + href + '" data-link' + (on ? ' aria-current="page"' : '') + '>' + ni(icon) + '<span>' + H.esc(t(label)) + '</span></a>'; };
     nav.innerHTML = keeperPage ?
       link('/host', 'home', 'Keeper home') + link('/host?tab=listings', 'building', 'Listings') + link('/host?tab=messages', 'message', 'Messages') + link('/host?tab=account', 'user', 'Account', true) :
@@ -596,10 +594,8 @@
   function cardShell(l, saved, href, school, media, slidesAttr, featured) {
     var bath = l.bath === 'own' ? t('Own CR') : t('Shared CR');
     var kinds = roomKinds(l), title = A.cardTitle(l);
-    var from = (l.rooms || []).some(function (r) { return r.price && r.price !== l.price; });
     var verified = A.markOn(l);
     var overBy = featured && S.max && l.price > S.max ? l.price - S.max : 0;
-    var adv = l.advance == null ? 1 : l.advance, dep = l.deposit == null ? 1 : l.deposit;
     var walkFull = H.nearText(l, school);
     var kindWords = kinds.map(function (k) { return t(k); }).join(', ');
     // Mixed shows both signs (the two-people icon already means "Shared room" in the room types)
@@ -612,7 +608,7 @@
       '<div class="card-media"' + slidesAttr + '>' + media +
         '<span class="status s-' + l.status + '"><i aria-hidden="true"></i>' + H.esc(H.statusLabel(l)) + '</span>' +
         (l.sample ? '<span class="card-sample">' + H.esc(t('Sample')) + '</span>' : '') +
-        '<button type="button" class="heart" data-save="' + l.id + '" aria-pressed="' + saved + '" aria-label="' + H.esc(saved ? t('Remove from saved') : t('Save this room')) + '">' + H.jg('heart', { variant: 'duotone', sound: true }) + '</button>' +
+        '<button type="button" class="heart" data-save="' + l.id + '" aria-pressed="' + saved + '" aria-label="' + H.esc(saved ? t('Remove from saved') : t('Save this room')) + '">' + H.duo('heart') + '</button>' +
       '</div>' +
       '<a class="card-body" href="' + href + '" data-link>' +
         '<h2 class="card-title"><span>' + H.esc(title) + '</span>' +
@@ -620,8 +616,8 @@
         (title !== l.name ? '<p class="card-name">' + H.esc(l.name) + '</p>' : '') +
         '<p class="card-near" title="' + H.esc(walkFull) + '">' + H.duo('person-simple-walk') + '<span aria-hidden="true">' + H.esc(walkShort(l, school)) + '</span><span class="x-sr">' + H.esc(walkFull) + '</span></p>' +
         '<ul class="card-facts">' + facts + '</ul>' +
-        '<p class="card-price">' + (from ? '<small>' + H.esc(t('From')) + '</small> ' : '') + '<b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) + '</p>' +
-        (adv + dep ? '<p class="card-in">' + H.esc(t('{amt} to move in', { amt: H.peso(l.price * (adv + dep)) })) + '</p>' : '') +
+        // the price, or its range when the rooms cost different amounts; the money to move in is on the room page
+        '<p class="card-price"><b>' + H.priceText(l) + '</b> ' + H.esc(t('/ month')) + '</p>' +
         (overBy ? '<p class="card-over">' + H.esc(t('{amt} over your budget', { amt: H.peso(overBy) })) + '</p>' : '') +
       '</a>' +
     '</article>';
@@ -634,7 +630,7 @@
       '<img src="' + H.photo(l.photos[0], 640) + '" width="640" height="480" alt="">' +
       '<span class="mini-b"><span class="mini-t"><b>' + H.esc(A.cardTitle(l)) + '</b>' + (l.sample ? '<span class="tag">' + H.esc(t('Sample')) + '</span>' : '') + '</span>' +
       '<span>' + H.esc(H.nearText(l, placeSchool(S) && placeSchool(S).id)) + '</span>' +
-      '<span class="mini-p"><span><strong>' + H.peso(l.price) + '</strong> ' + H.esc(t('/ month')) + '</span><em class="st-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</em></span></span></a>';
+      '<span class="mini-p"><span><strong>' + H.priceText(l) + '</strong> ' + H.esc(t('/ month')) + '</span><em class="st-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</em></span></span></a>';
   }
 
   /* Canonical link and robots rule: the same as api/page.js sends, so Google reads one answer before and after the
@@ -767,7 +763,7 @@
       fpin.innerHTML = !feat.length ? '' : '<div class="featured-bar" aria-label="' + H.esc(t('Featured rooms')) + '"><span class="fbar-label">' + STAR_ICON + H.esc(t('Featured')) + '</span>' +
         '<div class="fbar-items">' + feat.map(function (l) {
           return '<a class="fbar-item" href="/room/' + l.id + '" data-link><img class="ok" src="' + H.photo(l.photos[0], 640) + '" width="44" height="44" alt="">' +
-            '<span><b>' + H.esc(l.name) + '</b><small>' + H.peso(l.price) + ' ' + H.esc(t('/ month')) + '</small></span></a>';
+            '<span><b>' + H.esc(l.name) + '</b><small>' + H.priceText(l) + ' ' + H.esc(t('/ month')) + '</small></span></a>';
         }).join('') + '</div></div>';
     }
     var rest = list.filter(function (l) { return fids.indexOf(l.id) === -1; });
@@ -873,16 +869,15 @@
 
   A.footHtml = footHtml;   // the room page ends with the same footer
 
-  /* The sound switch (footer): the icons that move also make a quiet sound (jigg.js); this turns it off for this
-     browser. Shown only once the moving icons have loaded (CSS: html.jg-on). */
-  function soundOn() { return !window.ECSJigg || ECSJigg.soundOn(); }
+  /* The sound switch (footer): buttons and icons make a quiet sound when pressed (motion.js); this turns it off for
+     this browser. Shown where the browser can play it (CSS: html.mo-on). */
+  function soundOn() { return !window.Motion || Motion.soundOn(); }
   function soundButton() {
     var on = soundOn();
     return '<button type="button" class="foot-sound" data-sound aria-pressed="' + on + '">' + H.duo(on ? 'speaker-high' : 'speaker-slash') + '<span>' + H.esc(t('Sound')) + '</span></button>';
   }
   function redrawSound() { Array.prototype.forEach.call(document.querySelectorAll('[data-sound]'), function (b) { b.outerHTML = soundButton(); }); }
   document.addEventListener('ecs:sound', redrawSound);
-  document.addEventListener('ecs:jigg', redrawSound);   // the footer was drawn before the setting could be read
 
   /* ---------------- Home ---------------- */
   function homeApi() {
@@ -1301,11 +1296,10 @@
       var id = save.getAttribute('data-save');
       var on = H.saved.toggle(id);
       // Saving gets a short pop of the heart (any heart: a card, a room page's Save); taking it off does not.
-      if (on) { save.classList.remove('pop'); void save.offsetWidth; save.classList.add('pop'); setTimeout(function () { save.classList.remove('pop'); }, 520); }
       H.toast(on ? t('Saved') : t('Remove from saved'));
       return;
     }
-    if (e.target.closest('[data-sound]')) { if (window.ECSJigg) ECSJigg.setSound(!ECSJigg.soundOn()); return; }
+    if (e.target.closest('[data-sound]')) { if (window.Motion) Motion.setSound(!Motion.soundOn()); return; }
     if (e.target.closest('[data-open-filters]')) { openFilters(); return; }
     if (e.target.closest('[data-find]')) {
       window.scrollTo({ top: 0, behavior: 'smooth' });

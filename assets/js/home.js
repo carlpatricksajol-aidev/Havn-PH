@@ -54,7 +54,7 @@
       if (!l) return null;
       var title = App.cardTitle(l);
       return { house: i, href: '/room/' + l.id, tag: H.peso(l.price), brass: l.plan === 'premium',
-        label: title + ', ' + H.peso(l.price) + ' ' + t('/ month'),
+        label: title + ', ' + H.priceText(l) + ' ' + t('/ month'),
         card: '<img src="' + H.photo(l.photos[0], 640) + '" alt="" width="640" height="400" loading="lazy" decoding="async"><span><b>' + esc(title) + '</b><em>' + esc(H.nearText(l)) + '</em>' +
           (l.sample ? '<span class="xt">' + esc(t('Sample')) + '</span>' : '') + '</span>' };
     }).filter(Boolean);

@@ -5903,7 +5903,6 @@ body:has(.e9) .site-header { display: none; }
 .site-header .filter-btn-row .di { width: 19px; height: 19px; color: var(--e800); --duo: var(--b500); --duo-o: .6; }
 @media (hover: hover) and (pointer: fine) {
   .site-header .chips .chip:not(.on):hover { box-shadow: inset 0 0 0 1.5px var(--e400); border-color: transparent; }
-  .site-header .chips .chip:not(.on):hover .di { transform: rotate(-8deg); }
   .site-header .filter-btn-row:hover { box-shadow: inset 0 0 0 1.5px var(--e800); }
 }
 @media (max-width: 1023px) {
@@ -5917,8 +5916,8 @@ body:has(.e9) .site-header { display: none; }
 #main :is(#results-body, #featured, .similar) .slides img { transition: opacity .3s ease, transform 700ms var(--ease-out); }
 #main :is(#results-body, #featured, .similar) .status { top: 12px; left: 12px; height: 30px; padding: 0 11px 0 9px; border-radius: 999px; background: rgba(255,255,255,.94); font: 750 12.5px/1 var(--f-text); color: var(--e900); box-shadow: 0 4px 12px -6px rgba(13,33,27,.4); }
 #main :is(#results-body, #featured, .similar) .heart { top: 10px; right: 10px; width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,.94); box-shadow: 0 4px 12px -6px rgba(13,33,27,.45); transition: transform 160ms var(--ease-out); }
-#main :is(#results-body, #featured, .similar) .heart .i { width: 21px; height: 21px; fill: transparent; stroke: var(--ink); stroke-width: 2; }
-#main :is(#results-body, #featured, .similar) .heart[aria-pressed="true"] .i { fill: var(--love); stroke: var(--love); }
+#main :is(#results-body, #featured, .similar, .hm-grid) .heart .di { position: relative; z-index: 1; width: 22px; height: 22px; color: var(--ink); --duo: var(--love); --duo-o: 0; }
+#main :is(#results-body, #featured, .similar, .hm-grid) .heart[aria-pressed="true"] .di { color: var(--love); --duo-o: 1; }
 #main :is(#results-body, #featured, .similar) .heart:active { transform: scale(.9); }
 #main :is(#results-body, #featured, .similar) .slide-btn { width: 34px; height: 34px; box-shadow: 0 4px 12px -6px rgba(13,33,27,.45); }
 /* Round 11 (Carl, 2 Dec: icons instead of long phrases; the spacing "hurts my eye"): every row is one line on one
@@ -5956,29 +5955,25 @@ body:has(.e9) .site-header { display: none; }
 #main :is(.browse.is-saved #results-body, .similar) .card:last-child { border-bottom-color: var(--line); }
 #main :is(.browse.is-saved #results-body, .similar) .heart { top: 0; right: 0; background: none; box-shadow: none; }
 
-/* ---------- moving icons (Jiggicons, jigg.js; ui.js H.jg draws a plain icon beside each) ----------
-   Until the moving icon is ready (or if it cannot load) the plain one shows; then only the moving one. */
-jigg-icon.jg:not(:defined) { display: none !important; }
-jigg-icon.jg:defined + .jg-fb { display: none !important; }
-jigg-icon.jg { width: 24px; height: 24px; flex: none; align-items: center; justify-content: center; }
-jigg-icon.jg svg { width: 100%; height: 100%; overflow: visible; }
-/* their duotone in ECStay's: the line in the text colour, the fill in brass */
-jigg-icon.jg[variant="duotone"] svg [fill-opacity] { fill: var(--b500); fill-opacity: .5; }
-/* the save heart: an outline with a light fill; saved, full red */
-.heart jigg-icon.jg { position: relative; z-index: 1; width: 22px; height: 22px; color: var(--ink); }
-.heart jigg-icon.jg svg [fill-opacity] { fill: transparent; }
-.heart[aria-pressed="true"] jigg-icon.jg { color: var(--love); }
-.heart[aria-pressed="true"] jigg-icon.jg svg [fill-opacity] { fill: var(--love); fill-opacity: 1; }
-.save-btn jigg-icon.jg { position: relative; z-index: 1; width: 20px; height: 20px; }
-.save-btn[aria-pressed="true"] jigg-icon.jg { color: var(--love); }
-.save-btn[aria-pressed="true"] jigg-icon.jg svg [fill-opacity] { fill: var(--love); fill-opacity: 1; }
-.xb jigg-icon.jg { width: 22px; height: 22px; }
-.bottom-nav jigg-icon.jg { width: 24px; height: 24px; }
-.bottom-nav [data-tab="saved"] jigg-icon.jg svg [fill-opacity] { fill: transparent; }
-/* the footer's sound switch, shown once the moving icons loaded */
+/* ---------- motion and sound (assets/js/motion.js, ECStay's own) ----------
+   The second tone of an icon can light up for a moment (motion.js animates --duo-o). */
+@property --duo-o { syntax: '<number>'; inherits: true; initial-value: 0.22; }
+/* every button gives a little when pressed (scale, separate from any transform it already has) */
+:is(.chip, .heart, .slide-btn, .bottom-nav button, .bottom-nav a, .acct-btn, .lang button, .filter-btn, .btn, .rp-act, .foot-sound, .icon-btn, .sf-clear, .sort, .fbar-item, .acct-menu a, .acct-menu button) { transition-property: scale, background-color, color, box-shadow, border-color, opacity; transition-duration: 140ms; transition-timing-function: var(--ease-out); }
+:is(.chip, .heart, .bottom-nav button, .bottom-nav a, .acct-btn, .lang button, .filter-btn, .btn, .rp-act, .foot-sound, .icon-btn, .sf-clear, .fbar-item):active { scale: .94; }
+:is(.slide-btn):active { scale: .9; }
+.pin:active span, .cluster-pin:active span { scale: .92; }
+/* saving a room: six dots fly out of the heart */
+.mo-burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 2; }
+.mo-burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--love); animation: mo-burst 560ms var(--ease-out) forwards; }
+.mo-burst i:nth-child(even) { background: var(--b400); width: 5px; height: 5px; }
+@keyframes mo-burst { 0% { transform: translate(0, 0) scale(.6); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(.3); opacity: 0; } }
+.save-btn { position: relative; }
+.bottom-nav [data-tab="saved"] .i { overflow: visible; }
+/* the footer's sound switch (where the browser can make sound) */
 .foot-set { display: inline-flex; align-items: center; gap: 10px; }
 .foot-sound { display: none; align-items: center; gap: 7px; height: 34px; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: rgba(246,239,226,.08); box-shadow: inset 0 0 0 1px rgba(246,239,226,.22); color: #F6EFE2; font: 700 13px/1 var(--f-text); cursor: pointer; transition: background-color 180ms ease; }
-html.jg-on .foot-sound { display: inline-flex; }
+html.mo-on .foot-sound { display: inline-flex; }
 .foot-sound .di { width: 18px; height: 18px; --duo: var(--b300); --duo-o: .6; }
 .foot-sound[aria-pressed="false"] { color: rgba(246,239,226,.62); }
 @media (hover: hover) and (pointer: fine) { .foot-sound:hover { background: rgba(246,239,226,.14); } }
@@ -5990,10 +5985,6 @@ html.jg-on .foot-sound { display: inline-flex; }
 }
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) { .browse:not(.is-saved) .foot-sound:hover { background: var(--ivory); } }
 
-/* saving: one short pop of the heart (app.js adds .pop for a moment, only when a room is saved); the plain heart only,
-   the moving one beats by itself */
-.heart.pop .i, .save-btn.pop .i { animation: rx-pop 460ms var(--ease-out); }
-@keyframes rx-pop { 0% { transform: scale(1); } 35% { transform: scale(1.32); } 70% { transform: scale(.94); } 100% { transform: scale(1); } }
 
 /* rooms that came in after a filter change (app.js .rx-in) */
 #main #results-body .card.rx-in { animation: rx-cardin 340ms var(--ease-out) both; animation-delay: var(--cd, 0ms); }
@@ -6036,7 +6027,7 @@ html.jg-on .foot-sound { display: inline-flex; }
 @media (min-width: 1024px) and (max-width: 1359px) {
   #main #featured .status { top: auto; bottom: 8px; left: 8px; height: 26px; padding: 0 9px 0 7px; font-size: 11.5px; max-width: calc(100% - 16px); }
   #main #featured .heart { top: 6px; right: 6px; width: 36px; height: 36px; }
-  #main #featured .heart .i { width: 19px; height: 19px; }
+  #main #featured .heart .di { width: 19px; height: 19px; }
 }
 /* the small bar that stays at the top once the Featured rooms scrolled away */
 #main .featured-bar { border-radius: 18px; background: rgba(20,48,42,.9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: var(--sh2); }
@@ -6116,7 +6107,7 @@ html.jg-on .foot-sound { display: inline-flex; }
 .sheet [data-f-apply]:hover { background: var(--e700); }
 
 @media (prefers-reduced-motion: reduce) {
-  .heart.pop .i, .save-btn.pop .i { animation: none; }
+  .mo-burst { display: none; }
   #main #results-body .card.rx-in { animation: rx-fade 200ms ease both; animation-delay: 0ms; }
   #main #featured .featured::before { animation: none; }
   #main #results-body .lr-img { animation: none; }
@@ -6129,6 +6120,11 @@ html.jg-on .foot-sound { display: inline-flex; }
 @keyframes rx-fade { from { opacity: 0; } }
 #main :is(#results-body, #featured, .similar, .hm-grid) .card-facts .cf-who { gap: 0; }
 #main :is(#results-body, #featured, .similar, .hm-grid) .card-facts .cf-who .di + .di { margin-left: -3px; }
+/* Round 12: the price is one amount or a range ("₱5,200–7,500"), never "From"; the room page shows a
+   range a little smaller so "/ month" stays beside it */
+#main .room .pc-price b.rg { font-size: clamp(30px, 3vw, 38px); }
+/* the phone bar: a range a little smaller, so the button keeps its words on one or two lines */
+@media (max-width: 1023px) { #main .room .rp-bar-p b.rg { font-size: 18px; } }
 
 /* ================= Redesign, Dec 2026 (round 10): the room page (room.js, root .room.rp) =================
    Carl, 2 Dec: "go ahead with /rooms and the room page next". The page keeps what it says and in what order; it now
