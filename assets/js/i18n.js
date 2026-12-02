@@ -16,6 +16,9 @@
       '{n} saved rooms': '{n} naka-save na kwarto', '1 saved room': '1 naka-save na kwarto',
       'Sort': 'Ayusin', 'Recommended': 'Inirerekomenda', 'Lowest price': 'Pinakamura', 'Highest price': 'Pinakamahal', 'Nearest': 'Pinakamalapit',
       'Sample listings: these rooms and photos are examples while real boarding houses are being added.': 'Sample listings: halimbawa lang ang mga kwarto at litratong ito habang idinadagdag pa ang mga totoong boarding house.',
+      /* Round 10, room page */
+      'Sample listing': 'Sample listing',
+      /* end of round 10 (room page) */
       /* Round 9, listing editor */
       'Save and exit': 'I-save at lumabas',
       'Step {n} of {m}': 'Hakbang {n} sa {m}', 'Next: {step}': 'Susunod: {step}',
