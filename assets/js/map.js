@@ -122,6 +122,9 @@
         if (opts.locate !== false) map.addControl(new ml.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'top-right');
       }
       map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
+      // A map closed while it is still loading (leaving a step, a page) cancels its own requests: that "AbortError" is
+      // not a fault. Every other error is still written to the console, as MapLibre does when nobody listens.
+      map.on('error', function (e) { var er = e && e.error; if (er && (er.name === 'AbortError' || /aborted/i.test(er.message || ''))) return; console.error(er || e); });
       addSchools(ml, map);
       return { ml: ml, map: map };
     });

@@ -919,6 +919,16 @@
   var CURFEW = ['', '21:00', '22:00', '23:00', '00:00'];
   var VISITORS = [['allowed', 'Allowed'], ['daytime', 'Daytime only'], ['none', 'Not allowed']];
   var YESNO = [['yes', 'Allowed'], ['no', 'Not allowed']];
+  // Two-tone icons (H.duo) for the editor's tiles and chips.
+  var TYPE_ICON = { 'Boarding house': 'buildings', 'Dormitory': 'building-apartment', 'Apartment': 'building', 'House': 'house' };
+  var GENDER_ICON = { female: 'gender-female', male: 'gender-male', mixed: 'users-three' };
+  var ROOM_ICON = { 'Bedspace': 'bunk', 'Shared room': 'users', 'Private room': 'door', 'Studio': 'couch' };
+  var AMEN_ICON = { wifi: 'wifi-high', aircon: 'snowflake', fan: 'fan', 'own-cr': 'toilet', 'shared-cr': 'shower', shower: 'thermometer-hot', kitchen: 'cooking-pot', laundry: 'washing-machine',
+    desk: 'desk', lockers: 'lockers', fridge: 'thermometer-cold', water: 'drop', cctv: 'security-camera', guard: 'shield-check', parking: 'car', meals: 'fork-knife' };
+  var STEP_ICON = { place: 'house', location: 'map-pin', rooms: 'bed', amenities: 'sparkle', photos: 'images', contact: 'phone' };
+  // Ideas for the description: each adds one sentence ([what the chip says, the sentence]), which the Keeper then makes their own.
+  var IDEAS = [['Near the main road', 'Near the main road, with jeepneys to downtown.'], ['Wi-Fi in every room', 'Wi-Fi in every room.'], ['Quiet, with a study area', 'Quiet, with a study area for students.'],
+    ['Owner lives next door', 'The owner lives next door.'], ['Shared kitchen', 'There is a shared kitchen.']];
   // Roughly the middle of each area in the list (lat, lng): only to bring the map there before a pin exists. It places nothing.
   /* Area centres for the pin step. The seven below are set by hand; the rest (about 1,900 barangays, districts and
    * subdivisions of Davao City, from OpenStreetMap) load only when a Keeper opens the location step. */
@@ -1049,8 +1059,16 @@
   document.addEventListener('pointercancel', function () { ptrDown = false; ptrLater = null; }, true);
   function afterPress(fn) { if (ptrDown) ptrLater = fn; else fn(); }
 
+  /* Round 9 (Carl, 2 Dec 2026: "feels like a product"): the editor as one screen. A top bar with the live "Saving /
+   * Saved" status and "Save and exit"; an evergreen column where a boarding house builds itself as steps get done
+   * (walls, then roof and windows with the listing's own photos, then its price tag; lights on once it is sent), the
+   * count, a brass bar and the six steps; the form in the middle; on wide screens the listing as renters will see it;
+   * a bar at the bottom with Back, the step dots and Next. On a phone the column is one compact bar that opens the
+   * steps. Fields, checks and saving are the same as before: only the look and the feedback changed. */
   function openEditor(host, l, prefill) {
     var steps = ECS.STEPS, cur = 0, saveT = 0, pending = {}, picker = null, saving = null, seen = {}, visited = {}, leaveStep = null;
+    var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var navHtml = null, liveHtml = null, lastDone = null, houseKey = null, building = false, flashT = 0, savedTxt = null, opened = false;
     // Each room type has its own advance, deposit and move-in month (since 19 Nov 2026). Older listings had one set
     // for the whole place: it is copied into each room here, and saved the next time the rooms change.
     l.rooms = (l.rooms || []).map(function (r) {
@@ -1059,7 +1077,7 @@
     var want = new URLSearchParams(location.search).get('step');
     steps.forEach(function (s, i) { if (s.id === want) cur = i; });
     if (!want) { for (var i = 0; i < steps.length; i++) { if (!steps[i].done(l)) { cur = i; break; } } }
-    editor = { destroy: function () { clearTimeout(saveT); if (leaveStep) { leaveStep(); leaveStep = null; } if (picker) picker.destroy(); flush(); } };
+    editor = { destroy: function () { clearTimeout(saveT); clearTimeout(flashT); if (leaveStep) { leaveStep(); leaveStep = null; } if (picker) picker.destroy(); flush(); } };
 
     function flush() {
       clearTimeout(saveT);
@@ -1074,84 +1092,151 @@
       return saving;
     }
     function set(k, v) { l[k] = v; pending[k] = v; clearTimeout(saveT); saveT = setTimeout(flush, 700); setSaved('dirty'); paintNav(); }
+    // The status in the top bar: "Saving…" from the first key press until the server has it, then "Saved" with a
+    // small pulse. On a phone only its icon shows (the words stay for screen readers), unless saving failed.
     function setSaved(state, msg) {
       var el = $('.ed-saved', host); if (!el) return;
-      el.className = 'ed-saved is-' + state;
-      el.textContent = state === 'saving' ? t('Saving…') : state === 'saved' ? t('Saved') : state === 'error' ? (msg || t('Not saved. Check your connection.')) : '';
+      var wait = state === 'dirty' || state === 'saving', txt = wait ? t('Saving…') : state === 'error' ? (msg || t('Not saved. Check your connection.')) : t('Saved');
+      if (txt === savedTxt) return;
+      savedTxt = txt;
+      el.className = 'ed-saved e9-saved is-' + (wait ? 'saving' : state);
+      el.innerHTML = H.duo(wait ? 'cloud' : state === 'error' ? 'warning-circle' : 'check-circle') + '<span class="e9-sv-t">' + esc(txt) + '</span>';
+      if (state === 'saved' && !RM) { void el.offsetWidth; el.classList.add('e9-pulse'); }
     }
 
-    /* The editor page: the six steps listed on the left (wide screens) or behind one bar at the top (phones:
-     * "2 of 6 · Location", which opens the same list), the form, and on wide screens the listing as renters will
-     * see it. Progress is shown one way: the step list. */
     function stepsOpen(on) {
       var ed = $('.ex', host), b = $('[data-steps]', host); if (!ed || !b) return;
       ed.classList.toggle('steps-open', on); b.setAttribute('aria-expanded', String(on));
     }
     function shell() {
+      var lang = window.HAVN_I18N ? HAVN_I18N.get() : 'en';
       host.innerHTML = HV.demoBar() +
-        '<div class="ex">' +
-          '<header class="ex-top">' +
-            '<a class="ex-close" href="/host?tab=listings" data-link aria-label="' + esc(t('Listings')) + '">' + H.icon('arrow-left') + '</a>' +
-            '<button type="button" class="ex-where" data-steps aria-expanded="false" aria-controls="ex-steps"><span></span>' + H.icon('chev-down') + '</button>' +
+        '<div class="ex e9">' +
+          '<header class="e9-top">' +
+            '<a class="e9-logo" href="/host" data-link aria-label="' + esc(t('Keeper home')) + '"><img src="/assets/brand/ecstay-mark.svg" width="45" height="30" alt=""><span class="logo-word">ECStay</span></a>' +
+            '<span class="e9-ttl">' + esc(t(l.status === 'draft' || !l.status ? 'New listing' : 'Your listing')) + '</span>' +
+            '<span class="ed-saved e9-saved" role="status" aria-live="polite"></span>' +
+            (window.HAVN_I18N ? '<div class="lang e9-lang" role="group" aria-label="' + esc(t('Language')) + '">' + HAVN_I18N.langs.map(function (x) { return '<button type="button" data-lang="' + x[0] + '" aria-pressed="' + (lang === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') +
+            '<a class="xb xb-line e9-exit" href="/host?tab=listings" data-link>' + esc(t('Save and exit')) + '</a>' +
           '</header>' +
-          '<aside class="ex-side" id="ex-steps">' + HV.back('listings', true) +
-            '<p class="ex-kind">' + esc(t(l.status === 'draft' || !l.status ? 'New listing' : 'Your listing')) + '</p>' +
-            '<p class="ex-name"></p><ol class="ex-steps" aria-label="' + esc(t('The six steps')) + '"></ol>' +
-            '<p class="ex-auto">' + H.icon('check') + '<span>' + esc(t('Saved as you type. You can leave and come back.')) + '</span></p></aside>' +
-          '<div class="ex-main"><form class="ed-form" novalidate></form>' +
-            '<div class="ex-foot"><button type="button" class="btn btn-ghost" data-prev>' + esc(t('Back')) + '</button><span class="ed-saved" aria-live="polite"></span>' +
-            '<button type="button" class="btn btn-primary" data-next></button></div></div>' +
-          '<aside class="ex-live" aria-label="' + esc(t('How renters will see it')) + '"></aside>' +
+          '<div class="e9-cols">' +
+            '<aside class="ex-side e9-side" aria-label="' + esc(t('Your listing')) + '"><div class="e9-side-in">' +
+              '<div class="e9-sum">' +
+                '<div class="hx-house e9-house" data-step="0" aria-hidden="true"></div>' +
+                '<div class="e9-sum-t"><p class="e9-count"><span>' + esc(t('Your listing')) + '</span><b class="tnum"></b></p><span class="e9-bar" aria-hidden="true"><i></i></span></div>' +
+                '<button type="button" class="e9-sum-btn" data-steps aria-expanded="false" aria-controls="ex-steps" aria-label="' + esc(t('The six steps')) + '">' + H.duo('caret-down') + '</button>' +
+              '</div>' +
+              '<ol class="ex-steps e9-steps" id="ex-steps" aria-label="' + esc(t('The six steps')) + '"></ol>' +
+            '</div></aside>' +
+            '<div class="ex-main e9-main"><form class="ed-form" novalidate></form></div>' +
+            '<aside class="ex-live e9-live" aria-label="' + esc(t('How renters will see it')) + '"><div class="e9-live-in"></div></aside>' +
+          '</div>' +
+          '<div class="e9-foot"><div class="e9-foot-in">' +
+            '<button type="button" class="xb xb-line e9-back" data-prev>' + H.duo('arrow-left') + '<span>' + esc(t('Back')) + '</span></button>' +
+            '<span class="e9-dots" aria-hidden="true">' + steps.map(function () { return '<i></i>'; }).join('') + '</span>' +
+            '<button type="button" class="xb e9-next" data-next></button>' +
+          '</div></div>' +
         '</div>';
-      // The step column stays in view under the site header (and under the demo bar when there is one).
-      var hdr = document.querySelector('.site-header'), ed = $('.ex', host), hh = hdr ? hdr.offsetHeight : 81;
-      ed.style.setProperty('--ex-top', hh + 'px'); ed.style.setProperty('--ex-extra', Math.max(0, Math.round(ed.getBoundingClientRect().top + window.scrollY - hh)) + 'px');
+      var ed = $('.ex', host);
       $('.ex-steps', host).addEventListener('click', function (e) { var b = e.target.closest('[data-step]'); if (b) show(+b.getAttribute('data-step')); });
       $('[data-steps]', host).addEventListener('click', function () { stepsOpen(!ed.classList.contains('steps-open')); });
-      ed.addEventListener('click', function (e) { if (ed.classList.contains('steps-open') && !e.target.closest('.ex-side, .ex-top')) stepsOpen(false); });
+      ed.addEventListener('click', function (e) { if (ed.classList.contains('steps-open') && !e.target.closest('.e9-side')) stepsOpen(false); });
       ed.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ed.classList.contains('steps-open')) { stepsOpen(false); $('[data-steps]', host).focus(); } });
       $('[data-prev]', host).addEventListener('click', function () { if (cur > 0) show(cur - 1); else go('/host?tab=listings'); });
       $('[data-next]', host).addEventListener('click', function () {
         if (cur < steps.length - 1) { if (!validate(true)) return; show(cur + 1); }
         else submit(this);
       });
+      setSaved('saved');
+    }
+
+    /* The boarding house in the column: its windows are the listing's first five photos and its tag the lowest price.
+     * It stands as far as the steps done (0 an outline, 1 walls, 2 roof and windows, 3 the price tag) and is lit, with
+     * the door open, once the listing was sent. When the editor opens it builds itself up to there. */
+    function houseStep(n) { return l.status === 'review' || l.status === 'live' || l.status === 'paused' ? 4 : Math.min(3, n); }
+    function paintHouse(n) {
+      var box = $('.e9-house', host); if (!box || !window.Scene) return;
+      var ph = (l.photos || []).slice(0, 5).map(photoUrl), p = ECS.priceFrom(l), key = ph.join('|') + '#' + p;
+      if (key !== houseKey) { houseKey = key; box.innerHTML = Scene.house({ night: true, photos: ph, price: p ? H.peso(p) : false, bubbles: false, kapi: false }); }
+      if (building) return;
+      var to = houseStep(n);
+      if (!opened) {
+        opened = true;
+        if (to > 0 && !RM) { building = true; setTimeout(function () { Scene.build(box, to, 260, function () { building = false; paintHouse(ECS.stepsDone(l)); }); }, 250); return; }
+      }
+      box.setAttribute('data-step', to);
+    }
+    // The listing as renters will see it (wide screens): it fills in as the Keeper goes, and gives a small bump when
+    // it changed (once typing pauses, not on every key).
+    function paintLive() {
+      var box = $('.e9-live-in', host); if (!box) return;
+      var cover = l.photos && l.photos[0], price = ECS.priceFrom(l), nph = (l.photos || []).length, pinned = typeof l.lat === 'number';
+      var tags = [l.place_type ? t(l.place_type) : '', l.gender ? H.genderLabel(l.gender) : ''].filter(Boolean);
+      var where = [l.area || '', pinned ? H.nearText(l) : ''].filter(Boolean).join(' · ');
+      var html = '<p class="e9-live-h">' + H.duo('eye') + '<span>' + esc(t('How renters will see it')) + '</span></p>' +
+        '<div class="e9-card">' +
+          '<div class="e9-card-ph' + (cover ? '' : ' none') + '">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="">' : H.duo('image-square') + '<small>' + esc(t('Your cover photo')) + '</small>') +
+            (nph > 1 ? '<i>' + esc(t('{n} photos', { n: nph })) + '</i>' : '') + '</div>' +
+          '<div class="e9-card-b">' +
+            '<b class="e9-card-n' + (l.name ? '' : ' ghost') + '">' + esc(l.name || t('The name of your place')) + '</b>' +
+            (tags.length ? '<span class="e9-tags">' + tags.map(function (x) { return '<span class="xt">' + esc(x) + '</span>'; }).join('') + '</span>' : '<span class="ghost">' + esc(t('Type of place · who can stay')) + '</span>') +
+            (where ? '<span class="e9-card-near">' + H.duo(pinned ? 'person-simple-walk' : 'map-pin') + '<span>' + esc(where) + '</span></span>' : '') +
+            '<p class="e9-card-p' + (price ? '' : ' ghost') + '">' + (price ? t('From {p} a month', { p: '<b class="tnum">' + esc(H.peso(price)) + '</b>' }) : esc(t('Your monthly price'))) + '</p>' +
+          '</div></div>' +
+        '<p class="e9-live-n">' + esc(t('This fills in as you go. Renters see it only after we approve the listing.')) + '</p>';
+      if (html === liveHtml) return;
+      var first = liveHtml === null; liveHtml = html; box.innerHTML = html;
+      if (first || RM) return;
+      clearTimeout(flashT);
+      flashT = setTimeout(function () { var c = $('.e9-card', host); if (c) { c.classList.remove('e9-flash'); void c.offsetWidth; c.classList.add('e9-flash'); } }, 380);
     }
     function paintNav() {
       var nav = $('.ex-steps', host); if (!nav) return;
-      nav.innerHTML = steps.map(function (s, i) {
-        var done = s.done(l), todo = !done && visited[s.id] && i !== cur;
-        return '<li><button type="button" data-step="' + i + '"' + (i === cur ? ' aria-current="step"' : '') + ' class="' + (done ? 'is-done' : todo ? 'is-todo' : '') + '">' +
-          '<span class="ex-n">' + (done ? H.icon('check') : i + 1) + '</span><span class="ex-l">' + esc(t(s.label)) + '</span>' +
-          (done ? '<span class="vh">' + esc(t('(done)')) + '</span>' : todo ? '<span class="ex-todo">' + esc(t('Not finished')) + '</span>' : '') + '</button></li>';
+      var done = steps.map(function (s) { return !!s.done(l); }), n = done.filter(Boolean).length;
+      var html = steps.map(function (s, i) {
+        var todo = !done[i] && visited[s.id] && i !== cur;
+        return '<li><button type="button" data-step="' + i + '"' + (i === cur ? ' aria-current="step"' : '') + ' class="' + (done[i] ? 'is-done' : todo ? 'is-todo' : '') + '">' +
+          '<span class="e9-ring" aria-hidden="true"><span>' + (i + 1) + '</span>' + H.duo('check') + '</span><span class="ex-l">' + esc(t(s.label)) + '</span>' +
+          (done[i] ? '<span class="vh">' + esc(t('(done)')) + '</span>' : todo ? '<span class="ex-todo">' + esc(t('Not finished')) + '</span>' : '') + '</button></li>';
       }).join('');
-      $('.ex-name', host).textContent = l.name || '';
-      $('.ex-where span', host).innerHTML = '<b>' + esc(t('{n} of {m}', { n: cur + 1, m: steps.length })) + '</b> · ' + esc(t(steps[cur].label));
-      // The listing as renters will see it, filled in as the Keeper types. Nothing to show yet: no panel.
-      var cover = l.photos && l.photos[0], price = ECS.priceFrom(l), nph = (l.photos || []).length;
-      var line = [l.area, l.place_type ? t(l.place_type) : '', l.gender ? H.genderLabel(l.gender) : ''].filter(Boolean).join(' · ');
-      var live = $('.ex-live', host), html = !(cover || l.name || price || line) ? '' : '<p class="ex-live-h">' + esc(t('How renters will see it')) + '</p>' +
-        '<div class="ex-lv"><div class="ex-lv-img' + (cover ? '' : ' none') + '">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="">' : '<span>' + H.icon('image') + '<small>' + esc(t('Your cover photo')) + '</small></span>') +
-          (nph > 1 ? '<i>' + esc(t('{n} photos', { n: nph })) + '</i>' : '') + '</div>' +
-        '<div class="ex-lv-b"><b class="' + (l.name ? '' : 'ghost') + '">' + esc(l.name || t('The name of your place')) + '</b>' +
-          '<span class="' + (line ? '' : 'ghost') + '">' + esc(line || t('Area, type of place, who can stay')) + '</span>' +
-          '<p class="' + (price ? '' : 'ghost') + '">' + (price ? '<b>' + esc(H.peso(price)) + '</b> ' + esc(t('/ month')) : esc(t('Your monthly price'))) + '</p></div></div>' +
-        '<p class="ex-live-n">' + esc(t('This fills in as you go. Renters see it only after we approve the listing.')) + '</p>';
-      if (live.getAttribute('data-html') !== html) { live.innerHTML = html; live.setAttribute('data-html', html); }
-      var nx = $('[data-next]', host);
-      nx.textContent = cur < steps.length - 1 ? t('Save and continue') : (l.status === 'live' || l.status === 'paused' || l.status === 'review' ? t('Save changes') : t('Send for review'));
+      if (html !== navHtml) {
+        var had = document.activeElement && nav.contains(document.activeElement) ? document.activeElement.getAttribute('data-step') : null;
+        nav.innerHTML = html; navHtml = html;
+        // a step that just got done: its ring turns into a brass check with a small pop
+        if (lastDone && !RM) done.forEach(function (d, i) { if (d && !lastDone[i]) { var r = nav.querySelector('[data-step="' + i + '"] .e9-ring'); if (r) r.classList.add('e9-pop'); } });
+        if (had != null) { var again = nav.querySelector('[data-step="' + had + '"]'); if (again) again.focus({ preventScroll: true }); }
+      }
+      lastDone = done;
+      var ed = $('.ex', host);
+      ed.style.setProperty('--p', (n / steps.length).toFixed(3));
+      $('.e9-count b', host).textContent = t('{n} of {m}', { n: n, m: steps.length });
+      paintHouse(n);
+      paintLive();
+      $$('.e9-dots i', host).forEach(function (d, i) { d.className = i === cur ? 'on' : done[i] ? 'done' : ''; });
+      var nx = $('[data-next]', host), last = cur === steps.length - 1, edit = l.status === 'live' || l.status === 'paused' || l.status === 'review';
+      if (!nx.disabled) {
+        var lab = last ? '<span>' + esc(t(edit ? 'Save changes' : 'Send for review')) + '</span>' + H.duo(edit ? 'check' : 'paper-plane-tilt', 'go') :
+          '<span class="e9-nx-s">' + esc(t('Next')) + '</span><span class="e9-nx-w">' + esc(t('Next: {step}', { step: t(steps[cur + 1].label) })) + '</span>' + H.duo('arrow-right', 'go');
+        if (nx.getAttribute('data-lab') !== lab) { nx.innerHTML = lab; nx.setAttribute('data-lab', lab); }
+      }
+      // Not ready yet: the button looks quiet (it still answers, and says what is missing)
+      nx.classList.toggle('e9-wait', last ? !ECS.ready(l) : !done[cur]);
     }
     function show(i) {
       if (leaveStep) { leaveStep(); leaveStep = null; }
       if (picker) { picker.destroy(); picker = null; }
+      var first = !$('.ed-form', host).hasAttribute('data-step-id'), back = i < cur;
       if (steps[cur]) visited[steps[cur].id] = true;
       cur = i; seen = {};
       stepsOpen(false);
       history.replaceState(null, '', '/host/edit/' + l.id + '?step=' + steps[i].id);
       // A fresh form per step, so one step's listeners never act on another step's fields.
       var old = $('.ed-form', host), f = old.cloneNode(false);
+      f.className = 'ed-form';
       old.parentNode.replaceChild(f, old);
       f.setAttribute('data-step-id', steps[i].id);
-      f.innerHTML = (l.status === 'changes' && l.review_note ? '<p class="ed-note">' + H.icon('info') + '<span><b>' + esc(t('Our note:')) + '</b> ' + esc(l.review_note) + '</span></p>' : '') + FORMS[steps[i].id]();
+      f.innerHTML = '<h1 class="e9-kick" tabindex="-1">' + esc(t('Step {n} of {m}', { n: i + 1, m: steps.length })) + ' · ' + esc(t(steps[i].label)) + '</h1>' +
+        (l.status === 'changes' && l.review_note ? '<p class="ed-note e9-note">' + H.duo('info') + '<span><b>' + esc(t('Our note:')) + '</b> ' + esc(l.review_note) + '</span></p>' : '') + FORMS[steps[i].id]();
       f.onsubmit = function (e) { e.preventDefault(); };
       BIND[steps[i].id] && BIND[steps[i].id](f);
       // A field shows if it is right or wrong once the Keeper has been in it (or tried to continue).
@@ -1160,8 +1245,13 @@
       f.addEventListener('input', function () { mark(); });
       $$('textarea', f).forEach(grow);
       paintNav();
+      if (!first && !RM) f.classList.add(back ? 'e9-in-back' : 'e9-in');
       window.scrollTo(0, 0);
-      var first = f.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), textarea'); if (first && window.innerWidth >= 1024) first.focus({ preventScroll: true });
+      // Wide screens: the cursor goes to the step's first box when the step starts with one; otherwise to the step's
+      // title, so the keyboard and screen readers start at the top of the new step.
+      var lead = f.querySelector('.e9-kick + * input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), .e9-kick + * textarea, .e9-kick + .e9-note + * input:not([type=checkbox]):not([type=radio])');
+      if (lead && window.innerWidth >= 1024) lead.focus({ preventScroll: true });
+      else if (!first) $('.e9-kick', f).focus({ preventScroll: true });
     }
     function curfewText(c) { return c ? t('Gate closes at {time}', { time: c === '00:00' ? '12:00 AM' : (parseInt(c, 10) - 12) + ':00 PM' }) : t('No curfew'); }
     // The schools and places within 3 km of the pin, nearest first (what the room page will say).
@@ -1179,7 +1269,8 @@
       var row = function (k, v, cls) { return '<div' + (cls ? ' class="' + cls + '"' : '') + '><dt>' + esc(t(k)) + '</dt><dd>' + (v || none) + '</dd></div>'; };
       var sec = function (i, rows) {
         var s = steps[i], ok = s.done(l);
-        return '<section class="rvw' + (ok ? '' : ' is-todo') + '"><div class="rvw-h"><h3>' + esc(t(s.label)) + '</h3>' + (ok ? '' : '<span class="rvw-flag">' + esc(t('Not finished')) + '</span>') +
+        return '<section class="rvw e9-rv' + (ok ? '' : ' is-todo') + '"><div class="rvw-h"><span class="e9-rv-ic" aria-hidden="true">' + H.duo(STEP_ICON[s.id]) + '</span><h3>' + esc(t(s.label)) + '</h3>' +
+          (ok ? '<span class="e9-rv-ok">' + H.duo('check-circle') + '<span class="vh">' + esc(t('(done)')) + '</span></span>' : '<span class="rvw-flag">' + esc(t('Not finished')) + '</span>') +
           '<button type="button" class="rvw-edit" data-step-go="' + i + '" aria-label="' + esc(t(ok ? 'Edit' : 'Finish') + ': ' + t(s.label)) + '">' + esc(t(ok ? 'Edit' : 'Finish')) + '</button></div><dl>' + rows + '</dl></section>';
       };
       var rooms = (l.rooms || []).map(function (r) {
@@ -1190,7 +1281,7 @@
       }).join('');
       var house = [curfewText(rules.curfew || ''), rules.visitors ? t('Visitors') + ': ' + lab(VISITORS, rules.visitors) : '', rules.cooking ? t('Cooking in the room') + ': ' + lab(YESNO, rules.cooking) : '',
         rules.pets ? t('Pets') + ': ' + lab(YESNO, rules.pets) : '', rules.smoking ? t('Smoking') + ': ' + lab([['no', 'Not allowed'], ['outside', 'Outside only']], rules.smoking) : ''].filter(Boolean);
-      return '<div class="rvw-all"><h2 class="ed-sub">' + esc(t('Check your listing')) + '</h2><p class="ed-help">' + esc(t('This is what renters will read. Tap Edit to change anything.')) + '</p>' +
+      return '<div class="rvw-all"><h2 class="e9-h2">' + esc(t('Check your listing')) + '</h2><p class="e9-sub">' + esc(t('This is what renters will read. Tap Edit to change anything.')) + '</p>' +
         sec(0, row('Listing name', esc(l.name || '')) + row('Type of place', esc(l.place_type ? t(l.place_type) : '')) + row('Who can stay', esc(l.gender ? H.genderLabel(l.gender) : '')) +
           row('Description', esc((l.description || '').trim()), 'rvw-long')) +
         sec(1, row('Area or barangay', esc(l.area || '')) + row('Street address', esc(l.address || '')) +
@@ -1205,22 +1296,25 @@
           (ph.length && ph.length < 5 ? '<small>' + esc(5 - ph.length === 1 ? t('Add 1 more photo (at least 5).') : t('Add {n} more photos (at least 5).', { n: 5 - ph.length })) + '</small>' : '') + '</dd></div>') +
       '</div>';
     }
+    // Not yet: every wrong field turns red with its reason (the same as always), the first one is brought into view
+    // and gets the cursor, and it gives a small shake.
     function validate(show) {
       var s = steps[cur]; if (s.done(l)) return true;
       if (!show) return false;
       var bad = mark(true), e = $('.ed-form > .field-err', host);
       if (e) err(e, !bad.length ? t(HINT[s.id]) : bad.length === 1 ? t('One thing still needs your attention. It is marked in red.') : t('{n} things still need your attention. They are marked in red.', { n: bad.length }));
-      if (bad[0]) {
-        bad[0].scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-        var x = bad[0].querySelector('input:not([type=hidden]):not([type=file]), textarea, select');
-        if (x) setTimeout(function () { x.focus({ preventScroll: true }); }, 380);
+      var at = bad[0] || e;
+      if (at) {
+        at.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+        var x = bad[0] && bad[0].querySelector('input:not([type=hidden]):not([type=file]), textarea, select');
+        setTimeout(function () { if (x) x.focus({ preventScroll: true }); if (window.Scene) Scene.shake(at); }, RM ? 0 : 320);
       }
       return false;
     }
     // Which field a mark belongs to (room fields are per room type).
     function fkey(el) { var r = el.closest('.ed-room'); return (r ? r.getAttribute('data-type') + ':' : '') + el.getAttribute('data-f'); }
     function roomOf(type) { return (l.rooms || []).filter(function (x) { return x.type === type; })[0] || {}; }
-    // Red with the reason when a field is missing or wrong, a green check when it is fine. `all` marks every field
+    // Red with the reason when a field is missing or wrong, a check when it is fine. `all` marks every field
     // (after a try to continue); otherwise only the fields the Keeper has been in. Returns the wrong ones.
     function mark(all) {
       var f = $('.ed-form', host), bad = [];
@@ -1232,7 +1326,7 @@
         el.classList.toggle('is-bad', on && !ok); el.classList.toggle('is-ok', on && ok);
         if (on && !ok) {
           if (!m) { m = document.createElement('p'); m.className = 'f-msg'; el.appendChild(m); }
-          m.innerHTML = H.icon('info') + '<span>' + esc(typeof c[2] === 'function' ? c[2]() : t(c[2])) + '</span>';
+          m.innerHTML = H.duo('warning-circle') + '<span>' + esc(typeof c[2] === 'function' ? c[2]() : t(c[2])) + '</span>';
           bad.push(el);
         } else if (m) m.remove();
         $$('input:not([type=checkbox]):not([type=radio]), textarea, select', el).forEach(function (x) { if (on && !ok) x.setAttribute('aria-invalid', 'true'); else x.removeAttribute('aria-invalid'); });
@@ -1264,26 +1358,33 @@
       if (!n) return t('No advance or deposit: renters pay only the monthly rent.');
       return t('To move in, a renter pays {total}: {parts}.', { total: H.peso(r.price * n), parts: [r.advance ? months(r.advance, 'advance') : '', r.deposit ? months(r.deposit, 'deposit') : ''].filter(Boolean).join(' + ') });
     }
-    function roomCard(r) {
-      var bed = r.type === 'Bedspace', studio = r.type === 'Studio';
+    // One kind of room as a row: its price in pesos, how many with a − / + stepper, then advance, deposit and the
+    // month it is free from.
+    function roomCard(r, fresh) {
+      var bed = r.type === 'Bedspace', studio = r.type === 'Studio', id = 'e9-r' + HAVN_ROOM_TYPES.indexOf(r.type);
       var terms = [['', 'Choose'], [0, 'None'], [1, '1 month'], [2, '2 months'], [3, '3 months']];
-      var sel = function (k, val) { return '<select data-k="' + k + '">' + terms.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] !== '' && val != null && String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(t(o[1])) + '</option>'; }).join('') + '</select>'; };
-      return '<section class="ed-room" data-type="' + esc(r.type) + '">' +
-        '<div class="ed-room-h"><h3>' + esc(t(r.type)) + '</h3><button type="button" class="ed-room-x" data-remove-type="' + esc(r.type) + '">' + H.icon('trash') + '<span>' + esc(t('Remove')) + '</span></button></div>' +
-        '<div class="ed-grid">' +
-          '<label class="field" data-f="price"><span>' + esc(t(bed ? 'Price per person a month (₱)' : studio ? 'Price per unit a month (₱)' : 'Price per room a month (₱)')) + '</span><input type="number" inputmode="numeric" min="500" step="50" data-k="price" value="' + (r.price || '') + '" placeholder="' + esc(t('e.g. {n}', { n: bed ? '2500' : '6000' })) + '"></label>' +
-          '<label class="field" data-f="count"><span>' + esc(t(bed ? 'Beds available' : studio ? 'Units available' : 'Rooms available')) + '</span><input type="number" inputmode="numeric" min="1" max="200" data-k="count" value="' + (r.count || '') + '" placeholder="' + esc(t('e.g. {n}', { n: 1 })) + '"></label>' +
-          '<label class="field" data-f="advance"><span>' + esc(t('Advance')) + '</span>' + sel('advance', r.advance) + '</label>' +
-          '<label class="field" data-f="deposit"><span>' + esc(t('Deposit')) + '</span>' + sel('deposit', r.deposit) + '</label>' +
-          '<label class="field ed-wide" data-f="from"><span>' + esc(t('Available from')) + '</span><select data-k="from">' + monthsAhead(13).map(function (m, i) { return '<option value="' + m.v + '"' + (r.from === m.v || (i === 0 && (!r.from || r.from < m.v)) ? ' selected' : '') + '>' + esc(m.l) + '</option>'; }).join('') + '</select></label>' +
+      var sel = function (k, val) { return '<select class="e9-sel" id="' + id + '-' + k + '" data-k="' + k + '">' + terms.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] !== '' && val != null && String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(t(o[1])) + '</option>'; }).join('') + '</select>'; };
+      return '<section class="ed-room e9-room' + (fresh ? ' e9-new' : '') + '" data-type="' + esc(r.type) + '">' +
+        '<div class="e9-room-h"><span class="e9-room-ic" aria-hidden="true">' + H.duo(ROOM_ICON[r.type] || 'bed') + '</span><h3>' + esc(t(r.type)) + '</h3>' +
+          '<button type="button" class="e9-x" data-remove-type="' + esc(r.type) + '">' + H.duo('x') + '<span>' + esc(t('Remove')) + '</span></button></div>' +
+        '<div class="e9-room-g">' +
+          '<div class="e9-fld e9-f-price" data-f="price"><label for="' + id + '-price">' + esc(t(bed ? 'Price per person a month (₱)' : studio ? 'Price per unit a month (₱)' : 'Price per room a month (₱)')) + '</label>' +
+            '<span class="e9-money"><span aria-hidden="true">₱</span><input id="' + id + '-price" type="number" inputmode="numeric" min="500" step="50" data-k="price" value="' + (r.price || '') + '" placeholder="' + esc(t('e.g. {n}', { n: bed ? '2500' : '6000' })) + '"></span></div>' +
+          '<div class="e9-fld e9-f-count" data-f="count"><label for="' + id + '-count">' + esc(t(bed ? 'Beds available' : studio ? 'Units available' : 'Rooms available')) + '</label>' +
+            '<span class="e9-stepper"><button type="button" class="e9-sb" data-by="-1" aria-label="' + esc(t('One less')) + '">' + H.duo('minus') + '</button>' +
+            '<span class="e9-num"><input id="' + id + '-count" type="number" inputmode="numeric" min="1" max="200" data-k="count" value="' + (r.count || '') + '" placeholder="0"></span>' +
+            '<button type="button" class="e9-sb" data-by="1" aria-label="' + esc(t('One more')) + '">' + H.duo('plus') + '</button></span></div>' +
+          '<div class="e9-fld" data-f="advance"><label for="' + id + '-advance">' + esc(t('Advance')) + '</label>' + sel('advance', r.advance) + '</div>' +
+          '<div class="e9-fld" data-f="deposit"><label for="' + id + '-deposit">' + esc(t('Deposit')) + '</label>' + sel('deposit', r.deposit) + '</div>' +
+          '<div class="e9-fld e9-f-from" data-f="from"><label for="' + id + '-from">' + esc(t('Available from')) + '</label><select class="e9-sel" id="' + id + '-from" data-k="from">' + monthsAhead(13).map(function (m, i) { return '<option value="' + m.v + '"' + (r.from === m.v || (i === 0 && (!r.from || r.from < m.v)) ? ' selected' : '') + '>' + esc(m.l) + '</option>'; }).join('') + '</select></div>' +
         '</div><p class="ed-room-sum" data-sum>' + esc(moveIn(r)) + '</p></section>';
     }
     // What each step needs, field by field: [the field, is it right?, what to tell the Keeper when it is not].
     var CHECKS = {
       place: function () { return [
-        ['[data-f=name]', function () { return (l.name || '').trim().length >= 4; }, 'Add the name of your place (at least 4 letters).'],
         ['[data-f=place_type]', function () { return !!l.place_type; }, 'Pick the type of place.'],
         ['[data-f=gender]', function () { return !!l.gender; }, 'Pick who can stay.'],
+        ['[data-f=name]', function () { return (l.name || '').trim().length >= 4; }, 'Add the name of your place (at least 4 letters).'],
         ['[data-f=description]', function () { return (l.description || '').trim().length >= 40; }, function () { return t('Write {n} more characters (at least 40), so renters can picture the place.', { n: 40 - (l.description || '').trim().length }); }],
       ]; },
       location: function () { return [
@@ -1292,9 +1393,7 @@
         ['[data-f=pin]', function () { return typeof l.lat === 'number' && typeof l.lng === 'number'; }, 'Tap the map where your house stands to place the pin.'],
       ]; },
       rooms: function () {
-        var c = [['[data-f=types]', function () { return (l.rooms || []).length > 0; }, 'Pick at least one kind of room you rent out.'],
-          ['[data-f=bill_electric]', function () { return !!(l.bills && l.bills.electric); }, 'Choose how electricity is paid.'],
-          ['[data-f=bill_water]', function () { return !!(l.bills && l.bills.water); }, 'Choose how water is paid.']];
+        var c = [['[data-f=types]', function () { return (l.rooms || []).length > 0; }, 'Pick at least one kind of room you rent out.']];
         (l.rooms || []).forEach(function (r) {
           var at = '.ed-room[data-type="' + r.type + '"] ';
           c.push([at + '[data-f=price]', function () { return roomOf(r.type).price >= 500; }, 'Add the monthly price (at least ₱500).'],
@@ -1302,6 +1401,8 @@
             [at + '[data-f=advance]', function () { return roomOf(r.type).advance != null; }, 'Choose the advance, or None.'],
             [at + '[data-f=deposit]', function () { return roomOf(r.type).deposit != null; }, 'Choose the deposit, or None.']);
         });
+        c.push(['[data-f=bill_electric]', function () { return !!(l.bills && l.bills.electric); }, 'Choose how electricity is paid.'],
+          ['[data-f=bill_water]', function () { return !!(l.bills && l.bills.water); }, 'Choose how water is paid.']);
         return c;
       },
       amenities: function () { return [
@@ -1325,75 +1426,110 @@
       contact: 'Add a mobile number and tick the box to confirm.',
     };
 
-    /* ---- Step forms ---- */
-    function radios(name, opts, val) { return '<div class="chip-wrap">' + opts.map(function (o) { return chip('radio', name, o[0], t(o[1]), val === o[0]); }).join('') + '</div>'; }
+    /* ---- Step forms ----
+     * Choices are real radio buttons and checkboxes inside their labels (the box itself is hidden, the label is the
+     * tile), so the keyboard, forms and the checks work as before. */
+    function tiles(name, opts, val, cls) {
+      return '<div class="e9-tiles ' + cls + '">' + opts.map(function (o) {
+        return '<label class="e9-tile chip-in"><input type="radio" name="' + name + '" value="' + esc(o[0]) + '"' + (val === o[0] ? ' checked' : '') + '>' +
+          '<span class="e9-chk" aria-hidden="true">' + H.duo('check') + '</span><span class="e9-ti" aria-hidden="true">' + H.duo(o[2]) + '</span><span class="e9-tl">' + esc(o[1]) + '</span></label>';
+      }).join('') + '</div>';
+    }
+    function seg(name, opts, val) {
+      return '<div class="e9-seg">' + opts.map(function (o) {
+        return '<label class="e9-sg chip-in"><input type="radio" name="' + name + '" value="' + esc(o[0]) + '"' + (val === o[0] ? ' checked' : '') + '><span>' + esc(t(o[1])) + '</span></label>';
+      }).join('') + '</div>';
+    }
+    function bill(name, label, icon, val) {
+      return '<div class="e9-fld e9-bill" data-f="' + name + '"><label for="e9-' + name + '">' + H.duo(icon) + '<span>' + esc(t(label)) + '</span></label>' +
+        '<select class="e9-sel" id="e9-' + name + '" name="' + name + '">' + (val ? '' : '<option value="" selected>' + esc(t('Choose')) + '</option>') +
+        BILLS.map(function (o) { return '<option value="' + o[0] + '"' + (val === o[0] ? ' selected' : '') + '>' + esc(t(o[1])) + '</option>'; }).join('') + '</select></div>';
+    }
     var FORMS = {
       place: function () {
-        return '<h1>' + esc(t('Tell us about your place')) + '</h1>' +
-          '<label class="field" data-f="name"><span>' + esc(t('Listing name')) + ' <small>' + esc(t('what renters see first, e.g. Bajada Ladies\' Boarding House')) + '</small></span><input name="name" maxlength="70" value="' + esc(l.name || '') + '"></label>' +
-          '<fieldset class="field" data-f="place_type"><legend>' + esc(t('Type of place')) + '</legend>' + radios('place_type', PLACE_TYPES.map(function (x) { return [x, x]; }), l.place_type) + '</fieldset>' +
-          '<fieldset class="field" data-f="gender"><legend>' + esc(t('Who can stay')) + '</legend>' + radios('gender', GENDERS, l.gender) + '</fieldset>' +
-          '<label class="field" data-f="description"><span>' + esc(t('Description')) + ' <small>' + esc(t('at least 40 characters. What is it like to live here? What is nearby?')) + '</small></span><textarea name="description" class="ed-grow" maxlength="800" rows="5">' + esc(l.description || '') + '</textarea><small class="ed-count"></small></label>' +
+        return '<fieldset class="e9-q" data-f="place_type"><legend><h2 class="e9-h2">' + esc(t('What kind of place is it?')) + '</h2></legend>' +
+            tiles('place_type', PLACE_TYPES.map(function (x) { return [x, t(x), TYPE_ICON[x]]; }), l.place_type, 'e9-t4') + '</fieldset>' +
+          '<fieldset class="e9-q" data-f="gender"><legend><h2 class="e9-h2">' + esc(t('Who can stay?')) + '</h2></legend>' +
+            tiles('gender', GENDERS.map(function (g) { return [g[0], t(g[1]), GENDER_ICON[g[0]]]; }), l.gender, 'e9-t3') + '</fieldset>' +
+          '<div class="e9-q" data-f="name"><h2 class="e9-h2"><label for="e9-name">' + esc(t('What do you call it?')) + '</label></h2>' +
+            '<p class="e9-sub" id="e9-name-h">' + esc(t('Renters see this name first.')) + '</p>' +
+            '<input class="e9-in" id="e9-name" name="name" maxlength="70" autocomplete="off" aria-describedby="e9-name-h" value="' + esc(l.name || '') + '" placeholder="' + esc(t('e.g. Bajada Ladies\' Boarding House')) + '"></div>' +
+          '<div class="e9-q" data-f="description"><h2 class="e9-h2"><label for="e9-desc">' + esc(t('Describe it in a few lines')) + '</label></h2>' +
+            '<p class="e9-sub" id="e9-desc-h">' + esc(t('Tap an idea to add it, then make it yours.')) + '</p>' +
+            '<div class="e9-ideas" role="group" aria-label="' + esc(t('Ideas for the description')) + '">' + IDEAS.map(function (x, i) {
+              return '<button type="button" class="e9-idea" data-idea="' + i + '" aria-pressed="false">' + H.duo('plus', 'e9-i-add') + H.duo('check', 'e9-i-on') + '<span>' + esc(t(x[0])) + '</span></button>';
+            }).join('') + '</div>' +
+            '<textarea class="e9-in ed-grow" id="e9-desc" name="description" maxlength="800" rows="4" aria-describedby="e9-desc-h e9-desc-n" placeholder="' + esc(t('What is it like to live here? What is nearby?')) + '">' + esc(l.description || '') + '</textarea>' +
+            '<small class="ed-count" id="e9-desc-n"></small></div>' +
           '<p class="field-err" role="alert" hidden></p>';
       },
       location: function () {
-        return '<h1>' + esc(t('Where is it?')) + '</h1>' +
-          '<label class="field" data-f="area"><span>' + esc(t('Area or barangay')) + '</span><input name="area" list="ed-areas" value="' + esc(l.area || '') + '" placeholder="' + esc(t('e.g. Bajada')) + '"><datalist id="ed-areas">' + HAVN_AREAS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist></label>' +
-          '<label class="field" data-f="address"><span>' + esc(t('Street address')) + ' <small>' + esc(t('shown to renters only after they contact you')) + '</small></span><input name="address" value="' + esc(l.address || '') + '" placeholder="' + esc(t('House number, street, barangay')) + '"></label>' +
-          '<div class="field ex-pin" data-f="pin"><span>' + esc(t('Pin the exact spot')) + '</span>' +
-            '<button type="button" class="btn ex-locate ed-locate">' + H.icon('pin') + '<span>' + esc(t('Use my current location')) + '</span></button>' +
-            '<p class="ex-or">' + esc(t('The most exact way, if you are at the house now. Or zoom in until you see your street name, then tap where your house stands. You can drag the pin to fix it.')) + '</p>' +
-            '<div class="ed-map"><div class="map-loading"></div></div>' +
+        return '<div class="e9-q"><h2 class="e9-h2">' + esc(t('Where is it?')) + '</h2>' +
+            '<p class="e9-sub">' + esc(t('Type the area and street, then tap the map on your building. Renters see the walk to the nearest school.')) + '</p></div>' +
+          '<div class="e9-pair">' +
+            '<div class="e9-fld" data-f="area"><label for="e9-area">' + esc(t('Area or barangay')) + '</label><input class="e9-in" id="e9-area" name="area" list="ed-areas" autocomplete="off" value="' + esc(l.area || '') + '" placeholder="' + esc(t('e.g. Bajada')) + '"><datalist id="ed-areas">' + HAVN_AREAS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist></div>' +
+            '<div class="e9-fld" data-f="address"><label for="e9-addr">' + esc(t('Street address')) + '</label><input class="e9-in" id="e9-addr" name="address" autocomplete="off" aria-describedby="e9-addr-h" value="' + esc(l.address || '') + '" placeholder="' + esc(t('House number, street, barangay')) + '">' +
+              '<small class="e9-fh" id="e9-addr-h">' + esc(t('Shown to renters only after they contact you.')) + '</small></div>' +
+          '</div>' +
+          '<div class="e9-q ex-pin" data-f="pin"><h2 class="e9-h3">' + esc(t('Pin the exact spot')) + '</h2>' +
+            '<div class="e9-mapbox"><div class="ed-map"><div class="map-loading"></div></div><span class="e9-walk" role="status"></span></div>' +
+            '<div class="e9-pin-tools"><button type="button" class="xb xb-light ed-locate">' + H.duo('navigation-arrow') + '<span>' + esc(t('Use my current location')) + '</span></button>' +
+              '<p class="ex-or">' + esc(t('The most exact way, if you are at the house now. Or zoom in until you see your street name, then tap where your house stands. You can drag the pin to fix it.')) + '</p></div>' +
             '<p class="ed-help ed-pin-who">' + esc(t('Renters see this exact spot on your listing\'s map. Your street address is not shown.')) + '</p>' +
             '<p class="ed-near"></p></div>' +
           '<p class="field-err" role="alert" hidden></p>';
       },
       rooms: function () {
-        return '<h1>' + esc(t('Rooms and prices')) + '</h1>' +
-          '<p class="ed-help">' + esc(t('Pick the kinds of room you rent out. Each one gets its own price, advance and deposit, so rooms with different terms are fine.')) + '</p>' +
-          '<fieldset class="field" data-f="types"><legend>' + esc(t('What do you rent out?')) + ' <small>' + esc(t('pick all that you have')) + '</small></legend>' +
-            '<div class="ed-types">' + HAVN_ROOM_TYPES.map(function (type) {
-              return '<button type="button" class="ed-type" data-add-type="' + esc(type) + '" aria-pressed="false"><span class="ed-type-ic" aria-hidden="true">' + H.icon('plus') + H.icon('check') + '</span>' +
-                '<b>' + esc(t(type)) + '</b><small>' + esc(t(TYPE_HELP[type])) + '</small></button>';
+        var b = l.bills || {};
+        return '<fieldset class="e9-q" data-f="types"><legend><h2 class="e9-h2">' + esc(t('What rooms do you have?')) + '</h2></legend>' +
+            '<p class="e9-sub">' + esc(t('Pick all that apply. Each one gets its own price, advance and deposit.')) + '</p>' +
+            '<div class="e9-tiles e9-t4 ed-types">' + HAVN_ROOM_TYPES.map(function (type, i) {
+              return '<label class="e9-tile ed-type" data-add-type="' + esc(type) + '"><input type="checkbox" name="types" value="' + esc(type) + '"' + (roomOf(type).type ? ' checked' : '') + ' aria-describedby="e9-th' + i + '">' +
+                '<span class="e9-chk" aria-hidden="true">' + H.duo('check') + '</span><span class="e9-ti" aria-hidden="true">' + H.duo(ROOM_ICON[type] || 'bed') + '</span><span class="e9-tl">' + esc(t(type)) + '</span>' +
+                '<small id="e9-th' + i + '">' + esc(t(TYPE_HELP[type])) + '</small></label>';
             }).join('') + '</div></fieldset>' +
-          '<div class="ed-rooms"></div>' +
-          '<h2 class="ed-sub">' + esc(t('Bills')) + ' <small>' + esc(t('for the whole place')) + '</small></h2>' +
-          '<div class="ed-grid">' +
-            '<label class="field" data-f="bill_electric"><span>' + esc(t('Electricity')) + '</span><select name="bill_electric">' + ((l.bills || {}).electric ? '' : '<option value="" selected>' + esc(t('Choose')) + '</option>') + BILLS.map(function (o) { return '<option value="' + o[0] + '"' + ((l.bills || {}).electric === o[0] ? ' selected' : '') + '>' + esc(t(o[1])) + '</option>'; }).join('') + '</select></label>' +
-            '<label class="field" data-f="bill_water"><span>' + esc(t('Water')) + '</span><select name="bill_water">' + ((l.bills || {}).water ? '' : '<option value="" selected>' + esc(t('Choose')) + '</option>') + BILLS.map(function (o) { return '<option value="' + o[0] + '"' + ((l.bills || {}).water === o[0] ? ' selected' : '') + '>' + esc(t(o[1])) + '</option>'; }).join('') + '</select></label>' +
-          '</div><p class="field-err" role="alert" hidden></p>';
+          '<div class="ed-rooms e9-rooms"></div>' +
+          '<div class="e9-q"><h2 class="e9-h2">' + esc(t('Bills')) + '</h2><p class="e9-sub">' + esc(t('How renters pay for electricity and water, for the whole place.')) + '</p>' +
+            '<div class="e9-pair">' + bill('bill_electric', 'Electricity', 'lightning', b.electric) + bill('bill_water', 'Water', 'drop', b.water) + '</div></div>' +
+          '<p class="field-err" role="alert" hidden></p>';
       },
       amenities: function () {
         var rules = l.rules || {}, am = l.amenities || [], opt = ' <small>' + esc(t('optional')) + '</small>';
-        return '<h1>' + esc(t('Amenities and house rules')) + '</h1>' +
-          '<fieldset class="field" data-f="amenities"><legend>' + esc(t('What renters get')) + '</legend><div class="chip-wrap">' +
-            Object.keys(HAVN_AMENITIES).map(function (k) { return chip('checkbox', 'amenities', k, t(HAVN_AMENITIES[k].label), am.indexOf(k) >= 0); }).join('') + '</div></fieldset>' +
-          '<div class="ed-grid">' +
-            '<label class="field"><span>' + esc(t('Curfew')) + '</span><select name="curfew">' + CURFEW.map(function (c) { return '<option value="' + c + '"' + ((rules.curfew || '') === c ? ' selected' : '') + '>' + esc(c ? t('Gate closes at {time}', { time: c === '00:00' ? '12:00 AM' : (parseInt(c, 10) - 12) + ':00 PM' }) : t('No curfew')) + '</option>'; }).join('') + '</select></label>' +
-          '</div>' +
-          '<fieldset class="field" data-f="visitors"><legend>' + esc(t('Visitors')) + '</legend>' + radios('visitors', VISITORS, rules.visitors) + '</fieldset>' +
-          '<fieldset class="field"><legend>' + esc(t('Cooking in the room')) + opt + '</legend>' + radios('cooking', YESNO, rules.cooking) + '</fieldset>' +
-          '<fieldset class="field"><legend>' + esc(t('Pets')) + opt + '</legend>' + radios('pets', YESNO, rules.pets) + '</fieldset>' +
-          '<fieldset class="field"><legend>' + esc(t('Smoking')) + opt + '</legend>' + radios('smoking', [['no', 'Not allowed'], ['outside', 'Outside only']], rules.smoking) + '</fieldset>' +
-          '<label class="field"><span>' + esc(t('Other rules')) + opt + '</span><textarea name="rules_other" rows="3" maxlength="400">' + esc(rules.other || '') + '</textarea></label>' +
+        var rule = function (k, icon, label, opts, o) { return '<fieldset class="e9-fld e9-rule"' + (k === 'visitors' ? ' data-f="visitors"' : '') + '><legend>' + H.duo(icon) + '<span>' + esc(t(label)) + '</span>' + (o ? opt : '') + '</legend>' + seg(k, opts, rules[k]) + '</fieldset>'; };
+        return '<fieldset class="e9-q" data-f="amenities"><legend><h2 class="e9-h2">' + esc(t('What do renters get?')) + '</h2></legend><p class="e9-sub">' + esc(t('Tap everything your place has.')) + '</p>' +
+            '<div class="e9-chips">' + Object.keys(HAVN_AMENITIES).map(function (k) {
+              return '<label class="e9-chip chip-in"><input type="checkbox" name="amenities" value="' + esc(k) + '"' + (am.indexOf(k) >= 0 ? ' checked' : '') + '>' + H.duo(AMEN_ICON[k] || 'check') + '<span>' + esc(t(HAVN_AMENITIES[k].label)) + '</span></label>';
+            }).join('') + '</div></fieldset>' +
+          '<div class="e9-q"><h2 class="e9-h2">' + esc(t('House rules')) + '</h2>' +
+            '<div class="e9-rules">' +
+              rule('visitors', 'users', 'Visitors', VISITORS, false) +
+              '<div class="e9-fld e9-rule"><label for="e9-curfew">' + H.duo('moon-stars') + '<span>' + esc(t('Curfew')) + '</span></label><select class="e9-sel" id="e9-curfew" name="curfew">' + CURFEW.map(function (c) { return '<option value="' + c + '"' + ((rules.curfew || '') === c ? ' selected' : '') + '>' + esc(curfewText(c)) + '</option>'; }).join('') + '</select></div>' +
+              rule('cooking', 'cooking-pot', 'Cooking in the room', YESNO, true) +
+              rule('pets', 'paw-print', 'Pets', YESNO, true) +
+              rule('smoking', 'cigarette-slash', 'Smoking', [['no', 'Not allowed'], ['outside', 'Outside only']], true) +
+              '<div class="e9-fld e9-rule e9-wide"><label for="e9-other">' + H.duo('list-checks') + '<span>' + esc(t('Other rules')) + '</span>' + opt + '</label><textarea class="e9-in ed-grow" id="e9-other" name="rules_other" rows="3" maxlength="400">' + esc(rules.other || '') + '</textarea></div>' +
+            '</div></div>' +
           '<p class="field-err" role="alert" hidden></p>';
       },
       photos: function () {
-        var shot = function (icon, label) { return '<li>' + H.icon(icon) + '<span>' + esc(t(label)) + '</span></li>'; };
+        var shot = function (icon, label) { return '<li>' + H.duo(icon) + '<span>' + esc(t(label)) + '</span></li>'; };
         var maxP = Math.max(ECS.photoMax(l), (l.photos || []).length);
-        return '<h1>' + esc(t('Photos')) + '</h1><p class="ed-help">' + esc(maxP <= 5 ? t('Add 5 recent photos, taken in daylight. The first photo is the cover renters see in search.') : t('Add 5 to {max} recent photos, taken in daylight. The first photo is the cover renters see in search.', { max: maxP })) +
-          (ECS.planOf(l) === 'free' ? ' ' + esc(t('The Free plan holds 5 photos for a place; paid plans hold 10 to 20.')) + ' <a href="/host/plans" data-link>' + esc(t('See plans')) + '</a>' : '') + '</p>' +
-          '<div class="ex-shots"><p>' + esc(t('Renters look for these four:')) + '</p><ul>' +
-            shot('door', 'The room, seen from the door') + shot('bed', 'The bed') + shot('bath', 'The CR') + shot('home', 'The outside and the gate') + '</ul></div>' +
-          '<div class="field ed-ph-field" data-f="photos"><label class="ed-drop"><input type="file" class="vh" accept="image/*" multiple>' + H.icon('image') + '<span>' + esc(t('Add photos')) + '</span><small>' + esc(t('Choose them from your phone or computer. JPG or PNG, we resize them for you.')) + '</small></label>' +
-          '<div class="ed-ph-bar" hidden><p class="ed-photo-n"></p><p class="ed-undo" role="status" hidden></p></div><ul class="ed-photos"></ul></div><p class="field-err" role="alert" hidden></p>';
+        return '<div class="e9-q"><h2 class="e9-h2">' + esc(t('Show renters around')) + '</h2><p class="e9-sub">' + esc(maxP <= 5 ? t('Add 5 recent photos, taken in daylight. The first photo is the cover renters see in search.') : t('Add 5 to {max} recent photos, taken in daylight. The first photo is the cover renters see in search.', { max: maxP })) +
+          (ECS.planOf(l) === 'free' ? ' ' + esc(t('The Free plan holds 5 photos for a place; paid plans hold 10 to 20.')) + ' <a class="x-link" href="/host/plans" data-link>' + esc(t('See plans')) + '</a>' : '') + '</p></div>' +
+          '<div class="ex-shots e9-shots"><p>' + esc(t('Renters look for these four:')) + '</p><ul>' +
+            shot('door', 'The room, seen from the door') + shot('bed', 'The bed') + shot('toilet', 'The CR') + shot('house', 'The outside and the gate') + '</ul></div>' +
+          '<div class="ed-ph-field e9-ph" data-f="photos"><label class="ed-drop e9-drop"><input type="file" class="vh" accept="image/*" multiple>' +
+            '<span class="e9-drop-ic" aria-hidden="true">' + H.duo('images') + '</span><span class="e9-drop-t">' + esc(t('Add photos')) + '</span><small>' + esc(t('Choose them from your phone or computer. JPG or PNG, we resize them for you.')) + '</small>' +
+            '<span class="e9-slots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></label>' +
+          '<div class="ed-ph-bar" hidden><p class="ed-photo-n"></p><p class="ed-undo" role="status" hidden></p></div><ul class="ed-photos e9-photos"></ul></div><p class="field-err" role="alert" hidden></p>';
       },
       contact: function () {
-        return '<h1>' + esc(t('Contact and review')) + '</h1>' +
-          '<label class="field" data-f="mobile"><span>' + esc(t('Mobile number for this listing')) + ' <small>' + esc(t('our team uses it to reach you; renters see it only on a paid plan, through the Call and Text buttons')) + '</small></span><input name="contact_mobile" type="tel" inputmode="tel" value="' + esc(ECS.showMobile(l.contact_mobile || '')) + '" placeholder="0917 123 4567"></label>' +
+        return '<div class="e9-q" data-f="mobile"><h2 class="e9-h2"><label for="e9-mobile">' + esc(t('Mobile number for this listing')) + '</label></h2>' +
+            '<p class="e9-sub" id="e9-mob-h">' + esc(t('Our team uses it to reach you. Renters see it only on a paid plan, through the Call and Text buttons.')) + '</p>' +
+            '<input class="e9-in e9-tel" id="e9-mobile" name="contact_mobile" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="e9-mob-h" value="' + esc(ECS.showMobile(l.contact_mobile || '')) + '" placeholder="0917 123 4567"></div>' +
           reviewHtml() +
-          '<label class="check ed-confirm" data-f="confirmed"><input type="checkbox" name="confirmed"' + (l.confirmed ? ' checked' : '') + '><span>' + t('These details are true, the photos are of this place, and I have the right to rent it out. I have read the {link}.', { link: '<a href="/listing-standards" target="_blank">' + esc(t('Keeper standards')) + '</a>' }) + '</span></label>' +
-          (l.status === 'live' || l.status === 'paused' ? '<p class="ed-help">' + esc(t('Changes to a live listing are checked again before they show.')) + '</p>' : '') +
+          '<label class="ed-confirm e9-confirm" data-f="confirmed"><input type="checkbox" name="confirmed"' + (l.confirmed ? ' checked' : '') + '><span>' + t('These details are true, the photos are of this place, and I have the right to rent it out. I have read the {link}.', { link: '<a class="x-link" href="/listing-standards" target="_blank">' + esc(t('Keeper standards')) + '</a>' }) + '</span></label>' +
+          (l.status === 'live' || l.status === 'paused' ? '<p class="e9-sub">' + esc(t('Changes to a live listing are checked again before they show.')) + '</p>' : '') +
           '<p class="field-err" role="alert" hidden></p>';
       },
     };
@@ -1401,19 +1537,43 @@
     var BIND = {
       place: function (f) {
         var cnt = $('.ed-count', f), ta = f.description;
-        var count = function () { cnt.textContent = t('{n} of 800 characters', { n: ta.value.length }); };
-        count();
+        var count = function () {
+          var n = ta.value.length, short = ta.value.trim().length < 40;
+          cnt.textContent = short ? t('{n} of 800 characters, at least 40', { n: n }) : t('{n} of 800 characters', { n: n });
+          cnt.classList.toggle('is-short', short);
+        };
+        // An idea is "on" while its sentence is in the description; tapping it again takes the sentence out.
+        var ideas = function () { $$('[data-idea]', f).forEach(function (b) { b.setAttribute('aria-pressed', String(ta.value.indexOf(t(IDEAS[+b.getAttribute('data-idea')][1])) >= 0)); }); };
+        count(); ideas();
         f.addEventListener('input', function (e) {
           var n = e.target.name;
           if (n === 'name') set('name', e.target.value);
-          if (n === 'description') { set('description', e.target.value); count(); }
+          if (n === 'description') { set('description', e.target.value); count(); ideas(); }
         });
         f.addEventListener('change', function (e) { if (e.target.name === 'place_type' || e.target.name === 'gender') set(e.target.name, e.target.value); });
+        f.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-idea]'); if (!b) return;
+          var s = t(IDEAS[+b.getAttribute('data-idea')][1]), v = ta.value, at = v.indexOf(s);
+          if (at >= 0) v = (v.slice(0, at) + v.slice(at + s.length)).replace(/[ \t]{2,}/g, ' ').replace(/^\s+|\s+$/g, '');
+          else {
+            var base = v.replace(/\s+$/, ''), add = (base ? base + (/[.!?]$/.test(base) ? ' ' : '. ') : '') + s;
+            if (add.length > 800) { if (window.Scene) Scene.shake(b); return; }
+            v = add;
+          }
+          ta.value = v; ta.dispatchEvent(new Event('input', { bubbles: true }));
+        });
       },
       location: function (f) {
-        var near = $('.ed-near', f);
-        var paintNear = function () { var s = nearText(); near.innerHTML = s ? H.icon('walk') + '<span>' + esc(s) + '</span>' : ''; };
-        paintNear();
+        var near = $('.ed-near', f), walk = $('.e9-walk', f);
+        // Under the map: the places within 3 km (what the room page says). On the map: the walk to the nearest school.
+        var paintNear = function (fresh) {
+          var s = nearText(); near.innerHTML = s ? H.duo('map-pin-area') + '<span>' + esc(s) + '</span>' : '';
+          if (typeof l.lat !== 'number') { walk.classList.remove('on'); walk.innerHTML = ''; return; }
+          walk.innerHTML = H.duo('person-simple-walk') + '<span>' + esc(H.nearText(l)) + '</span>';
+          if (fresh && !RM) { walk.classList.remove('on'); void walk.offsetWidth; }
+          walk.classList.add('on');
+        };
+        paintNear(false);
         // Until there is a pin, the map moves to the area the Keeper names, and closer, to the street once the street
         // address names one we know, so the house is close by when they look. It only moves the map.
         var lastAt = '', areaT = 0;
@@ -1423,7 +1583,7 @@
           if (k === lastAt) return; lastAt = k;
           if (!p || !picker || !picker.map || typeof l.lat === 'number') return;
           if (jump) picker.map.jumpTo({ center: [p.at[1], p.at[0]], zoom: p.zoom });
-          else picker.map.flyTo({ center: [p.at[1], p.at[0]], zoom: p.zoom, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600 });
+          else picker.map.flyTo({ center: [p.at[1], p.at[0]], zoom: p.zoom, duration: RM ? 0 : 600 });
         };
         f.addEventListener('input', function (e) {
           if (e.target.name !== 'area' && e.target.name !== 'address') return;
@@ -1433,11 +1593,11 @@
         leaveStep = function () { clearTimeout(areaT); };
         Promise.all([loadAreas(), loadStreets()]).then(function () { if (document.body.contains(f)) { lastAt = ''; toPlace(); } });
         var hint = null;
-        HavnMap.pick($('.ed-map', f), l, function (lat, lng) { set('lat', lat); set('lng', lng); paintNear(); if (hint) { hint.remove(); hint = null; } seen.pin = true; mark(); })
+        HavnMap.pick($('.ed-map', f), l, function (lat, lng) { set('lat', lat); set('lng', lng); paintNear(true); if (hint) { hint.remove(); hint = null; } seen.pin = true; mark(); })
           .then(function (pk) {
             picker = pk; $('.ed-map .map-loading', f) && $('.ed-map .map-loading', f).remove();
             if (typeof l.lat !== 'number') {
-              hint = document.createElement('p'); hint.className = 'ed-map-hint'; hint.innerHTML = H.icon('pin') + '<span>' + esc(t('Tap where your house stands')) + '</span>'; $('.ed-map', f).appendChild(hint);
+              hint = document.createElement('p'); hint.className = 'ed-map-hint'; hint.innerHTML = H.duo('hand-waving') + '<span>' + esc(t('Tap where your house stands')) + '</span>'; $('.ed-map', f).appendChild(hint);
               lastAt = ''; toPlace(true);
             }
           })
@@ -1453,9 +1613,9 @@
       rooms: function (f) {
         var wrap = $('.ed-rooms', f);
         var order = function (a, b) { return HAVN_ROOM_TYPES.indexOf(a.type) - HAVN_ROOM_TYPES.indexOf(b.type); };
-        function paintRooms() {
-          wrap.innerHTML = (l.rooms || []).map(roomCard).join('');
-          $$('[data-add-type]', f).forEach(function (b) { var on = !!roomOf(b.getAttribute('data-add-type')).type; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+        function paintRooms(fresh) {
+          wrap.innerHTML = (l.rooms || []).map(function (r) { return roomCard(r, r.type === fresh && !RM); }).join('');
+          $$('[name=types]', f).forEach(function (x) { x.checked = !!roomOf(x.value).type; });
           mark();
         }
         // Rooms are saved as they are; the listing-wide advance and deposit follow the cheapest room (what search
@@ -1476,30 +1636,41 @@
           }));
           $$('.ed-room', f).forEach(function (card) { $('[data-sum]', card).textContent = moveIn(roomOf(card.getAttribute('data-type'))); });
         }
-        function toggle(type) {
+        function toggle(type, box) {
           var rooms = (l.rooms || []).slice(), at = rooms.map(function (x) { return x.type; }).indexOf(type);
           if (at >= 0) {
             var r = rooms[at];
-            if ((r.price || r.count) && !window.confirm(t('Remove {type} and its price?', { type: t(type) }))) return;
+            if ((r.price || r.count) && !window.confirm(t('Remove {type} and its price?', { type: t(type) }))) { if (box) box.checked = true; return; }
             rooms.splice(at, 1);
           } else {
             // A new room type starts with the terms of the first one, so the Keeper only changes what differs.
             var like = rooms[0] || {};
             rooms.push({ type: type, price: 0, count: 0, advance: like.advance != null ? like.advance : null, deposit: like.deposit != null ? like.deposit : null, from: like.from || monthsAhead(1)[0].v });
           }
-          seen.types = true; save(rooms); paintRooms();
-          if (at < 0) { var card = f.querySelector('.ed-room[data-type="' + type + '"]'); if (card) { card.scrollIntoView({ block: 'nearest' }); card.querySelector('[data-k=price]').focus({ preventScroll: true }); } }
+          seen.types = true; save(rooms); paintRooms(at < 0 ? type : null);
+          if (at < 0) { var card = f.querySelector('.ed-room[data-type="' + type + '"]'); if (card) { card.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); card.querySelector('[data-k=price]').focus({ preventScroll: true }); } }
+        }
+        // The − / + stepper: the number ticks up or down; at the end of the range it gives a small shake.
+        function step(b) {
+          var box = b.closest('.e9-stepper'), inp = $('[data-k=count]', box), v = parseInt(inp.value, 10) || 0, by = +b.getAttribute('data-by');
+          var nv = Math.max(1, Math.min(200, v + by));
+          if (nv === v || (by < 0 && v <= 1)) { if (window.Scene) Scene.shake(box); return; }
+          inp.value = nv;
+          if (!RM) { inp.classList.remove('e9-up', 'e9-down'); void inp.offsetWidth; inp.classList.add(by > 0 ? 'e9-up' : 'e9-down'); }
+          seen[fkey(inp.closest('[data-f]'))] = true;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
         }
         f.addEventListener('click', function (e) {
-          var b = e.target.closest('[data-add-type], [data-remove-type]');
-          if (b) toggle(b.getAttribute('data-add-type') || b.getAttribute('data-remove-type'));
+          var b = e.target.closest('.e9-sb'); if (b) { step(b); return; }
+          var x = e.target.closest('[data-remove-type]'); if (x) toggle(x.getAttribute('data-remove-type'));
         });
         f.addEventListener('input', function (e) { if (e.target.closest('.ed-room')) read(); });
         f.addEventListener('change', function (e) {
+          if (e.target.name === 'types') { toggle(e.target.value, e.target); return; }
           if (e.target.closest('.ed-room')) { read(); return; }
           if (e.target.name === 'bill_electric' || e.target.name === 'bill_water') set('bills', { electric: f.bill_electric.value, water: f.bill_water.value });
         });
-        paintRooms();
+        paintRooms(null);
       },
       amenities: function (f) {
         function rules() { var r = Object.assign({}, l.rules || {}); ['visitors', 'cooking', 'pets', 'smoking'].forEach(function (k) { var c = f.querySelector('[name=' + k + ']:checked'); if (c) r[k] = c.value; }); r.curfew = f.curfew.value; r.other = f.rules_other.value; return r; }
@@ -1516,11 +1687,12 @@
           var ph = l.photos || [];
           list.innerHTML = ph.map(function (p, i) {
             return '<li><img src="' + esc(photoUrl(p)) + '" alt="' + esc(t('Photo {i} of {n}', { i: i + 1, n: ph.length })) + '">' +
-              '<div class="ex-ph-act">' + (i === 0 ? '<span class="ex-cover">' + H.icon('check') + '<span>' + esc(t('Cover')) + '</span></span>' : '<button type="button" data-cover="' + i + '">' + esc(t('Make cover')) + '</button>') +
+              '<div class="ex-ph-act">' + (i === 0 ? '<span class="ex-cover">' + H.duo('star') + '<span>' + esc(t('Cover')) + '</span></span>' : '<button type="button" data-cover="' + i + '">' + esc(t('Make cover')) + '</button>') +
               '<button type="button" data-remove="' + i + '" aria-label="' + esc(t('Remove photo') + ' ' + (i + 1)) + '">' + esc(t('Remove')) + '</button></div></li>';
           }).join('');
           var MAXP = Math.max(ECS.photoMax(l), ph.length);
           n.textContent = ph.length >= 5 ? t('{n} of {max} photos', { n: ph.length, max: MAXP }) : ph.length === 1 ? t('1 photo') : ph.length ? t('{n} photos', { n: ph.length }) : '';
+          $$('.e9-slots i', f).forEach(function (s, i) { s.classList.toggle('on', i < ph.length); });
           bar();
           drop.hidden = ph.length >= MAXP;
         }
@@ -1589,8 +1761,13 @@
     function submit(btn) {
       if (!ECS.ready(l)) {
         if (!steps[cur].done(l)) { validate(true); return; }
-        var left = steps.filter(function (s) { return !s.done(l); }).map(function (s) { return t(s.label); });
-        err($('.ed-form > .field-err', host), t('Finish these steps first: {steps}. They are marked in the list above.', { steps: left.join(', ') }));
+        // Another step is not finished: it says which, and the list of steps shows them (opened on a phone).
+        var left = steps.filter(function (s) { return !s.done(l); });
+        left.forEach(function (s) { visited[s.id] = true; }); paintNav();
+        var e = $('.ed-form > .field-err', host);
+        err(e, t('Finish these steps first: {steps}. They are marked in the list of steps.', { steps: left.map(function (s) { return t(s.label); }).join(', ') }));
+        if (e && window.Scene) Scene.shake(e);
+        if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) { stepsOpen(true); window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); }
         return;
       }
       busy(btn, true, t('Sending'));
@@ -1606,36 +1783,41 @@
       }).catch(function (x) { busy(btn, false); var e = $('.ed-form .field-err', host); if (e) err(e, x.message); });
     }
 
-    // A new listing was sent: thank the Keeper on the same page, say when to expect our email and how to reach us.
+    /* A new listing was sent: the one big moment. A dark card with Davao at night, where the boarding house builds
+     * itself with the listing's own photos and price until its lights come on and the door opens, one burst of
+     * paper, then what happens next (we check it within 1 day and email them) and how to reach us. With "reduce
+     * motion" the house stands finished and there is no paper. */
     function thanks() {
       var C = window.HAVN_CONFIG || {}, tel = (C.phone || '').replace(/[^\d+]/g, '');
-      var mail = (ECS.user && ECS.user.email) || '';
+      var mail = (ECS.user && ECS.user.email) || '', p = ECS.priceFrom(l), dest = '/host?tab=listings', stops = [];
       var ways =
-        (tel ? '<a class="btn" href="tel:' + esc(tel) + '">' + H.icon('phone') + '<span>' + esc(t('Call')) + ' ' + esc(C.phone) + '</span></a>' +
-               '<a class="btn" href="sms:' + esc(tel) + '">' + H.icon('message') + '<span>' + esc(t('Text us')) + '</span></a>' : '') +
-        (C.email ? '<a class="btn" href="mailto:' + esc(C.email) + '">' + H.icon('message') + '<span>' + esc(C.email) + '</span></a>' : '') +
-        (!tel && !C.email ? '<a class="btn" href="/contact" data-link data-close>' + H.icon('message') + '<span>' + esc(t('Contact us')) + '</span></a>' : '');
-      var stops = [];
+        (tel ? '<a class="e9-way" href="tel:' + esc(tel) + '">' + H.duo('phone') + '<span>' + esc(t('Call')) + ' ' + esc(C.phone) + '</span></a>' +
+               '<a class="e9-way" href="sms:' + esc(tel) + '">' + H.duo('chat-circle-text') + '<span>' + esc(t('Text us')) + '</span></a>' : '') +
+        (C.email ? '<a class="e9-way" href="mailto:' + esc(C.email) + '">' + H.duo('envelope-simple') + '<span>' + esc(C.email) + '</span></a>' : '') +
+        (!tel && !C.email ? '<button type="button" class="e9-way" data-close data-go="/contact">' + H.duo('chat-circle-text') + '<span>' + esc(t('Contact us')) + '</span></button>' : '');
+      var name = '<b>' + esc(l.name || t('Your place')) + '</b>';
       var dlg = H.dialog({
-        className: 'cele',
-        title: t('Listing sent'),
-        body: '<div class="cele-body">' +
-          '<div class="cele-coin" aria-hidden="true"><span class="cele-coin-still">' + H.icon('check') + '</span></div>' +
-          '<h3>' + esc(t('Thank you. Your listing is with us.')) + '</h3>' +
-          '<p>' + esc(t('We check every listing ourselves before renters see it. This takes up to 1 day.')) + '</p>' +
-          '<p>' + (mail ? t('We will email you at {email} as soon as it is live, or if we need a change.', { email: '<b>' + esc(mail) + '</b>' }) : esc(t('We will email you as soon as it is live, or if we need a change.'))) + '</p>' +
-          '<div class="cele-ask"><p>' + esc(t('Any question while you wait?')) + '</p><div class="cele-ways">' + ways + '</div></div></div>',
-        foot: '<button type="button" class="btn btn-primary btn-block" data-close>' + esc(t('Go to my listings')) + '</button>',
+        className: 'cele e9-cele',
+        title: t('Sent! Your door is almost open.'),
+        body: '<div class="e9-cele-scene"><div class="hx-house e9-cele-house" data-step="0" aria-hidden="true">' +
+            (window.Scene ? Scene.house({ night: true, photos: (l.photos || []).slice(0, 5).map(photoUrl), price: p ? H.peso(p) + t('/mo') : false, ask: t('Hi po! Is a room still free?'), reply: t('Yes po! You can visit anytime.') }) : '') + '</div></div>' +
+          '<div class="cele-body e9-cele-tx">' +
+            '<p>' + (mail ? t('{name} is with our team. We check it within 1 day and email you at {email}.', { name: name, email: '<b>' + esc(mail) + '</b>' }) : t('{name} is with our team. We check it within 1 day; you will see the answer on your Keeper home.', { name: name })) + '</p>' +
+            '<div class="cele-ask"><p>' + esc(t('Any question while you wait?')) + '</p><div class="cele-ways">' + ways + '</div></div></div>',
+        foot: '<button type="button" class="xb xb-brass" data-close data-go="/host">' + esc(t('Go to Keeper home')) + '</button><button type="button" class="xb xb-ghost" data-close>' + esc(t('Close')) + '</button>',
         focus: '.dlg-foot button',
-        onClose: function () { stops.forEach(function (f) { try { f(); } catch (e) {} }); go('/host?tab=listings'); },
+        onClose: function () { stops.forEach(function (f) { try { f(); } catch (e) {} }); go(dest); },
       });
-      // The 3D medallion and the confetti load on their own; if they cannot, the plain mark stays.
-      import('/assets/js/celebrate.js').then(function (m) {
-        var coin = dlg.el.querySelector('.cele-coin'); if (!coin || !document.body.contains(coin)) return;
-        stops.push(m.medallion(coin));
-        var r = coin.getBoundingClientRect(), w = dlg.el.getBoundingClientRect();
-        setTimeout(function () { if (document.body.contains(dlg.el)) stops.push(m.confetti(dlg.el, { x: r.left + r.width / 2 - w.left, y: r.top + r.height / 2 - w.top })); }, 650);
-      }).catch(function () {});
+      // Where the card leads: Go to Keeper home, or (Close, Escape, outside) the listings, where it shows "In review".
+      dlg.el.addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) dest = b.getAttribute('data-go'); }, true);
+      var sc = dlg.el.querySelector('.e9-cele-scene'), hb = dlg.el.querySelector('.e9-cele-house');
+      if (window.Scene && sc) {
+        var m = Scene.mount(sc, { mode: 'night', seed: 41, land: .4, landMax: 110, houses: [], palms: [.08, .22, .8, .93], parallax: false });
+        stops.push(function () { m.destroy(); });
+        setTimeout(function () {
+          Scene.build(hb, 4, 380, function () { if (document.body.contains(dlg.el)) Scene.confetti(dlg.el.querySelector('.dlg')); });
+        }, RM ? 0 : 420);
+      }
     }
 
     shell();
