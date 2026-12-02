@@ -651,19 +651,22 @@
     return statusNote(l);
   }
   function needsKeeper(l) { return l.status === 'draft' || l.status === 'changes'; }
+  // each status with its own icon (redesign): live, being checked, needs changes, a draft, paused, taken down
+  var ST_ICON = { live: 'check-circle', review: 'clock', changes: 'warning-circle', draft: 'pencil-simple', paused: 'timer', removed: 'x-circle' };
   function listingRow(l, full, lead) {
     var st = STATUS[l.status] || STATUS.draft, cover = l.photos && l.photos[0], price = ECS.priceFrom(l), name = l.name || t('Untitled listing');
     var fig = full ? (needsKeeper(l) || l.status === 'paused' || l.status === 'removed' ? figures(l, true) : '') : figures(l, false);
-    var meta = [l.area, price ? t('from {p} a month', { p: H.peso(price) }) : ''].filter(Boolean).join(' · ');
+    var meta = [l.area, price ? t('{p} a month', { p: H.priceText ? H.priceText(l) : H.peso(price) }) : ''].filter(Boolean).join(' · ');
     var href = '/host/edit/' + l.id + (l.status === 'draft' && ECS.ready(l) ? '?step=contact' : '');
     var done = ECS.stepsDone(l), ring = '<svg class="kh9-ring" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="25" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="6"/><circle cx="32" cy="32" r="25" fill="none" stroke="#CEA265" stroke-width="6" stroke-linecap="round" stroke-dasharray="157.1" stroke-dashoffset="' + (157.1 * (1 - done / 6)).toFixed(1) + '" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="800" fill="#F6EFE2" font-family="Figtree, sans-serif">' + done + '/6</text></svg>';
     var inner = '<span class="kl-img' + (!cover && l.status === 'draft' ? ' kh9-draft' : '') + '">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : l.status === 'draft' ? ring : H.icon('image')) + '</span>' +
-      '<span class="kl-b"><span class="kl-t"><b>' + esc(name) + '</b><span class="kx-tag ' + st.cls + '">' + esc(t(st.label)) + '</span></span>' +
+      '<span class="kl-b"><span class="kl-t"><b>' + esc(name) + '</b><span class="kx-tag ' + st.cls + '">' + H.duo(ST_ICON[l.status] || 'pencil-simple') + '<span>' + esc(t(st.label)) + '</span></span></span>' +
         (full || !fig ? '<span class="kl-m">' + esc(meta || t('No details yet')) + '</span>' : '') +
         (fig ? '<span class="kl-f">' + esc(fig) + '</span>' : '') + '</span>';
     if (!full) return '<li><a class="kl" href="' + href + '" data-link>' + inner + H.icon('chev-right') + '</a></li>';
     var main = l.status === 'draft' ? (ECS.ready(l) ? 'Send for review' : 'Continue') : l.status === 'changes' ? 'Update listing' : 'Edit';
-    var act = function (attr, label) { return '<button type="button" class="kl-do" ' + attr + ' aria-label="' + esc(t(label) + ': ' + name) + '">' + esc(t(label)) + '</button>'; };
+    var ACT_ICON = { 'See it as a renter': 'eye', 'Copy link': 'copy', 'Pause': 'timer', 'Delete draft': 'x-circle' };
+    var act = function (attr, label) { return '<button type="button" class="kl-do" ' + attr + ' aria-label="' + esc(t(label) + ': ' + name) + '">' + (ACT_ICON[label] ? H.duo(ACT_ICON[label]) : '') + '<span>' + esc(t(label)) + '</span></button>'; };
     return '<li class="kl-full" data-status="' + esc(l.status || 'draft') + '"><a class="kl" href="' + href + '" data-link>' + inner + '</a>' +
       '<div class="kl-act">' +
         (l.status === 'paused' ? '<button type="button" class="btn btn-ghost btn-sm" data-unpause="' + l.id + '">' + esc(t('Show again')) + '</button><a class="kl-do" href="' + href + '" data-link>' + esc(t('Edit')) + '</a>' :
@@ -692,7 +695,7 @@
   function planBlock() {
     var d = dash, paid = d.ls.filter(function (l) { return ECS.planOn(l); });
     var used = d.onFree ? Math.min(d.quota.used, d.quota.limit) : 0;
-    return '<section class="kx-sec"><h2>' + esc(t('Your plan')) + '</h2><div class="kx-card kx-pad kx-plan">' +
+    return '<section class="kx-sec"><h2>' + esc(t('Your plan')) + '</h2><div class="kx-card kx-pad kx-plan"><span class="kx-ic kx-ic-lg">' + H.duo('crown-simple') + '</span>' +
       paid.map(function (l) { return '<p class="kx-plan-row"><b>' + esc(l.name || t('Untitled listing')) + '</b><span>' + esc(t('{plan} plan until {date}', { plan: l.plan.charAt(0).toUpperCase() + l.plan.slice(1), date: new Date(l.plan_until + 'T12:00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) })) + '</span></p>'; }).join('') +
       (d.onFree ? '<p class="kx-plan-name">' + esc(t('Free plan')) + '</p>' +
         '<div class="kx-meter" role="img" aria-label="' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) + '"><i style="width:' + Math.round(used / d.quota.limit * 100) + '%"></i></div>' +
@@ -702,7 +705,8 @@
       '<a class="btn btn-ghost btn-sm" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div></section>';
   }
   function linkRows(keeper) {
-    var d = dash, r = function (href, label, sub) { return '<li><a href="' + esc(href) + '" data-link><div><b>' + esc(t(label)) + '</b>' + (sub ? '<small>' + esc(t(sub)) + '</small>' : '') + '</div>' + H.icon('chev-right') + '</a></li>'; };
+    var ROW_ICON = { '/host/profile': 'user-circle', '/messages': 'chat-circle-dots', '/listing-standards?from=keeper': 'seal-check', '/help?from=keeper': 'question', '/rooms': 'magnifying-glass', '/host/review': 'list-checks' };
+    var d = dash, r = function (href, label, sub) { return '<li><a href="' + esc(href) + '" data-link><span class="kx-ic">' + H.duo(ROW_ICON[href] || 'squares-four') + '</span><div><b>' + esc(t(label)) + '</b>' + (sub ? '<small>' + esc(t(sub)) + '</small>' : '') + '</div>' + H.icon('chev-right') + '</a></li>'; };
     return '<ul class="kx-card kx-links">' +
       r('/host/profile', 'Your details', 'Name, mobile number, how renters reach you') +
       (keeper ? '' : r('/messages', 'Messages', 'Every conversation in one inbox')) +
@@ -711,7 +715,7 @@
       (keeper ? '' : r('/rooms', 'Find a room', 'Near your school or work')) +
       (d.p.role === 'admin' && App.desk() ? r(App.desk(), 'Admin') : '') +
       (d.p.role === 'admin' || ECS.mode === 'demo' ? r('/host/review', ECS.mode === 'demo' ? 'Review queue (try the reviewer side)' : 'Review listings') : '') +
-      '<li><button type="button" data-signout><div><b>' + esc(t('Log out')) + '</b></div>' + H.icon('logout') + '</button></li>' +
+      '<li><button type="button" data-signout><span class="kx-ic">' + H.icon('logout') + '</span><div><b>' + esc(t('Log out')) + '</b></div></button></li>' +
       '</ul>';
   }
   /* ---- Account: the Verified Keeper mark: where the ID check stands, one action ---- */
@@ -726,7 +730,7 @@
     else if (c && c.status === 'failed') body = line('info', t('Your last check did not pass.'), c.reason || '');
     else body = '<p class="kx-muted">' + esc(t('Renters see the mark on places whose Keeper we checked. Send your ID; we answer within 2 days. The mark shows on your places on the Verified or Premium plan.')) + '</p>';
     var can = !ok && !(c && c.status === 'waiting') && places.length > 0;
-    return '<section class="kx-sec"><h2>' + esc(t('Verified Keeper mark')) + '</h2><div class="kx-card kx-pad kx-chk">' + body +
+    return '<section class="kx-sec"><h2>' + esc(t('Verified Keeper mark')) + '</h2><div class="kx-card kx-pad kx-chk"><span class="kx-ic kx-ic-lg">' + H.duo('seal-check') + '</span>' + body +
       (can ? '<a class="btn btn-ghost btn-sm" href="/host/verify" data-link>' + esc(t(c && c.status === 'failed' ? 'Send again' : 'Send your ID')) + '</a>' : '') +
       '</div></section>';
   }
@@ -742,7 +746,8 @@
     var d = dash, name = d.p.full_name || d.user.name || '', saved = H.saved.ids().map(H.byId), SHOW = 4, SAVED = 3;
     var asked = d.rt.slice(0, SHOW).map(function (th) {
       var last = th.msgs[th.msgs.length - 1], mine = last.sender_role === th.role, r = th.room;
-      var meta = [r.area, r.price ? t('from {p} a month', { p: H.peso(r.price) }) : ''].filter(Boolean).join(' · ');
+      var RL = th.q.listing_ref && H.byId ? H.byId(th.q.listing_ref) : null;
+      var meta = [r.area, RL && H.priceText ? t('{p} a month', { p: H.priceText(RL) }) : r.price ? t('from {p} a month', { p: H.peso(r.price) }) : ''].filter(Boolean).join(' · ');
       return '<li><a class="kl ra" href="/messages/' + esc(th.q.id) + '" data-link>' +
         '<span class="kl-img">' + (r.photo ? '<img src="' + esc(H.photo(r.photo, 640)) + '" alt="" loading="lazy">' : H.icon('home')) + '</span>' +
         '<span class="kl-b"><span class="kl-t"><b>' + esc(r.name) + '</b></span>' +
@@ -2145,8 +2150,8 @@
         // One plan, one row: what it is, what it adds, what it costs, and one button that says what it does.
         var plan = function (c) {
           return '<li class="pn pn-' + c.id + '">' +
-            '<div class="pn-what"><h3>' + esc(t(c.name)) + '</h3><p>' + esc(t(c.line)) + '</p>' +
-              '<ul>' + c.points.map(function (x) { return '<li>' + esc(t(x)) + '</li>'; }).join('') + '</ul></div>' +
+            '<div class="pn-what"><span class="pn-ic">' + H.duo({ basic: 'chat-circle-dots', verified: 'seal-check', premium: 'crown-simple' }[c.id] || 'star') + '</span><h3>' + esc(t(c.name)) + '</h3><p>' + esc(t(c.line)) + '</p>' +
+              '<ul>' + c.points.map(function (x) { return '<li>' + H.duo('check-circle') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul></div>' +
             '<div class="pn-cost"><p class="pn-price"><b data-price="' + c.id + '"></b> ' + esc(t('a month')) + '</p>' +
               '<p class="pn-total" data-total="' + c.id + '"></p>' +
               '<a class="btn btn-primary" data-get="' + c.id + '" href="/host/plans?plan=' + c.id + '&term=6" data-link>' + esc(t('Get {plan}', { plan: t(c.name) })) + '</a></div>' +

@@ -915,7 +915,9 @@
     var h = $('#view-home'); h.hidden = true; h.innerHTML = '';
   }
 
+  var docSpy = null;   // the "On this page" list's watcher on a long page
   function leavePage() {
+    if (docSpy) { docSpy.disconnect(); docSpy = null; }
     if (window.HostView) HostView.leave();
     var p = $('#view-page'); if (p) { p.hidden = true; p.innerHTML = ''; }
     document.body.classList.remove('is-pageview', 'is-auth');
@@ -960,6 +962,17 @@
             if (!h.id) h.id = 'part-' + (i + 1);
             return '<li><a href="#' + h.id + '">' + H.esc(h.textContent.replace(/^\d+\.\s*/, '')) + '</a></li>';
           }).join('') + '</ol></div></nav>');
+          // The list marks the part being read (the last heading that scrolled past the top of the screen).
+          if (window.IntersectionObserver) {
+            var tocLinks = $$('.doc-toc a', docEl), seen = {};
+            if (docSpy) docSpy.disconnect();
+            docSpy = new IntersectionObserver(function (en) {
+              en.forEach(function (x) { seen[x.target.id] = x.boundingClientRect.top < 140; });
+              var cur = heads.filter(function (h) { return h.getBoundingClientRect().top < 140; }).pop() || heads[0];
+              tocLinks.forEach(function (a) { if (a.getAttribute('href') === '#' + cur.id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+            }, { rootMargin: '-120px 0px -60% 0px', threshold: [0, 1] });
+            heads.forEach(function (h) { docSpy.observe(h); });
+          }
         }
         if (arg === 'contact') HostView.contactForm($('.doc-form', inner));
         var planSlot = $('[data-street-plan]', inner); if (planSlot && window.HomeView && HomeView.streetPlan) planSlot.innerHTML = HomeView.streetPlan();
@@ -970,7 +983,7 @@
       }
     }
     if (kind === 'missing') {
-      inner.innerHTML = '<div class="nf"><img src="/assets/capy/kapi.webp" width="180" height="180" alt="">' +
+      inner.innerHTML = '<div class="nf">' + (window.Scene && Scene.kapi ? '<span class="nf-kapi">' + Scene.kapi(true) + '</span>' : '<img src="/assets/capy/kapi.webp" width="180" height="180" alt="">') +
         '<h1>' + H.esc(t('We couldn\'t find that page')) + '</h1><p>' + H.esc(t('The link may be old, or the page has moved. Kapi can help you find a room instead.')) + '</p>' +
         '<div class="nf-btns"><a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('See all rooms')) + '</a><a class="btn btn-ghost" href="/" data-link data-home>' + H.esc(t('Go to the home page')) + '</a></div></div>';
       meta(t('Page not found'), '', true);
