@@ -236,7 +236,7 @@
       middle = '<a class="hdr-find page-find" href="/rooms" data-link>' + H.icon('search') + '<span>' + H.esc(t('Search a mall, school or area')) + '</span></a>';
     } else {
       middle = searchHtml() +
-        '<button type="button" class="filter-btn filter-btn-top" data-open-filters aria-label="' + H.esc(t('Filters')) + '">' + H.icon('sliders') + (n ? '<b class="count">' + n + '</b>' : '') + '</button>';
+        '<button type="button" class="filter-btn filter-btn-top" data-open-filters aria-label="' + H.esc(t('Filters')) + '">' + H.duo('sliders-horizontal') + (n ? '<b class="count">' + n + '</b>' : '') + '</button>';
     }
     hdr.innerHTML =
       '<div class="hdr">' +
@@ -269,21 +269,24 @@
             '</form>';
   }
 
-  function chip(label, on, attrs) {
-    return '<button type="button" class="chip' + (on ? ' on' : '') + '" aria-pressed="' + !!on + '" ' + attrs + '>' + H.esc(label) + '</button>';
+  // icon: a two-tone icon in front of the words (the quick filters under the search); the Filters sheet has none.
+  function chip(label, on, attrs, icon) {
+    return '<button type="button" class="chip' + (on ? ' on' : '') + '" aria-pressed="' + !!on + '" ' + attrs + '>' + (icon ? H.duo(icon) : '') + '<span>' + H.esc(label) + '</span></button>';
   }
+  // The picture for each room type, the same on the home page's kind row (home.js).
+  var TYPE_ICON = { Bedspace: 'bunk', 'Shared room': 'users', 'Private room': 'door', Studio: 'couch' };
   // Quick filters in three labelled groups: one room type, who can stay, what the room has.
   function renderChips(n) {
     var group = function (label, chips, cls) { return '<div class="chip-group' + (cls ? ' ' + cls : '') + '" role="group" aria-label="' + H.esc(label) + '">' + chips + '</div>'; };
-    var types = chip(t('All rooms'), !S.types.length, 'data-type=""');
-    HAVN_ROOM_TYPES.forEach(function (x) { types += chip(t(x), S.types.length === 1 && S.types[0] === x, 'data-type="' + x + '"'); });
-    var who = chip(t('Female only'), S.gender === 'female', 'data-gender="female"') + chip(t('Male only'), S.gender === 'male', 'data-gender="male"');
-    var has = chip(t('Available now'), S.avail, 'data-toggle="avail"') +
-      chip(t('Own CR'), S.amen.indexOf('own-cr') !== -1, 'data-amen="own-cr"') +
-      chip(t('Aircon'), S.amen.indexOf('aircon') !== -1, 'data-amen="aircon"') +
-      chip(t('Wi-Fi'), S.amen.indexOf('wifi') !== -1, 'data-amen="wifi"');
+    var types = chip(t('All rooms'), !S.types.length, 'data-type=""', 'squares-four');
+    HAVN_ROOM_TYPES.forEach(function (x) { types += chip(t(x), S.types.length === 1 && S.types[0] === x, 'data-type="' + x + '"', TYPE_ICON[x] || 'bed'); });
+    var who = chip(t('Female only'), S.gender === 'female', 'data-gender="female"', 'gender-female') + chip(t('Male only'), S.gender === 'male', 'data-gender="male"', 'gender-male');
+    var has = chip(t('Available now'), S.avail, 'data-toggle="avail"', 'calendar-check') +
+      chip(t('Own CR'), S.amen.indexOf('own-cr') !== -1, 'data-amen="own-cr"', 'toilet') +
+      chip(t('Aircon'), S.amen.indexOf('aircon') !== -1, 'data-amen="aircon"', 'snowflake') +
+      chip(t('Wi-Fi'), S.amen.indexOf('wifi') !== -1, 'data-amen="wifi"', 'wifi-high');
     return '<div class="chips-row"><div class="chips">' + group(t('Room type'), types, 'cg-type') + group(t('Who can stay'), who) + group(t('Amenities'), has) + '</div>' +
-      '<button type="button" class="filter-btn filter-btn-row" data-open-filters>' + H.icon('sliders') + '<span>' + H.esc(t('Filters')) + '</span>' + (n ? '<b class="count">' + n + '</b>' : '') + '</button></div>';
+      '<button type="button" class="filter-btn filter-btn-row" data-open-filters>' + H.duo('sliders-horizontal') + '<span>' + H.esc(t('Filters')) + '</span>' + (n ? '<b class="count">' + n + '</b>' : '') + '</button></div>';
   }
 
   function bindHeader() {
@@ -586,7 +589,7 @@
         '<h2 class="card-title"><span>' + H.esc(title) + '</span>' + (featured ? '<span class="tag tag-feat">' + H.esc(t('Featured')) + '</span>' : l.sample ? '<span class="tag">' + H.esc(t('Sample')) + '</span>' : '') + '</h2>' +
         (title !== l.name ? '<p class="card-name">' + H.esc(l.name) + '</p>' : '') +
         (verified ? '<p class="card-ver">' + VER_ICON + '<span>' + H.esc(t('Verified Keeper')) + '</span></p>' : '') +
-        '<p class="card-near">' + H.icon('walk') + '<span>' + H.esc(H.nearText(l, school)) + '</span></p>' +
+        '<p class="card-near">' + H.duo('person-simple-walk') + '<span>' + H.esc(H.nearText(l, school)) + '</span></p>' +
         '<p class="card-meta">' + H.esc(meta) + '<em class="card-st st-' + l.status + '"> · <span>' + H.esc(H.statusLabel(l)) + '</span></em></p>' +
         (!l.sample && l.reviewedAt ? '<p class="card-chk">' + H.icon('check') + '<span>' + H.esc(t('Checked by ECStay on {date}', { date: new Date(l.reviewedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) })) + '</span></p>' : '') +
         '<p class="card-price">' + (from ? '<small>' + H.esc(t('From')) + '</small> ' : '') + '<b>' + H.peso(l.price) + '</b> ' + H.esc(t('/ month')) +
@@ -659,7 +662,9 @@
   }
 
   // The empty states are plain words and one action: the house-and-magnifier drawing is gone (it was decoration).
+  // Since the redesign each one starts with one small two-tone icon that says which kind of empty it is.
   var EMPTY_ART = '';
+  function emptyIcon(name) { return '<span class="rx-ei" aria-hidden="true">' + H.duo(name) + '</span>'; }
 
   /* Nothing matches. Each filter that is on, with how many rooms come back if only that one is taken off, so the
      person knows what to loosen. near: the rooms that miss by one filter (shown under the note, with their pins). */
@@ -689,12 +694,17 @@
       box.innerHTML = '<div class="grid" data-main data-ctx="' + ctx + '">' + list.map(function (l, i) { return A.cardHtml(l, i < 4); }).join('') + '</div>';
       return;
     }
-    var old = {}, tmp = document.createElement('div');
+    var old = {}, tmp = document.createElement('div'), fresh = 0;
     $$('.card', grid).forEach(function (c) { old[c.getAttribute('data-id')] = c; });
     list.forEach(function (l, i) {
       var c = old[l.id];
       if (c) delete old[l.id];
-      else { tmp.innerHTML = A.cardHtml(l, false); c = tmp.firstElementChild; }
+      else {
+        tmp.innerHTML = A.cardHtml(l, false); c = tmp.firstElementChild;
+        // A room that comes in after a filter change rises in, a few at a time (the first screen only), so the
+        // person sees what the filter changed. Rooms already on screen stay still.
+        if (fresh < 9) { c.classList.add('rx-in'); c.style.setProperty('--cd', (fresh * 40) + 'ms'); fresh++; }
+      }
       if (grid.children[i] !== c) grid.insertBefore(c, grid.children[i] || null);
     });
     Object.keys(old).forEach(function (k) { old[k].remove(); });
@@ -747,12 +757,12 @@
       } else if (S.saved) {
         // Saved has its own words. No account is needed: saved rooms are kept in this browser.
         box.innerHTML =
-          '<div class="empty empty-saved"><h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.icon('heart') + '<span>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</span></p>' +
+          '<div class="empty empty-saved">' + emptyIcon('heart') + '<h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.icon('heart') + '<span>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</span></p>' +
             '<a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('Browse rooms')) + '</a></div>';
       } else if (boxOn(S) && results(S, true).length) {
         var c = boxCenter(S.bbox);
         var near = results(S, true).sort(function (a, b) { return H.km(a, c) - H.km(b, c); }).slice(0, 3);
-        box.innerHTML = '<div class="empty">' + '<h2>' + H.esc(t('No rooms in this part of the map')) + '</h2>' +
+        box.innerHTML = '<div class="empty">' + emptyIcon('map-trifold') + '<h2>' + H.esc(t('No rooms in this part of the map')) + '</h2>' +
           '<p>' + H.esc(t('Zoom out or move the map to see more rooms.')) + '</p>' +
           '<button type="button" class="btn btn-primary" data-clear-map>' + H.esc(t('Show all rooms')) + '</button></div>' +
           '<h2 class="sub-head">' + H.esc(t('Nearest rooms')) + '</h2>' +
@@ -762,7 +772,7 @@
         box.innerHTML = H.loadFailed();
       } else if (!HAVN_LISTINGS.length) {
         // nothing is listed at all: say so, do not blame filters that are not set
-        box.innerHTML = '<div class="empty">' + EMPTY_ART + '<h2>' + H.esc(t('The first boarding houses are being added')) + '</h2>' +
+        box.innerHTML = '<div class="empty">' + emptyIcon('house-line') + '<h2>' + H.esc(t('The first boarding houses are being added')) + '</h2>' +
           '<p>' + H.esc(t('We review every listing before it goes live. Have a place to rent out? You can list it now.')) + '</p>' +
           '<a class="btn btn-primary" href="/list" data-link>' + H.esc(t('Become a Keeper')) + '</a></div>';
       } else {
@@ -774,11 +784,11 @@
         var alt = L.near.length ? L.near.slice(0, 6) : HAVN_LISTINGS.filter(function (l) { return l.status !== 'full'; }).slice(0, 3);
         altRooms = alt;
         var typed = S.q && one;   // only a typed search, and nothing is called that
-        box.innerHTML = '<div class="empty empty-none"><h2>' + H.esc(typed ? t('Nothing found for “{q}”', { q: S.q }) : t('No boarding houses match your filters')) + '</h2>' +
+        box.innerHTML = '<div class="empty empty-none">' + emptyIcon(typed ? 'magnifying-glass' : 'sliders-horizontal') + '<h2>' + H.esc(typed ? t('Nothing found for “{q}”', { q: S.q }) : t('No boarding houses match your filters')) + '</h2>' +
           '<p>' + H.esc(typed ? t('Check the spelling, or search for a school, a mall or a barangay.') : help.length ? t('Take one filter off to see rooms:') : bud ? t('The lowest price listed is {p} a month.', { p: H.peso(bud) }) :
             S.place ? t('Try removing the school filter or raising your budget.') : t('Try fewer filters or a higher budget.')) + '</p>' +
           (help.length ? '<ul class="empty-drop">' + help.map(function (f, i) {
-            return '<li><button type="button" data-drop="' + i + '">' + H.esc(t('Remove “{filter}”', { filter: f.label })) + '</button>' +
+            return '<li><button type="button" data-drop="' + i + '">' + H.duo('x-circle') + '<span>' + H.esc(t('Remove “{filter}”', { filter: f.label })) + '</span></button>' +
               '<span>' + H.esc(f.list.length === 1 ? t('1 room matches without it') : t('{n} rooms match without it', { n: f.list.length })) + '</span></li>';
           }).join('') + '</ul>' : '') +
           '<button type="button" class="btn btn-primary" data-clear-all>' + H.esc(typed ? t('Show all rooms') : t('Clear all filters')) + '</button></div>' +
@@ -987,7 +997,7 @@
         '<section class="results" aria-labelledby="results-title">' +
           '<div id="featured"></div><div id="featured-pin" class="featured-pin"></div>' +
           '<div class="results-head"><h1 id="results-title"></h1>' +
-            '<div class="sort"><label for="sort">' + H.esc(t('Sort')) + '</label><select id="sort">' +
+            '<div class="sort">' + H.duo('arrows-down-up') + '<label for="sort">' + H.esc(t('Sort')) + '</label><select id="sort">' +
               [['rec', 'Recommended'], ['low', 'Lowest price'], ['high', 'Highest price'], ['near', 'Nearest']].map(function (o) {
                 return '<option value="' + o[0] + '">' + H.esc(t(o[1])) + '</option>';
               }).join('') +
@@ -1251,6 +1261,8 @@
       e.preventDefault();
       var id = save.getAttribute('data-save');
       var on = H.saved.toggle(id);
+      // Saving gets a short pop of the heart (any heart: a card, a room page's Save); taking it off does not.
+      if (on) { save.classList.remove('pop'); void save.offsetWidth; save.classList.add('pop'); setTimeout(function () { save.classList.remove('pop'); }, 520); }
       H.toast(on ? t('Saved') : t('Remove from saved'));
       return;
     }
