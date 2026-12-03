@@ -637,6 +637,14 @@
         row('<b>' + esc(t('Show the Verified Keeper mark on {name}', { name: nm(l) })) + '</b>', '<p class="kx-row-s">' + esc(t('Send your ID. We answer within 2 days.')) + '</p>', go('/host/verify', 'Send your ID'));
       });
     }
+    // A live place made before the new renter questions (concept round, 4 Dec): where an answer is missing, its page
+    // says "Ask the Keeper" and the new filters on /rooms skip it. One row per place, the missing answers named.
+    d.ls.filter(function (l) { return l.status === 'live' && !named[l.id] && missingAnswers(l).length; }).slice(0, 2).forEach(function (l) {
+      var m = missingAnswers(l);
+      row('<b>' + esc(t('Renters want to know more about {name}', { name: nm(l) })) + '</b>',
+        '<p class="kx-row-s">' + esc(t('Not answered yet: {list}.', { list: m.map(function (x) { return t(x[1]); }).join(', ') })) + '</p>',
+        go('/host/edit/' + l.id + '?step=' + m[0][0], 'Answer them'));
+    });
     if (!d.p.mobile) row('<b>' + esc(t('Add your mobile number')) + '</b>', '<p class="kx-row-s">' + esc(t('So we can reach you about your listings.')) + '</p>', go('/host/profile', 'Add'));
     // A listing already named above (a draft to finish, changes to make) is not listed a second time.
     var rest = d.main.concat(d.drafts).filter(function (l) { return !named[l.id]; }), show = rest.slice(0, 5);
@@ -651,6 +659,17 @@
         (rest.length > show.length ? '<button type="button" class="kx-more" data-tab="listings">' + esc(t('See all {n}', { n: d.ls.length })) + '</button>' : '') + '</div>' +
         (show.length ? '<ul class="kx-card kl-list">' + show.map(function (l) { return listingRow(l, false); }).join('') + '</ul>' : emptyListings()) +
       '</section>' : '');
+  }
+  // The renter questions a listing has not answered, in form order: [the form step, what is missing].
+  function missingAnswers(l) {
+    var r = l.rules || {}, b = l.bills || {}, out = [];
+    if (!r.flood) out.push(['location', 'flooding on the street']);
+    if ((l.rooms || []).some(function (x) { return !ECS.roomShareDone(x); })) out.push(['rooms', 'how many share a room and a CR']);
+    if (!b.electric || !b.water || !b.wifi) out.push(['rooms', 'how bills are paid']);
+    if (!r.overnight) out.push(['amenities', 'overnight guests']);
+    if (!r.onsite) out.push(['amenities', 'who lives in the house']);
+    if ((l.photos || []).some(function (p) { return p && !p.part; })) out.push(['photos', 'what each photo shows']);
+    return out;
   }
   function numf(n) { return Number(n || 0).toLocaleString('en-PH'); }
   function emptyListings() {

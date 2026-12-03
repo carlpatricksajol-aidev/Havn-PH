@@ -7372,3 +7372,23 @@ html.mo-on .foot-sound { display: inline-flex; }
 
 /* the Filters sheet: the rules-and-bills answers only exist for places that gave them */
 .sheet .f-note { margin: 10px 0 0; font: 500 13.5px/1.45 var(--f-text); color: var(--ink3); }
+
+/* ================= Home, phones: the open rooms as one sideways row (concept round, 4 Dec) =================
+   home.js gridHtml. Eight cards stacked were eight screens before the next part of the page. On a phone they become
+   one row that snaps card by card, the next card peeking in so it reads as "more this way"; the row ends with
+   "See all". In the row a card shows its first photo only: its own photo swipe would catch the sideways swipe. */
+.hm-more { display: none; }
+@media (max-width: 760px) {
+  .hm-grid { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--gut)) calc(-1 * var(--gutr)); padding: 2px var(--gutr) 10px var(--gut); scroll-padding-inline: var(--gut); }
+  .hm-grid::-webkit-scrollbar { display: none; }
+  .hm-grid > .card { flex: 0 0 min(80%, 330px); min-width: 0; scroll-snap-align: start; }
+  .hm-grid .slides { overflow-x: hidden; scroll-snap-type: none; }
+  .hm-grid .dots, .hm-grid .slide-btn { display: none; }
+  .hm-grid .hm-more { flex: 0 0 132px; scroll-snap-align: start; display: grid; align-content: center; justify-items: center; gap: 12px;
+    aspect-ratio: auto; align-self: start; height: calc(min((100vw - var(--gut) - var(--gutr)) * .8, 330px) * .75); padding: 12px; border-radius: 26px 20px 28px 18px;
+    background: var(--e50); box-shadow: inset 0 0 0 1px var(--line); text-decoration: none; color: var(--e900); text-align: center; }
+  .hm-more span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line2); }
+  .hm-more .di { width: 22px; height: 22px; color: var(--e800); --duo: var(--b500); --duo-o: .5; }
+  .hm-more b { font: 750 15px/1.25 var(--f-text); }
+}

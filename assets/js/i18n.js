@@ -1095,6 +1095,15 @@
       'Bills included in rent': 'Kasama sa upa ang bayarin',
       'Rules and bills': 'Patakaran at bayarin',
       'Only places whose Keeper answered these questions show here.': 'Ang mga lugar lang na sumagot ang Keeper sa mga tanong na ito ang lalabas dito.',
+      'Renters want to know more about {name}': 'Gustong malaman pa ng mga umuupa ang tungkol sa {name}',
+      'Not answered yet: {list}.': 'Hindi pa nasasagot: {list}.',
+      'flooding on the street': 'pagbaha sa kalye',
+      'how many share a room and a CR': 'ilan ang magkakasama sa kwarto at sa CR',
+      'how bills are paid': 'paano binabayaran ang kuryente at tubig',
+      'overnight guests': 'mga bisitang matutulog',
+      'who lives in the house': 'sino ang nakatira sa bahay',
+      'what each photo shows': 'ano ang makikita sa bawat litrato',
+      'Answer them': 'Sagutin',
       /* end of round 9 (lead) */
     },
   };

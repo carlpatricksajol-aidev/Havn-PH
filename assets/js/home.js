@@ -70,8 +70,12 @@
   /* ---------------- 2. Open rooms, filtered by kind in place ---------------- */
   var kindNow = '';
   function openList(api) { return api.list(kindNow ? { avail: true, types: [kindNow] } : { avail: true }); }
+  /* On phones the rooms are one sideways row (concept round, 4 Dec): eight cards stacked were eight screens of scrolling
+     before the next part. The row ends with "See all", the next step once you reach the end (shown on phones only). */
   function gridHtml(api) {
-    return openList(api).slice(0, 8).map(function (l, i) { return api.card(l, i < 4, {}); }).join('');
+    var s = kindNow ? { avail: true, types: [kindNow] } : { avail: true }, n = api.count(s);
+    return openList(api).slice(0, 8).map(function (l, i) { return api.card(l, i < 4, {}); }).join('') +
+      (n > 1 ? '<a class="hm-more" href="' + api.url(s) + '" data-link><span>' + H.duo('arrow-right') + '</span><b>' + esc(t('See all {n}', { n: n })) + '</b></a>' : '');
   }
   function seeAll(api) {
     var s = kindNow ? { avail: true, types: [kindNow] } : { avail: true }, n = api.count(s);
@@ -294,7 +298,7 @@
       $$('[data-kind]', row).forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
       var see = $('.hm-see', host); if (see) see.outerHTML = seeAll(api);
       var draw = function () {
-        grid.innerHTML = gridHtml(api);
+        grid.innerHTML = gridHtml(api); grid.scrollLeft = 0;
         if (!(window.Scene && Scene.RM)) $$('.card', grid).forEach(function (c, i) { c.style.setProperty('--cd', (i * 55) + 'ms'); c.classList.add('hm-in'); });
         grid.classList.remove('swap');
       };
