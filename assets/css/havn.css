@@ -7238,3 +7238,112 @@ html.mo-on .foot-sound { display: inline-flex; }
   .rp-ask, .room.rp .rp-pt { transition: background-color 160ms ease, box-shadow 160ms ease; }
   .rp-ask:active, .room.rp .rp-pt:active { transform: none; }
 }
+
+/* ================= Ratings (Carl, 4 Dec): only tenants the Keeper confirmed; overall + four parts =================
+   room.js (the Ratings part, the stars under the title, the rating sheet) and messages.js (the Keeper's "moved in" card,
+   the renter's "Your stay" card). Stars are brass; an empty star is a quiet outline. Browsing, so soft shapes. */
+
+/* stars, shown */
+.rp-stars { display: inline-flex; gap: 2px; vertical-align: middle; }
+.rp-stars i { display: grid; }
+.rp-stars .di { width: 16px; height: 16px; color: var(--line2); --duo: var(--line2); --duo-o: 0; }
+.rp-stars i.on .di { color: var(--b600); --duo: var(--b400); --duo-o: 1; }
+
+/* under the title: the average, a tap away from the ratings */
+.room.rp .rp-rt-top { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: 6px 0 0 -6px; padding: 0 10px 0 6px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font: 500 15px/1 var(--f-text); color: var(--ink2); transition: background-color 180ms ease; }
+.room.rp .rp-rt-top .di { width: 19px; height: 19px; color: var(--b600); --duo: var(--b400); --duo-o: 1; }
+.room.rp .rp-rt-top b { font-weight: 800; color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .room.rp .rp-rt-top:hover { background: var(--b50); } .room.rp .rp-rt-top:hover span { text-decoration: underline; text-underline-offset: 3px; } }
+
+/* none yet */
+.room.rp .rp-rt-none { display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; border-radius: 22px 16px 22px 16px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.room.rp .rp-rt-none > .di { flex: none; width: 28px; height: 28px; color: var(--ink3); --duo: var(--line2); --duo-o: .6; }
+.room.rp .rp-rt-none p { margin: 0; font: 500 15.5px/1.55 var(--f-text); color: var(--ink2); }
+.room.rp .rp-rt-none b { color: var(--ink); }
+.room.rp .rp-rt-few { margin: 0 0 6px; font: 600 15.5px/1.5 var(--f-text); color: var(--ink2); }
+
+/* the summary: the big number, then the four parts */
+.room.rp .rp-rt-sum { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px 36px; align-items: center; padding: 20px 22px; border-radius: 24px 18px 24px 16px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.room.rp .rp-rt-big { display: grid; justify-items: start; gap: 8px; }
+.room.rp .rp-rt-big b { font: 800 56px/.9 var(--f-disp); letter-spacing: -.04em; color: var(--ink); }
+.room.rp .rp-rt-big .rp-stars .di { width: 20px; height: 20px; }
+.room.rp .rp-rt-big span:not(.rp-stars) { font: 500 14px/1.3 var(--f-text); color: var(--ink3); }
+.room.rp .rp-rt-parts { margin: 0; display: grid; gap: 4px; }
+.room.rp .rp-rt-parts > div { display: grid; grid-template-columns: minmax(0, 170px) minmax(0, 1fr); align-items: center; gap: 14px; min-height: 34px; }
+.room.rp .rp-rt-parts dt { font: 500 15px/1.3 var(--f-text); color: var(--ink2); }
+.room.rp .rp-rt-parts dd { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 30px; align-items: center; gap: 12px; }
+.room.rp .rp-rt-parts dd b { font: 750 15px/1 var(--f-text); color: var(--ink); text-align: right; }
+.rp-rt-bar { display: block; height: 6px; border-radius: 9px; background: rgba(29,63,53,.1); overflow: hidden; }
+.rp-rt-bar i { display: block; width: var(--w); height: 100%; border-radius: inherit; background: var(--b500); }
+
+/* what tenants wrote */
+.room.rp .rp-rt-list { margin: 16px 0 0; padding: 0; list-style: none; display: grid; }
+.room.rp .rp-rt-list li { padding: 16px 0; border-top: 1px solid var(--line); }
+.room.rp .rp-rt-list li[hidden] { display: none; }
+.room.rp .rp-rt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 6px; font: 500 13.5px/1.3 var(--f-text); color: var(--ink3); }
+.room.rp .rp-rt-text { max-width: 64ch; margin: 0; font: 500 15.5px/1.6 var(--f-text); color: var(--ink); }
+.room.rp .rp-rt-more { height: 44px; margin-top: 4px; }
+
+/* you live here: rate it */
+.room.rp .rp-rate-me { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; margin-top: 18px; padding: 14px 14px 14px 18px; border-radius: 20px 20px 20px 6px; background: var(--e50); }
+.room.rp .rp-rate-me[hidden] { display: none; }
+.room.rp .rp-rate-me p { display: flex; align-items: flex-start; gap: 10px; margin: 0; font: 650 15.5px/1.4 var(--f-text); color: var(--ink); }
+.room.rp .rp-rate-me p .di { flex: none; width: 22px; height: 22px; color: var(--e700); --duo: var(--b500); --duo-o: .55; }
+.room.rp .rp-rate-me .xb { height: 46px; }
+
+@media (max-width: 760px) {
+  .room.rp .rp-rt-sum { grid-template-columns: minmax(0, 1fr); padding: 18px; gap: 16px; }
+  .room.rp .rp-rt-big { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; }
+  .room.rp .rp-rt-big b { grid-row: span 2; font-size: 48px; }
+  .room.rp .rp-rt-parts > div { grid-template-columns: minmax(0, 140px) minmax(0, 1fr); gap: 10px; }
+}
+
+/* ---------- the rating sheet ---------- */
+.rt-sheet .rt-form { display: grid; gap: 6px; }
+.rt-sheet .rt-row { margin: 0; padding: 8px 0; border: 0; display: flex; align-items: center; gap: 12px; }
+.rt-sheet .rt-row legend { float: left; flex: 1 1 0; min-width: 0; padding: 0; font: 650 15px/1.3 var(--f-text); color: var(--ink); }
+.rt-sheet .rt-big { padding: 4px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.rt-sheet .rt-big legend { font: 750 18px/1.3 var(--f-disp); }
+.rt-sheet .rt-row.rt-miss legend { color: var(--bad); }
+.rt-sheet .rt-stars { flex: none; display: flex; gap: 2px; margin-left: auto; }
+@media (max-width: 420px) { .rt-sheet .rt-stars label { width: 36px; } .rt-sheet .rt-big .rt-stars label { width: 44px; } }
+.rt-sheet .rt-stars label { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rt-sheet .rt-big .rt-stars label { width: 48px; height: 48px; }
+.rt-sheet .rt-stars input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.rt-sheet .rt-stars .di { width: 26px; height: 26px; color: var(--line2); --duo: var(--line2); --duo-o: 0; transition: color 160ms ease; pointer-events: none; }
+.rt-sheet .rt-big .rt-stars .di { width: 34px; height: 34px; }
+.rt-sheet .rt-stars label.on .di { color: var(--b600); --duo: var(--b400); --duo-o: 1; }
+.rt-sheet .rt-stars label:has(input:focus-visible) { outline: 2px solid var(--e700); outline-offset: -2px; }
+.rt-sheet .rt-stars label.pop .di { animation: rt-pop 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes rt-pop { 0% { transform: scale(.9); } 50% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@media (hover: hover) and (pointer: fine) { .rt-sheet .rt-stars label:hover .di { color: var(--b500); } }
+.rt-sheet .rt-c { margin-top: 10px; }
+.rt-sheet .rt-c small { font-weight: 500; color: var(--ink3); }
+.rt-sheet .fine { margin: 2px 0 0; }
+
+/* ---------- Messages: moved in, your stay ---------- */
+.msg-stay h3 { display: flex; align-items: center; gap: 8px; }
+.msg-stay h3 .di { width: 20px; height: 20px; color: var(--e700); --duo: var(--b500); --duo-o: .55; }
+.msg-stay-on { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0 4px; font-size: 14.5px; }
+.msg-stay-on .di { flex: none; width: 19px; height: 19px; color: #2E7D52; --duo: #2E9A62; --duo-o: .3; }
+.msg-stay .msg-moved, .msg-stay .msg-rate { margin-top: 10px; height: 44px; max-width: 100%; }
+.msg-stay .msg-moved span, .msg-stay .msg-rate span { overflow: hidden; text-overflow: ellipsis; }
+.msg-stay .x-link { margin-top: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-sheet .rt-stars label.pop .di { animation: none; }
+  .room.rp .rp-rt-top { transition: none; }
+}
+
+/* the same, as one line above the messages wherever the side panel is hidden (phones, tablets, the Keeper-home inbox) */
+.msg-stay-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--e50); }
+.msg-stay-bar > .di { flex: none; width: 20px; height: 20px; color: var(--e700); --duo: var(--b500); --duo-o: .55; }
+.msg-stay-bar.is-on > .di { color: #2E7D52; --duo: #2E9A62; --duo-o: .3; }
+.msg-stay-bar p { flex: 1 1 120px; min-width: 0; margin: 0; font: 500 14.5px/1.4 var(--f-text); color: var(--ink2); }
+.msg-stay-bar p b { font-weight: 700; color: var(--ink); }
+.msg-stay-bar .xb { height: 40px; padding-inline: 14px; font-size: 14px; max-width: 100%; }
+.msg-stay-bar .xb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) { .msg-stay-bar p span { display: none; } }
+@media (min-width: 1200px) { .msg-stay-bar { display: none; } }
+@media (min-width: 1200px) and (max-width: 1599px) { .kx-inbox .msg-stay-bar { display: flex; } }

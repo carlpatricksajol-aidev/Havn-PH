@@ -64,6 +64,68 @@
     return l.photos.map(function (p, i) { return i; }).sort(function (a, b) { return (rank(a) - rank(b)) || (a - b); });
   }
 
+  // Five stars, filled to the nearest whole star (the number beside them carries the exact value).
+  function stars(v) {
+    var n = Math.round(Number(v) || 0);
+    return '<span class="rp-stars" aria-hidden="true">' + [1, 2, 3, 4, 5].map(function (i) { return '<i' + (i <= n ? ' class="on"' : '') + '>' + D('star') + '</i>'; }).join('') + '</span>';
+  }
+
+  // The ratings again, after a renter rated (they come with the listings at first).
+  R.refreshRatings = function () {
+    return ECS.liveRatings().then(function (rows) {
+      var by = {}; rows.forEach(function (r) { by[r.listing_id] = r; });
+      HAVN_LISTINGS.forEach(function (x) { if (x.live) x.ratings = by[x.dbId] || null; });
+    }).catch(function () {});
+  };
+
+  /* ---------- Rate your stay: overall and four parts, a comment if they like. Used here and in Messages. ---------- */
+  R.rate = function (stay, done) {
+    var old = stay.rating || {};
+    var row = function (key, label, big) {
+      return '<fieldset class="rt-row' + (big ? ' rt-big' : '') + '" data-k="' + key + '"><legend>' + H.esc(t(label)) + '</legend><div class="rt-stars">' +
+        [1, 2, 3, 4, 5].map(function (i) {
+          return '<label' + (old[key] >= i ? ' class="on"' : '') + '><input type="radio" name="' + key + '" value="' + i + '"' + (old[key] === i ? ' checked' : '') + '>' +
+            '<span class="vh">' + H.esc(i === 1 ? t('1 star') : t('{n} stars', { n: i })) + '</span>' + D('star') + '</label>';
+        }).join('') + '</div></fieldset>';
+    };
+    var dlg = H.dialog({
+      title: t('Rate your stay at {name}', { name: stay.listing_name || '' }),
+      className: 'sheet rt-sheet',
+      body: '<form class="rt-form" novalidate>' + row('overall', 'Overall', true) +
+        '<div class="rt-parts">' + ECS.RATING_PARTS.map(function (p) { return row(p[0], p[1]); }).join('') + '</div>' +
+        '<label class="field rt-c"><span>' + H.esc(t('Anything renters should know?')) + ' <small>' + H.esc(t('optional')) + '</small></span>' +
+          '<textarea name="comment" rows="3" maxlength="600" placeholder="' + H.esc(t('e.g. how the water is in the morning, how quiet it is at night')) + '">' + H.esc(old.comment || '') + '</textarea></label>' +
+        '<p class="fine">' + H.esc(t('Your rating shows on the room page without your name. The Keeper can read it.')) + '</p>' +
+        '<p class="field-err" role="alert" hidden></p></form>',
+      foot: '<button type="button" class="xb xb-wide" data-rt-send>' + D('star', 'di-3') + '<span>' + H.esc(t(stay.rating ? 'Save my rating' : 'Send my rating')) + '</span></button>',
+      focus: 'input[name=overall]',
+    });
+    var root = dlg.el, f = $('form', root), err = $('.field-err', root), send = $('[data-rt-send]', root);
+    // The stars up to the one chosen fill in; the chosen one gives a small pop.
+    f.addEventListener('change', function (e) {
+      var fs = e.target.closest('.rt-row'); if (!fs || e.target.type !== 'radio') return;
+      var v = +e.target.value;
+      Array.prototype.forEach.call(fs.querySelectorAll('label'), function (lb, i) { lb.classList.toggle('on', i < v); lb.classList.remove('pop'); });
+      var lb = e.target.closest('label'); void lb.offsetWidth; lb.classList.add('pop');
+      fs.classList.remove('rt-miss');
+      if (!f.querySelector('.rt-miss')) err.hidden = true;
+    });
+    send.addEventListener('click', function () {
+      var vals = { comment: f.comment.value }, miss = [];
+      ['overall'].concat(ECS.RATING_PARTS.map(function (p) { return p[0]; })).forEach(function (k) {
+        var c = f.querySelector('input[name="' + k + '"]:checked'); vals[k] = c ? +c.value : null;
+        if (!c) miss.push(k);
+      });
+      Array.prototype.forEach.call(f.querySelectorAll('.rt-row'), function (fs) { fs.classList.toggle('rt-miss', miss.indexOf(fs.getAttribute('data-k')) >= 0); });
+      if (miss.length) { err.hidden = false; err.textContent = t('Please give stars for each part.'); return; }
+      err.hidden = true; send.disabled = true;
+      ECS.saveRating(Object.assign({ id: stay.rating && stay.rating.id, inquiry_id: stay.inquiry_id }, vals)).then(function () {
+        dlg.close(); H.toast(t('Thank you. Your rating is on the room page.'));
+        if (done) done();
+      }).catch(function (x) { send.disabled = false; err.hidden = false; err.textContent = x.message; });
+    });
+  };
+
   R.render = function (host, l) {
     R.destroy();
     if (!l && window.ECS && !ECS.listingsLoaded) {   // still loading: not "removed"
@@ -269,6 +331,28 @@
     var flood = '<div class="rp-flood"><span class="rp-fl-i" aria-hidden="true">' + D('cloud') + '</span><div><b>' + H.esc(t('Has the street flooded in the last 2 years?')) + '</b>' +
       (FLOOD[hs.flood] ? '<span class="rp-fl-a">' + H.esc(t(FLOOD[hs.flood])) + ' <small>' + H.esc(t('The Keeper\'s answer')) + '</small></span>' : ask('Has the street flooded in the last 2 years?')) + '</div></div>';
 
+    /* ---------- ratings: only from tenants the Keeper confirmed (Carl, 4 Dec); never invented ---------- */
+    var rt = l.ratings || null, rn = rt ? rt.n : 0, hasAvg = !!(rt && rt.overall != null);
+    var oneDec = function (v) { return Number(v).toFixed(1); };
+    var monthOf = function (ym) { return ym ? new Date(ym + '-15').toLocaleDateString('en-PH', { month: 'long', year: 'numeric' }) : ''; };
+    var ratings = '<section class="room-sec rp-rate" id="ratings"><h2>' + H.esc(t('Ratings')) + '</h2>' +
+      (!rn
+        ? '<div class="rp-rt-none">' + D('star') + '<p><b>' + H.esc(t('No ratings yet.')) + '</b> ' +
+            H.esc(t(l.sample ? 'Sample listings are never rated.' : 'Only renters who lived here can rate: the Keeper confirms they moved in, and they rate after a month.')) + '</p></div>'
+        : (hasAvg
+          ? '<div class="rp-rt-sum"><div class="rp-rt-big"><b class="tnum">' + oneDec(rt.overall) + '</b>' + stars(rt.overall) +
+              '<span>' + H.esc(t('{n} ratings from tenants', { n: rn })) + '</span></div>' +
+            '<dl class="rp-rt-parts">' + ECS.RATING_PARTS.map(function (p) {
+              return '<div><dt>' + H.esc(t(p[1])) + '</dt><dd><span class="rp-rt-bar" aria-hidden="true"><i style="--w:' + Math.round(rt[p[0]] / 5 * 100) + '%"></i></span><b class="tnum">' + oneDec(rt[p[0]]) + '</b></dd></div>';
+            }).join('') + '</dl></div>'
+          : '<p class="rp-rt-few">' + H.esc(rn === 1 ? t('1 rating from a tenant so far. The average shows from 3.') : t('{n} ratings from tenants so far. The average shows from 3.', { n: rn })) + '</p>') +
+          (rt.comments.length ? '<ul class="rp-rt-list">' + rt.comments.map(function (c, i) {
+            return '<li' + (i >= 3 ? ' hidden' : '') + '><p class="rp-rt-head">' + stars(c.overall) + '<span class="vh">' + H.esc(t('{n} of 5 stars', { n: c.overall })) + '</span>' +
+              (c.stay ? '<span>' + H.esc(t('Moved in {month}', { month: monthOf(c.stay) })) + '</span>' : '') + '</p><p class="rp-rt-text">' + H.esc(c.comment) + '</p></li>';
+          }).join('') + '</ul>' + (rt.comments.length > 3 ? '<button type="button" class="xb xb-line rp-rt-more" data-rt-more>' + H.esc(t('Show all {n} comments', { n: rt.comments.length })) + '</button>' : '') : '')) +
+      '<div class="rp-rate-me" hidden></div></section>';
+    var ratedTop = hasAvg ? '<button type="button" class="rp-rt-top" data-goto="ratings">' + D('star') + '<b class="tnum">' + oneDec(rt.overall) + '</b><span>' + H.esc(t('{n} ratings', { n: rn })) + '</span></button>' : '';
+
     /* ---------- the Keeper, and before you pay ---------- */
     var kf = function (icon, html) { return '<li><span class="rp-kfi" aria-hidden="true">' + D(icon) + '</span><div>' + html + '</div></li>'; };
     var reachHtml = function (cls) {
@@ -308,7 +392,7 @@
           : (window.HavnBackLink ? window.HavnBackLink() : '')) +
         '<div class="room-head">' +
           '<div><h1>' + H.esc(l.name) + (l.sample ? ' <span class="tag xt">' + H.esc(t('Sample')) + '</span>' : '') + '</h1>' +
-          '<p class="room-sub">' + D('map-pin') + '<span>' + H.esc(t('{type} in {area}', { type: t(l.type), area: l.area }) + ' · ' + [l.street, 'Davao City'].filter(Boolean).join(', ')) + '</span></p></div>' +
+          '<p class="room-sub">' + D('map-pin') + '<span>' + H.esc(t('{type} in {area}', { type: t(l.type), area: l.area }) + ' · ' + [l.street, 'Davao City'].filter(Boolean).join(', ')) + '</span></p>' + ratedTop + '</div>' +
           '<div class="room-actions">' +
             '<button type="button" class="rp-act" data-share>' + D('export') + '<span>' + H.esc(t('Share')) + '</span></button>' +
             '<button type="button" class="rp-act save-btn" data-save="' + l.id + '" aria-pressed="' + saved + '">' + D('heart') + '<span data-save-label>' + H.esc(saved ? t('Saved') : t('Save')) + '</span></button>' +
@@ -323,7 +407,7 @@
           '<div class="room-main">' +
             highlights +
             '<section class="room-sec"><h2>' + H.esc(t('About this room')) + '</h2><p class="room-desc">' + H.esc(l.desc) + '</p></section>' +
-            living + roomsHtml + money + included + dayHtml +
+            living + roomsHtml + money + included + dayHtml + ratings +
             '<section class="room-sec" id="where"><h2>' + H.esc(t('Where you will live')) + '</h2>' +
               '<p class="room-addr">' + D('map-pin-line') + '<span>' + H.esc([l.street, l.area, 'Davao City'].filter(Boolean).join(', ')) + '</span></p>' +
               '<div class="room-map map" id="rmap"><div class="map-loading"></div></div>' +
@@ -363,6 +447,11 @@
 
     H.bindSlides(host);
     host.onclick = function (e) {
+      var gt = e.target.closest('[data-goto]');
+      if (gt) { var to = document.getElementById(gt.getAttribute('data-goto')); if (to) to.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); return; }
+      if (e.target.closest('[data-rt-more]')) { Array.prototype.forEach.call(host.querySelectorAll('.rp-rt-list li[hidden]'), function (li) { li.hidden = false; }); e.target.closest('[data-rt-more]').remove(); return; }
+      var rb2 = e.target.closest('[data-rate]');
+      if (rb2 && rb2.parentNode._stay) { R.rate(rb2.parentNode._stay, function () { R.refreshRatings().then(function () { if (host.isConnected) R.render(host, H.byId(l.id) || l); }); }); return; }
       var pt = e.target.closest('[data-tour]');
       if (pt) { var k = parts.indexOf(pt.getAttribute('data-tour')); if (k >= 0) openViewer(l, k); return; }
       var ph = e.target.closest('[data-photo]');
@@ -373,6 +462,18 @@
       var rb = e.target.closest('[data-reach]');
       if (rb) reach(host, l, rb.getAttribute('data-reach'), rb);
     };
+
+    // A signed-in tenant of this place (the Keeper marked them "moved in"): rate the stay here, from a month after.
+    if (window.ECS && ECS.ratingsOn && ECS.user && !l.sample) ECS.myStays().then(function (stays) {
+      var s = stays.filter(function (x) { return x.listing_id === (l.dbId || l.id); })[0], box = $('.rp-rate-me', host);
+      if (!s || !box || !box.isConnected) return;
+      box._stay = s; box.hidden = false;
+      var dd = function (d) { return new Date(d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }); };
+      box.innerHTML = ECS.canRate(s.moved_in_at)
+        ? '<p>' + D('house-line') + '<span>' + H.esc(t(s.rating ? 'You rated your stay here. You can change it.' : 'You live here. How is it?')) + '</span></p>' +
+          '<button type="button" class="xb" data-rate>' + D('star', 'di-3') + '<span>' + H.esc(t(s.rating ? 'Change your rating' : 'Rate your stay')) + '</span></button>'
+        : '<p>' + D('house-line') + '<span>' + H.esc(t('You live here. You can rate your stay from {date}.', { date: dd(ECS.rateFrom(s.moved_in_at)) })) + '</span></p>';
+    }).catch(function () {});
 
     // The walk bars grow once, when they come into view (they are drawn full when that cannot be watched).
     var walk = $('.rp-walk', host);

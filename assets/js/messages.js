@@ -161,7 +161,22 @@
       if (f) { state.filter = f.getAttribute('data-msg-filter'); state.id = null; if (!embed) history.replaceState(history.state, '', '/messages'); paint(); return; }
       // Inside the Keeper home, the arrow on a phone goes back to the list without leaving the page.
       var bk = embed && e.target.closest('.msg-back');
-      if (bk) { e.preventDefault(); e.stopPropagation(); state.id = null; paint(); }
+      if (bk) { e.preventDefault(); e.stopPropagation(); state.id = null; paint(); return; }
+      // The Keeper marks (or unmarks) a renter as moved in; the renter rates their stay.
+      var mv = open && e.target.closest('[data-moved]');
+      if (mv) {
+        mv.disabled = true;
+        ECS.markMovedIn(open.q.id, mv.getAttribute('data-moved') === '1').then(function (at) { open.q.moved_in_at = at || null; paint(true); })
+          .catch(function (x) { mv.disabled = false; H.toast(x.message); });
+        return;
+      }
+      var rt = open && e.target.closest('[data-rate]');
+      if (rt && window.RoomView && RoomView.rate) {
+        ECS.myStays().then(function (ss) {
+          var s = ss.filter(function (x) { return x.inquiry_id === open.q.id; })[0];
+          if (s) RoomView.rate(s, function () { RoomView.refreshRatings(); });
+        }).catch(function (x) { H.toast(x.message); });
+      }
     });
     if (open) bindThread(root, open, draft);
   }
@@ -201,6 +216,37 @@
         '<a class="btn btn-ghost btn-sm" href="tel:' + esc(q.renter_mobile) + '">' + H.icon('phone') + '<span>' + esc(t('Call')) + '</span></a>' +
         '<a class="btn btn-ghost btn-sm" href="sms:' + esc(q.renter_mobile) + '">' + H.icon('message') + '<span>' + esc(t('Text')) + '</span></a></div>' :
       gated ? '<p class="msg-reach2 msg-nonum">' + H.icon('phone') + '<span>' + esc(locked ? t('Their mobile number shows once you can answer them.') : t('Their mobile number shows here after you answer.')) + '</span></p>' : '';
+    // Ratings (Carl, 4 Dec): the Keeper marks a renter "moved in"; a month later that renter can rate the stay.
+    var dd = function (d) { return new Date(d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric' }); };
+    var stay = '', bar = '';
+    if (window.ECS && ECS.ratingsOn && !q.example) {
+      // The side panel is hidden on phones, tablets and the Keeper-home inbox, so the same thing shows as one line above the messages.
+      var line = function (icon, text, btn, cls) { return '<div class="msg-stay-bar' + (cls ? ' ' + cls : '') + '">' + H.duo(icon) + '<p>' + text + '</p>' + (btn || '') + '</div>'; };
+      if (th.role === 'keeper' && q.renter_id && q.answered !== false) {
+        bar = q.moved_in_at
+          ? line('check-circle', esc(t('{name} moved in on {date}.', { name: rname, date: dd(q.moved_in_at) })), '<button type="button" class="x-link" data-moved="0">' + esc(t('Undo')) + '</button>', 'is-on')
+          : line('house-line', '<b>' + esc(t('Moved in?')) + '</b> <span>' + esc(t('A month after you mark it, they can rate their stay.')) + '</span>',
+              '<button type="button" class="xb xb-line msg-moved" data-moved="1">' + H.duo('check-circle', 'di-3') + '<span>' + esc(t('{name} moved in', { name: rname })) + '</span></button>');
+      } else if (th.role === 'renter' && q.moved_in_at) {
+        bar = ECS.canRate(q.moved_in_at)
+          ? line('star', esc(t('You moved in on {date}. How is it?', { date: dd(q.moved_in_at) })), '<button type="button" class="xb msg-rate" data-rate>' + H.duo('star', 'di-3') + '<span>' + esc(t('Rate your stay')) + '</span></button>')
+          : line('star', esc(t('You moved in on {date}. You can rate your stay from {from}.', { date: dd(q.moved_in_at), from: dd(ECS.rateFrom(q.moved_in_at)) })));
+      }
+      if (th.role === 'keeper' && q.renter_id && q.answered !== false) {
+        stay = '<div class="msg-card msg-stay"><h3>' + H.duo('house-line') + '<span>' + esc(t('Moved in?')) + '</span></h3>' +
+          (q.moved_in_at
+            ? '<p class="msg-stay-on">' + H.duo('check-circle') + '<b>' + esc(t('{name} moved in on {date}.', { name: rname, date: dd(q.moved_in_at) })) + '</b></p>' +
+              '<p class="fine">' + esc(t('They can rate their stay from {date}. The rating shows on your listing without their name.', { date: dd(ECS.rateFrom(q.moved_in_at)) })) + '</p>' +
+              '<button type="button" class="x-link" data-moved="0">' + esc(t('Undo')) + '</button>'
+            : '<p class="fine">' + esc(t('Mark it when {name} moves in. A month later they can rate their stay, and the rating shows on your listing.', { name: rname })) + '</p>' +
+              '<button type="button" class="xb xb-line msg-moved" data-moved="1">' + H.duo('check-circle') + '<span>' + esc(t('{name} moved in', { name: rname })) + '</span></button>') + '</div>';
+      } else if (th.role === 'renter' && q.moved_in_at) {
+        stay = '<div class="msg-card msg-stay"><h3>' + H.duo('star') + '<span>' + esc(t('Your stay')) + '</span></h3>' +
+          (ECS.canRate(q.moved_in_at)
+            ? '<p class="fine">' + esc(t('You moved in on {date}. How is it?', { date: dd(q.moved_in_at) })) + '</p><button type="button" class="xb msg-rate" data-rate>' + H.duo('star', 'di-3') + '<span>' + esc(t('Rate your stay')) + '</span></button>'
+            : '<p class="fine">' + esc(t('You moved in on {date}. You can rate your stay from {from}.', { date: dd(q.moved_in_at), from: dd(ECS.rateFrom(q.moved_in_at)) })) + '</p>') + '</div>';
+      }
+    }
     var under = th.role === 'renter' ? room.name : [q.move_in ? t('Move-in: {m}', { m: q.move_in }) : '', room.name].filter(Boolean).join(' · ');
     return '<header class="msg-head' + (reach ? ' has-reach' : '') + ' is-' + th.role + '">' +
         '<a class="msg-back" href="/messages" data-link aria-label="' + esc(t('All messages')) + '">' + H.icon('arrow-left') + '</a>' +
@@ -210,7 +256,7 @@
         reach +
       '</header>' +
       '<div class="msg-cols">' +
-        '<div class="msg-conv">' +
+        '<div class="msg-conv">' + bar +
           '<ol class="msg-flow" aria-live="polite">' + bubbles + '</ol>' +
           (locked ? '<div class="msg-lock"><h3>' + esc(t('You have answered 5 new renters this month')) + '</h3>' +
             '<p>' + esc(t('The Free plan covers 5 new renters a month. You can answer {name} from {date}, or today on a paid plan.', { name: rname, date: ECS.quotaResets() })) + '</p>' +
@@ -232,7 +278,7 @@
         '<aside class="msg-info">' +
           '<a class="msg-room"' + (room.url ? ' href="' + esc(room.url) + '" data-link' : '') + '><span class="msg-room-pic">' + cover(th) + '</span><b>' + esc(room.name) + '</b></a>' +
           (facts.length ? '<dl class="msg-facts">' + facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>' : '') +
-          side +
+          stay + side +
         '</aside>' +
       '</div>';
   }

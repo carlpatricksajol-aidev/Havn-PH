@@ -225,8 +225,20 @@
           L('tour-bajada', Object.assign({}, other, { name: 'Santos Ladies Boarding House', gender: 'female', area: 'Bajada', lat: 7.0868, lng: 125.6139, amenities: ['wifi', 'own-cr'], rooms: [{ type: 'Private room', price: 6500, count: 2, advance: 1, deposit: 1, cr: 'own' }], photos: ['r-a7ecbd80', 'r-4a602277', 'r-173e10f9', 'r-46550766', 'r-44f95861'].map(ph) }));
           talk('tourq-1', 'tour-bajada', 'Santos Ladies Boarding House', 'Maria Santos', '09171234567', 'Hi! Is the private room still free for January? I study at USeP.', 30, [['keeper', 'Hello! Yes, one private room is free from January 5. You can visit any day after 5 PM.', 2]], true);
           talk('tourq-2', 'tour-matina', 'Matina Crossing Bedspace', 'Maria Santos', '09171234567', 'Good day po. Is one bed still free? How much is the deposit?', 5, [], true);
+          // a stay: Maria moved into the Obrero dorm 40 days ago (its Keeper marked it), so she can rate it
+          talk('tourq-stay', 'tour-obrero', 'Obrero Student Dormitory', 'Maria Santos', '09171234567', 'Hi! Is a bed in the shared room free from October?', 1100,
+            [['keeper', 'Yes, from October 1. You can visit on Saturday.', 1090], ['renter', 'I will take it. See you on the 1st!', 1000]], true);
+          d.inquiries[d.inquiries.length - 1].moved_in_at = ago(960);
           ['tour-roxas', 'tour-obrero'].forEach(function (id) { if (!H.saved.has(id)) H.saved.toggle(id); });
         }
+        // Ratings from earlier tenants of the Matina bedspace (other renters), so the room page shows them in the demo.
+        d.ratings = [];
+        [[4, 5, 4, 4, 5, 'The Keeper fixes things fast. The CR gets busy in the morning with six of us.', 4300], [5, 5, 5, 4, 5, '', 3900],
+         [4, 4, 3, 4, 4, 'Water is weak after 7 AM, so I shower early. Safe street, the gate is always locked at night.', 2500], [5, 5, 4, 5, 5, 'Near UM, I walk to class. Quiet at night.', 1500]].forEach(function (s, i) {
+          var qid = 'stay-matina-' + i;
+          d.inquiries.push({ id: qid, renter_id: 'renter-' + qid, listing_ref: 'tour-matina', listing_id: 'tour-matina', listing_name: 'Matina Crossing Bedspace', renter_name: 'Tenant', renter_mobile: '09170000000', message: 'Is a bed free?', created_at: ago(s[6] + 200), moved_in_at: ago(s[6]) });
+          d.ratings.push({ id: 'rate-' + qid, inquiry_id: qid, listing_id: 'tour-matina', renter_id: 'renter-' + qid, overall: s[0], keeper: s[1], cr_clean: s[2], water_power: s[3], safety: s[4], comment: s[5] || null, hidden: false, created_at: ago(s[6] - 900), updated_at: ago(s[6] - 900) });
+        });
         save(d);
         H.store.set('ecs-keeper', keeper);
       },
@@ -380,6 +392,43 @@
         var d = db(); d.reactions = (d.reactions || []).filter(function (r) { return !(r.inquiry_id === inquiryId && r.target === target && r.user_id === u.id); });
         if (emoji) d.reactions.push({ inquiry_id: inquiryId, target: target, user_id: u.id, emoji: emoji });
         save(d); return Promise.resolve();
+      },
+      // Ratings, kept as the database will (supabase/pending/ratings.sql): only a stay the Keeper marked "moved in",
+      // from 30 days after the mark, one rating per stay.
+      liveRatings: function () {
+        var d = db(), by = {};
+        (d.ratings || []).forEach(function (r) {
+          var l = d.listings[r.listing_id]; if (!l || l.status !== 'live') return;
+          var q = d.inquiries.filter(function (x) { return x.id === r.inquiry_id; })[0] || {};
+          (by[r.listing_id] = by[r.listing_id] || []).push(Object.assign({ stay: String(q.moved_in_at || '').slice(0, 7) }, r));
+        });
+        return Promise.resolve(Object.keys(by).map(function (id) { return ECS.ratingSummary(id, by[id]); }));
+      },
+      markMovedIn: function (inquiryId, moved) {
+        var u = me(); if (!u) return fail(t('Please sign in first.'));
+        var d = db(), q = d.inquiries.filter(function (x) { return x.id === inquiryId; })[0];
+        if (!q || !d.listings[q.listing_id] || d.listings[q.listing_id].owner_id !== u.id || !q.renter_id) return fail(t('Only the Keeper of this place can mark this, for a renter with an ECStay account.'));
+        if (!moved && (d.ratings || []).some(function (r) { return r.inquiry_id === inquiryId; })) return fail(t('This renter has already rated their stay, so the mark stays.'));
+        q.moved_in_at = moved ? (q.moved_in_at || now()) : null; save(d);
+        return Promise.resolve(q.moved_in_at);
+      },
+      myStays: function () {
+        var u = me(); if (!u) return Promise.resolve([]);
+        var d = db();
+        return Promise.resolve(d.inquiries.filter(function (q) { return q.renter_id === u.id && q.moved_in_at && !q.example; }).map(function (q) {
+          return { inquiry_id: q.id, listing_id: q.listing_id, listing_name: q.listing_name, moved_in_at: q.moved_in_at, rating: (d.ratings || []).filter(function (r) { return r.inquiry_id === q.id; })[0] || null };
+        }));
+      },
+      saveRating: function (r) {
+        var u = me(); if (!u) return fail(t('Please sign in first.'));
+        var d = db(), q = d.inquiries.filter(function (x) { return x.id === r.inquiry_id; })[0];
+        if (!q || q.renter_id !== u.id || !ECS.canRate(q.moved_in_at)) return fail(t('You can rate a place 30 days after its Keeper confirms you moved in.'));
+        d.ratings = d.ratings || [];
+        var old = d.ratings.filter(function (x) { return x.inquiry_id === q.id; })[0];
+        var row = Object.assign({ id: old ? old.id : uid(), inquiry_id: q.id, listing_id: q.listing_id, renter_id: u.id, hidden: old ? old.hidden : false, created_at: old ? old.created_at : now(), updated_at: now() },
+          ECS.ratingFields(r));
+        d.ratings = d.ratings.filter(function (x) { return x !== old; }).concat([row]); save(d);
+        return Promise.resolve(row);
       },
       countListing: function () { return Promise.resolve(); },
       // Demo: example numbers for the listings that are live (the same every time for the same listing).
@@ -611,6 +660,27 @@
           return c.from('message_reactions').upsert({ inquiry_id: inquiryId, target: target, user_id: a[1], emoji: emoji }, { onConflict: 'inquiry_id,target,user_id' });
         }).then(check);
       },
+      // Ratings (supabase/pending/ratings.sql; used only once HAVN_CONFIG.ratings is true). The database decides who
+      // may rate: the renter of a stay its Keeper marked "moved in", from 30 days after the mark.
+      liveRatings: function () { return client().then(function (c) { return c.from('listing_ratings').select('*'); }).then(check); },
+      markMovedIn: function (inquiryId, moved) { return client().then(function (c) { return c.rpc('mark_moved_in', { inquiry: inquiryId, moved: !!moved }); }).then(check); },
+      myStays: function () {
+        return Promise.all([client(), uidNow()]).then(function (a) {
+          return Promise.all([
+            a[0].from('inquiries').select('id,listing_id,listing_name,moved_in_at').eq('renter_id', a[1]).not('moved_in_at', 'is', null).then(check),
+            a[0].from('ratings').select('*').eq('renter_id', a[1]).then(check),
+          ]);
+        }).then(function (r) {
+          return r[0].map(function (q) { return { inquiry_id: q.id, listing_id: q.listing_id, listing_name: q.listing_name, moved_in_at: q.moved_in_at, rating: r[1].filter(function (x) { return x.inquiry_id === q.id; })[0] || null }; });
+        });
+      },
+      // A new rating is added; a changed one updates only the stars and the comment (all the database lets a renter change).
+      saveRating: function (r) {
+        return client().then(function (c) {
+          var f = ECS.ratingFields(r);
+          return r.id ? c.from('ratings').update(f).eq('id', r.id).select().single() : c.from('ratings').insert(Object.assign({ inquiry_id: r.inquiry_id }, f)).select().single();
+        }).then(check);
+      },
       // Admins: visits and searches by day, and each listing's views and saves, for the last 30 days.
       adminInsights: function () { return client().then(function (c) { return c.rpc('admin_insights'); }).then(check); },
       // One more visit to the site, or one more search for a place (the database skips the team).
@@ -746,6 +816,29 @@
     ECS[k] = function () { return impl[k] ? impl[k].apply(null, arguments) : fail(t('Accounts are not switched on yet.')); };
   });
 
+  /* Ratings (Carl, 4 Dec): only tenants the Keeper confirmed, overall + four parts + an optional comment. On the live
+   * site they stay off until the database part is in (HAVN_CONFIG.ratings); the demo always has them. */
+  ECS.ratingsOn = ECS.mode === 'demo' || (ECS.mode === 'live' && !!HAVN_CONFIG.ratings);
+  ECS.RATE_AFTER_DAYS = 30;
+  ECS.RATING_PARTS = [['keeper', 'The Keeper'], ['cr_clean', 'CR and cleanliness'], ['water_power', 'Water and power'], ['safety', 'Safety']];
+  ECS.rateFrom = function (movedIn) { return new Date(Date.parse(movedIn) + ECS.RATE_AFTER_DAYS * 864e5); };
+  ECS.canRate = function (movedIn) { return !!movedIn && ECS.rateFrom(movedIn).getTime() <= Date.now(); };
+  ECS.ratingFields = function (r) {
+    var star = function (v) { v = Math.round(Number(v)); return v >= 1 && v <= 5 ? v : null; };
+    var o = { overall: star(r.overall), comment: String(r.comment || '').trim().slice(0, 600) || null };
+    ECS.RATING_PARTS.forEach(function (p) { o[p[0]] = star(r[p[0]]); });
+    return o;
+  };
+  // As the database's listing_ratings view: the count; the averages only from 3 ratings; comments, newest first.
+  ECS.ratingSummary = function (listingId, rows) {
+    var n = rows.length, avg = function (k) { return n >= 3 ? Math.round(rows.reduce(function (s, r) { return s + r[k]; }, 0) / n * 10) / 10 : null; };
+    var out = { listing_id: listingId, n: n, overall: avg('overall') };
+    ECS.RATING_PARTS.forEach(function (p) { out[p[0]] = avg(p[0]); });
+    out.comments = rows.filter(function (r) { return r.comment && !r.hidden; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; })
+      .map(function (r) { return { overall: r.overall, comment: r.comment, stay: r.stay }; });
+    return out;
+  };
+
   /* A listing from the service, in the shape the rooms list, map and room page use. The street address and the
    * contact number are never part of it; renters reach the landlord through the inquiry form. */
   var BILL_TXT = { included: 'included', meter: 'own meter', shared: 'shared, split by tenants' };
@@ -800,9 +893,11 @@
   ECS.listingsLoaded = false;
   ECS.listingsFailed = false;   // the listings could not be fetched (no connection): pages say so, they do not say "nothing here"
   if (ECS.mode !== 'off') {
-    ECS.listingsReady = ECS.liveListings().then(function (rows) {
+    // The ratings come with the listings (a failed ratings fetch only means no stars are shown).
+    ECS.listingsReady = Promise.all([ECS.liveListings(), ECS.ratingsOn ? ECS.liveRatings().catch(function () { return []; }) : []]).then(function (got) {
+      var rows = got[0], rated = {}; (got[1] || []).forEach(function (r) { rated[r.listing_id] = r; });
       var have = {}; HAVN_LISTINGS.forEach(function (l) { have[l.id] = true; });
-      rows.map(ECS.toSite).filter(function (l) { return !have[l.id] && l.photos.length && typeof l.lat === 'number'; }).forEach(function (l) { HAVN_LISTINGS.unshift(l); });
+      rows.map(ECS.toSite).filter(function (l) { return !have[l.id] && l.photos.length && typeof l.lat === 'number'; }).forEach(function (l) { l.ratings = rated[l.dbId] || null; HAVN_LISTINGS.unshift(l); });
     }).catch(function () { ECS.listingsFailed = true; }).then(function () { ECS.listingsLoaded = true; document.dispatchEvent(new CustomEvent('havn:listings')); });
   } else { ECS.listingsLoaded = true; ECS.listingsReady = Promise.resolve(); }
 
