@@ -1957,7 +1957,9 @@
    * Sent: the message shows as a sent bubble, with the way to the conversation. The fields, the checks and what is
    * sent are as before. */
   var ASKS = ['Is it still available?', 'Can I visit this week?', 'How much is the deposit?', 'Are bills included?', 'Are visitors allowed?'];
-  HV.inquire = function (l) {
+  // ask: a question from the room page ("Ask the Keeper" beside something the listing does not answer yet); it is
+  // already in the message, on its own line, and its chip (if it is one of the five) is pressed.
+  HV.inquire = function (l, ask) {
     var ms = monthsAhead(5).slice(1).map(function (m) { return m.l; });
     var keeper = !l.sample && l.host && l.host.name && l.host.name !== 'ECStay landlord' ? l.host.name : '';
     var initial = function (n) { return String(n || '?').replace(/^(Tita|Tito|Ate|Kuya|Nanay|Nay|Sir|Ms\.|Mr\.|Engr\.|Arch\.|Doc)\s+/i, '').charAt(0).toUpperCase(); };
@@ -1996,6 +1998,10 @@
     });
     var root = dlg.el, f = $('form', root), e = $('.field-err', root), btn = $('[data-inq-send]', root);
     var me = $('.iq-me', root), fields = $('.iq-fields', root), ta = f.message;
+    if (ask) {
+      ta.value = (ta.value + '\n' + ask).slice(0, 1000);
+      Array.prototype.forEach.call(root.querySelectorAll('[data-ask]'), function (b) { if (b.getAttribute('data-ask') === ask) { b.setAttribute('aria-pressed', 'true'); b.classList.add('on'); } });
+    }
     function showFields(focus) { me.hidden = true; fields.hidden = false; if (focus) f.renter_name.focus(); }
     // The questions: a tap adds one to the message (on its own line); a second tap takes it out again.
     $('.iq-asks', root).addEventListener('click', function (ev) {

@@ -763,9 +763,15 @@
       billsKey: { electric: BILL_TXT[bills.electric] || 'ask the Keeper', water: BILL_TXT[bills.water] || 'ask the Keeper' },   // the same, in parts the room page can translate
       amenities: r.amenities || [], advance: first.advance != null ? first.advance : r.advance_months, deposit: first.deposit != null ? first.deposit : r.deposit_months,
       rules: { curfew: curfew, visitors: RULE_TXT[rules.visitors] || '', cooking: RULE_TXT[rules.cooking] || '' },
+      // The Keeper's own answers, as saved (concept round, 4 Dec): the room page words them; '' = not answered yet.
+      house: { curfew: rules.curfew || '', gate: rules.gate_open || '', visitors: rules.visitors || '', until: rules.visitors_until || '', overnight: rules.overnight || '',
+        onsite: rules.onsite || '', flood: rules.flood || '', cooking: rules.cooking || '', pets: rules.pets || '', smoking: rules.smoking || '', other: rules.other || '' },
+      billsRaw: { electric: bills.electric || '', water: bills.water || '', wifi: bills.wifi || '', electric_amount: Number(bills.electric_amount) || 0 },
       desc: r.description || '', host: { name: r.host_name || 'ECStay landlord', since: new Date(r.created_at || Date.now()).getFullYear() },
       reviewedAt: r.published_at || null,   // when ECStay last approved it (the day it went live)
+      answersWithin: r.answers_within || '',   // 'hour' | 'hours' | 'day' from the public view (supabase/pending/answer_time.sql); '' = not known
       photos: (r.photos || []).map(function (p) { return p.url; }).filter(Boolean),
+      photoParts: (r.photos || []).filter(function (p) { return p && p.url; }).map(function (p) { return p.part || ''; }),   // what each photo shows
     };
   };
   // The site was opened, or a place was searched: counted once a day per browser (per place), with no personal data.

@@ -7087,3 +7087,154 @@ html.mo-on .foot-sound { display: inline-flex; }
   .sc-flow, .hm-shade::before { animation: none; }
   .st-line::before, .st-stop { transition: none; }
 }
+
+/* ================= Concept round (Carl, 4 Dec: "go"): the room page in the order a renter decides =================
+   room.js: three highlights, living here, what you pay (every month / on move-in), what's included and what is not,
+   a day in the house, photos by part, the flood answer, the Keeper, before you pay. "Ask the Keeper" stands in for an
+   answer the Keeper has not given yet. Soft where you browse (highlights, living here: leaf and pebble shapes); straight
+   where you pay or decide on safety (money, the day's rules, the flood answer, before you pay: 8px corners, ruled
+   lines, no Kapi). Builds on r9_room.css; every selector starts with .room.rp. */
+
+/* ---------- "Ask the Keeper": a small brass pill where an answer would be ---------- */
+.rp-ask { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px 0 9px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--b50); box-shadow: inset 0 0 0 1px var(--b200); font: 700 13.5px/1.1 var(--f-text); color: var(--e800); text-align: left;
+  -webkit-tap-highlight-color: transparent; transition: transform 140ms var(--ease-out), background-color 180ms ease, box-shadow 180ms ease; }
+.rp-ask .di { flex: none; width: 17px; height: 17px; color: var(--e700); --duo: var(--b500); --duo-o: .55; }
+.rp-ask:active { transform: scale(.96); }
+.rp-ask:focus-visible { outline: 2px solid var(--e700); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .rp-ask:hover { background: var(--b100); box-shadow: inset 0 0 0 1px var(--b300); } }
+
+/* ---------- photos by part: chips under the photos; each opens the viewer at that part ---------- */
+.room.rp .rp-parts { order: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.room.rp .rp-pt { height: 40px; padding: 0 14px 0 16px; cursor: pointer; border: 0; }
+.room.rp .rp-pt small { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--e50); font: 750 12.5px/1 var(--f-text); color: var(--e800); }
+@media (hover: hover) and (pointer: fine) { .room.rp .rp-pt:hover { box-shadow: inset 0 0 0 1.5px var(--e800); } }
+@media (min-width: 1024px) { .room.rp .rp-parts { order: 2; } }   /* under the mosaic (the gallery is order 2 there) */
+@media (max-width: 760px) {   /* one row that scrolls sideways, edge to edge */
+  .room.rp .rp-parts { flex-wrap: nowrap; overflow-x: auto; margin: 12px calc(-1 * var(--gut)) 0 calc(-1 * var(--gutr)); padding: 2px var(--gutr) 4px var(--gut); scrollbar-width: none; }
+  .room.rp .rp-parts::-webkit-scrollbar { display: none; }
+  .room.rp .rp-pt { flex: none; }
+}
+
+/* ---------- three highlights, the first thing under the photos ---------- */
+.room.rp .rp-hl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 30px 0 10px; list-style: none; }
+.room.rp .rp-hl li { display: flex; align-items: center; gap: 14px; min-width: 0; font: 750 17px/1.3 var(--f-text); color: var(--ink); }
+.rp-hi { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 18px 18px 18px 5px; background: var(--e50); color: var(--e700); }   /* a leaf: one sharp corner */
+.rp-hi .di { width: 28px; height: 28px; --duo: var(--b500); --duo-o: .6; }
+.room.rp .rp-hl + .room-sec { border-top: 0; padding-top: 24px; }
+@media (max-width: 760px) { .room.rp .rp-hl { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 22px; } .room.rp .rp-hl li { font-size: 16.5px; } }
+
+/* ---------- living here: six pebbles ---------- */
+.room.rp .rp-lv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.room.rp .rp-lv > div { display: grid; align-content: start; gap: 4px; padding: 16px 16px 18px; border-radius: 24px 18px 22px 16px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.room.rp .rp-lv > div:nth-child(even) { border-radius: 18px 24px 16px 22px; }
+.room.rp .rp-lv .rp-fi { position: static; translate: none; margin-bottom: 10px; }
+.room.rp .rp-lv dt { font: 600 13px/1.3 var(--f-text); color: var(--ink3); }
+.room.rp .rp-lv dd { margin: 0; display: grid; justify-items: start; gap: 8px; font: 750 15.5px/1.35 var(--f-text); color: var(--ink); }
+.room.rp .rp-kind { display: grid; gap: 2px; }
+.room.rp .rp-kind > b { font: 600 12.5px/1.3 var(--f-text); color: var(--ink3); }
+.room.rp .rp-kind > span { display: grid; justify-items: start; gap: 6px; }
+.room.rp .rp-av { display: inline-flex; align-items: center; gap: 7px; }
+.room.rp .rp-av i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #2E9A62; }
+.room.rp .f-avail.s-few .rp-av i { background: var(--b500); }
+.room.rp .f-avail.s-full .rp-av i { background: var(--bad); }
+@media (max-width: 760px) { .room.rp .rp-lv { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .room.rp .rp-lv > div { padding: 14px 14px 16px; } }
+
+/* ---------- what you pay: two straight blocks ---------- */
+.room.rp .rp-for { margin: -8px 0 14px; font: 500 14.5px/1.45 var(--f-text); color: var(--ink3); }
+.room.rp .rp-mbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.room.rp .rp-mb { padding: 16px 20px 14px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--line2); }
+.room.rp .rp-mb h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font: 750 18px/1.2 var(--f-disp); letter-spacing: -.01em; color: var(--ink); }
+.room.rp .rp-mb h3 .di { width: 22px; height: 22px; color: var(--e700); --duo: var(--b500); --duo-o: .55; }
+.room.rp .rp-mb dl { margin: 0; }
+.room.rp .rp-mb dl > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--line); }
+.room.rp .rp-mb dt { display: flex; align-items: center; gap: 10px; min-width: 0; font: 500 15px/1.3 var(--f-text); color: var(--ink2); }
+.room.rp .rp-mb dt .di { flex: none; width: 19px; height: 19px; color: var(--b700); --duo: var(--b400); --duo-o: .55; }
+.room.rp .rp-mb dd { margin: 0; display: grid; justify-items: end; gap: 6px; text-align: right; font: 700 15px/1.3 var(--f-text); color: var(--ink); }
+.room.rp .rp-mb dd small { font: 500 12.5px/1.3 var(--f-text); color: var(--ink3); }
+.room.rp .rp-mb .total { border-top: 2px solid var(--e800); }
+.room.rp .rp-mb .total dt { font-weight: 800; color: var(--ink); }
+.room.rp .rp-mb .total dd { font: 800 19px/1.15 var(--f-disp); letter-spacing: -.01em; }
+.room.rp .rp-mnote { display: flex; align-items: flex-start; gap: 10px; margin: 6px 0 0; padding-top: 12px; border-top: 1px dashed var(--line2); font: 600 14px/1.45 var(--f-text); color: var(--ink2); }
+.room.rp .rp-mnote .di { flex: none; width: 20px; height: 20px; color: var(--e700); --duo: var(--b500); --duo-o: .55; }
+@media (max-width: 760px) { .room.rp .rp-mbs { grid-template-columns: minmax(0, 1fr); gap: 12px; } .room.rp .rp-mb { padding: 14px 16px 12px; } }
+
+/* ---------- what is not here: one quiet line ---------- */
+.room.rp .rp-not { margin: 16px 0 0; font: 500 14.5px/1.6 var(--f-text); color: var(--ink3); }
+.room.rp .rp-not b { margin-right: 2px; font-weight: 700; color: var(--ink2); }
+.room.rp .rp-not span + span::before { content: " · "; }
+
+/* ---------- a day in the house: one 24-hour bar and its key ---------- */
+.room.rp .rp-day { padding: 18px 20px 8px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--line2); }
+.rp-dbar { position: relative; height: 30px; border-radius: 6px; background: var(--linen2); overflow: hidden; }
+.rp-dbar i { position: absolute; top: 0; bottom: 0; left: var(--a); width: var(--w); }
+.rp-dbar .d-vis, .rp-sw.d-vis { background: var(--b300); }
+.rp-dbar .d-lock, .rp-sw.d-lock { background: var(--e800); }
+.rp-dbar .d-unk, .rp-sw.d-unk { background: repeating-linear-gradient(135deg, rgba(29,63,53,.42) 0 5px, rgba(29,63,53,.14) 5px 10px); }
+.rp-sw.d-open { background: var(--linen2); box-shadow: inset 0 0 0 1px var(--line2); }
+/* the hours under the bar, each centred on its mark (the first and last lean inward) */
+.rp-dlab { position: relative; height: 22px; margin-top: 6px; font: 650 12px/1 var(--f-text); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.rp-dlab span { position: absolute; top: 4px; left: var(--a); translate: -50% 0; white-space: nowrap; }
+.rp-dlab span:first-child { translate: 0 0; }
+.rp-dlab span:last-child { translate: -100% 0; }
+.rp-dlab span::before { content: ""; position: absolute; left: 50%; top: -6px; width: 1px; height: 4px; background: var(--line2); }
+.rp-dlab span:first-child::before { left: 0; } .rp-dlab span:last-child::before { left: auto; right: 0; }
+.room.rp .rp-dkey { margin: 10px 0 0; }
+.room.rp .rp-dkey > div { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); align-items: center; gap: 4px 16px; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--line); }
+.room.rp .rp-dkey dt { display: flex; align-items: center; gap: 10px; font: 500 15px/1.3 var(--f-text); color: var(--ink2); }
+.room.rp .rp-dkey dt .di { flex: none; width: 19px; height: 19px; color: var(--b700); --duo: var(--b400); --duo-o: .55; }
+.rp-sw { flex: none; width: 16px; height: 16px; margin: 0 1.5px; border-radius: 3px; }
+.room.rp .rp-dkey dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font: 700 15px/1.35 var(--f-text); color: var(--ink); }
+@media (max-width: 639px) {
+  .room.rp .rp-day { padding: 14px 14px 6px; }
+  .room.rp .rp-dkey > div { grid-template-columns: minmax(0, 1fr); padding: 10px 0; }
+}
+
+/* ---------- where you will live: the flood answer (straight) ---------- */
+.room.rp .rp-flood { display: flex; align-items: flex-start; gap: 14px; margin: 18px 0 4px; padding: 14px 16px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--line2); }
+.rp-fl-i { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; background: var(--e50); color: var(--e700); }
+.rp-fl-i .di { width: 23px; height: 23px; --duo: var(--b500); --duo-o: .6; }
+.room.rp .rp-flood > div { display: grid; justify-items: start; gap: 6px; padding-top: 1px; }
+.room.rp .rp-flood b { font: 700 15.5px/1.35 var(--f-text); color: var(--ink); }
+.room.rp .rp-fl-a { font: 600 15px/1.4 var(--f-text); color: var(--ink); }
+.room.rp .rp-fl-a small { margin-left: 4px; font: 500 13px/1.3 var(--f-text); color: var(--ink3); }
+
+/* ---------- the Keeper ---------- */
+.room.rp .rp-kp-p { display: flex; align-items: center; gap: 14px; }
+.room.rp .rp-kp-p .avatar { flex: none; margin-left: 5px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--e800); color: #F6EFE2; font: 800 22px/1 var(--f-disp);
+  box-shadow: 0 0 0 3px var(--ivory), 0 0 0 5px var(--b300); }
+.room.rp .rp-kp-p .rp-av-mark img { width: 30px; height: 20px; }
+.room.rp .rp-kp-p b { display: block; font: 750 18px/1.25 var(--f-text); color: var(--ink); }
+.room.rp .rp-kp-p span:not(.avatar) { font: 500 14px/1.4 var(--f-text); color: var(--ink3); }
+.room.rp .rp-kf { display: grid; margin: 18px 0 0; padding: 0; list-style: none; }
+.room.rp .rp-kf li { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: start; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.room.rp .rp-kf li > div { display: grid; justify-items: start; gap: 6px; padding-top: 2px; font: 500 15px/1.6 var(--f-text); color: var(--ink2); }
+.room.rp .rp-kf li > div > b { font: 750 15.5px/1.35 var(--f-text); color: var(--ink); }
+.room.rp .rp-kf a { font-weight: 700; color: var(--e700); text-decoration: underline; text-underline-offset: 3px; }
+.rp-kfi { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; background: var(--e50); color: var(--e700); }
+.rp-kfi .di { width: 23px; height: 23px; --duo: var(--b500); --duo-o: .6; }
+.room.rp .rp-reach.rp-r-main { margin-top: 8px; }
+.room.rp .rp-reach .pc-reach .xb { height: 48px; padding: 0 14px; }
+.room.rp .rp-reach .pc-reach .di { width: 20px; height: 20px; --duo: var(--b500); --duo-o: .5; }
+
+/* ---------- before you pay (straight) ---------- */
+.room.rp .rp-sf { padding: 18px 20px; border-radius: 8px; background: var(--b50); box-shadow: inset 0 0 0 1px var(--b100); }
+.room.rp .rp-sf-lead { display: flex; align-items: center; gap: 10px; margin: 0; font: 800 18px/1.3 var(--f-disp); letter-spacing: -.01em; color: var(--ink); }
+.room.rp .rp-sf-lead .di { flex: none; width: 24px; height: 24px; color: var(--e700); --duo: var(--b500); --duo-o: .6; }
+.room.rp .rp-sf p:not(.rp-sf-lead):not(.trust-links) { max-width: 62ch; margin: 8px 0 0; font: 500 15.5px/1.6 var(--f-text); color: var(--ink2); }
+.room.rp .rp-sf .trust-links { margin-top: 10px; }
+
+/* ---------- the price card: the month and the move-in, in two lines ---------- */
+.room.rp .pc-costs .total dt { white-space: nowrap; }
+.room.rp .pc-costs > div dd { text-align: right; }
+.room.rp .rp-reach.rp-r-main { display: none; }
+@media (max-width: 1023px) {
+  /* phones and tablets: the money is in the page, and the bar at the bottom has the price and the button */
+  .room.rp .room-side { display: none; }
+  .room.rp .rp-reach.rp-r-main { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-ask, .room.rp .rp-pt { transition: background-color 160ms ease, box-shadow 160ms ease; }
+  .rp-ask:active, .room.rp .rp-pt:active { transform: none; }
+}

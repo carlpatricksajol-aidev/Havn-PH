@@ -1,7 +1,12 @@
 /* ECStay — room page: gallery, details, exact-location map, contact.
- * Redesign, Dec 2026 (round 10): the same page and the same rules, in the new look: a rounded photo mosaic, the
- * deciding facts as four tiles with two-tone icons, room types, amenities and house rules as tiles, the walk to each
- * school as a short bar, a receipt-like price card. Class names the older checks use stay; the root has .rp. */
+ * Redesign, Dec 2026 (round 10): a rounded photo mosaic, two-tone icons, a receipt-like price card. The root has .rp.
+ * Concept round (Carl, 4 Dec: "go"): the page follows the order a Davao renter decides in. Three highlights under the
+ * photos; living here (who can stay, people per room and per CR, curfew, overnight guests); what you pay in two
+ * straight blocks, every month and on move-in; a day in the house as one 24-hour bar; photos by part of the house;
+ * the Keeper's flood answer; the Keeper. Where a Keeper has not answered one of the new questions yet, the page says
+ * "Ask the Keeper", and that button opens the message with the question already in it.
+ * Soft where you browse, straight where you pay: the money, the day's rules, the flood answer and "Before you pay"
+ * have 8px corners and ruled lines, and Kapi is never on them. No "send to a parent" part (Carl, 4 Dec). */
 (function () {
   var R = (window.RoomView = {});
   var roomMap = null, io = null;
@@ -36,6 +41,29 @@
     return '<div class="nf-btns"><a class="xb" href="/rooms" data-link>' + H.esc(t('See all rooms')) + '</a><a class="xb xb-line" href="/" data-link data-home>' + H.esc(t('Go to the home page')) + '</a></div>';
   };
 
+  /* The Keeper's answers (listing form, concept round), in the words a renter reads. */
+  var SHARED = ['Bedspace', 'Shared room'];
+  var PARTS = ['room', 'bed', 'cr', 'kitchen', 'common', 'outside', 'street'];
+  var PART_TXT = { room: 'Room', bed: 'Bed', cr: 'CR', kitchen: 'Kitchen', common: 'Common area', outside: 'Outside and gate', street: 'Street' };
+  var BILL = { included: 'Included in rent', meter: 'Own meter', shared: 'Shared, split by tenants' };
+  var WIFI = { included: 'Included in rent', extra: 'Extra charge', none: 'No Wi-Fi' };
+  var VISIT = { allowed: 'Allowed', daytime: 'Daytime only', none: 'Not allowed' };
+  var OVERNIGHT = { no: 'Not allowed', family: 'Family only', yes: 'Allowed' };
+  var RULE = { yes: 'Allowed', no: 'Not allowed', outside: 'Outside only' };
+  var ONSITE = { keeper: 'The Keeper lives here', caretaker: 'A caretaker lives here', no: 'No one lives in the house' };
+  var FLOOD = { no: 'No', street: 'Yes, the street only', inside: 'Yes, water came inside' };
+  var ANSWERS = { hour: 'Usually answers within an hour', hours: 'Usually answers within a few hours', day: 'Usually answers within a day' };
+  var hour = function (c) { var h = parseInt(c, 10); return isNaN(h) ? null : h; };
+  var clock = function (h) { return (h % 12 || 12) + ':00 ' + (h % 24 < 12 ? 'AM' : 'PM'); };
+
+  // The photos in the order of a walk through the place (room, bed, CR, kitchen, common area, outside, street);
+  // photos the Keeper did not name keep their order, after the named ones.
+  function tour(l) {
+    var parts = l.photoParts || [];
+    var rank = function (i) { var r = PARTS.indexOf(parts[i]); return r < 0 ? 99 : r; };
+    return l.photos.map(function (p, i) { return i; }).sort(function (a, b) { return (rank(a) - rank(b)) || (a - b); });
+  }
+
   R.render = function (host, l) {
     R.destroy();
     if (!l && window.ECS && !ECS.listingsLoaded) {   // still loading: not "removed"
@@ -67,7 +95,10 @@
       return one ? t('1 ' + k + ' available') : t('{n} ' + k + 's available', { n: x.count });
     };
     var kinds = (l.rooms || []).filter(function (x) { return x.price; });
-    var roomsHtml = kinds.length > 1 ? '<section class="room-sec" id="rooms"><h2>' + H.esc(t('Rooms and prices')) + '</h2><ul class="rtypes rp-types">' + kinds.map(function (x) {
+    var many = kinds.length > 1, first = kinds[0] || { type: l.type, price: l.price };
+    var rent = first.price || l.price;
+    var hs = l.house || {}, bl = l.billsRaw || {};
+    var roomsHtml = many ? '<section class="room-sec" id="rooms"><h2>' + H.esc(t('Rooms and prices')) + '</h2><ul class="rtypes rp-types">' + kinds.map(function (x) {
       var a = x.advance != null ? x.advance : adv, d = x.deposit != null ? x.deposit : dep;
       return '<li><span class="rp-ti" aria-hidden="true">' + D(TYPE_DUO[x.type] || 'bed') + '</span>' +
         '<div class="rt-main"><b>' + H.esc(t(x.type)) + '</b>' +
@@ -77,46 +108,156 @@
     }).join('') + '</ul></section>' : '';
     var saved = H.saved.has(l.id);
     var kname = l.host.name === 'ECStay landlord' ? '' : l.host.name;   // a listing saved without a Keeper name
-    var bath = l.bath === 'own' ? t('Own CR') : t('Shared CR');
     var gmaps = 'https://www.google.com/maps/search/?api=1&query=' + l.lat + '%2C' + l.lng;
     var sameArea = HAVN_LISTINGS.filter(function (x) { return x.id !== l.id; })
       .sort(function (a, b) {
         var fa = a.status === 'full' ? 1 : 0, fb = b.status === 'full' ? 1 : 0;
         return (fa - fb) || (H.km(a, l) - H.km(b, l));
       }).slice(0, 3);
+    var day = function (d) { return new Date(d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }); };
+    var report = '/contact?topic=report&room=' + encodeURIComponent(l.id);
 
+    // A question the Keeper has not answered yet: one button, and the message opens with that question in it.
+    var ask = function (q) {
+      return '<button type="button" class="rp-ask" data-contact data-ask="' + H.esc(t(q)) + '">' + D('chat-circle-dots') + '<span>' + H.esc(t('Ask the Keeper')) + '</span></button>';
+    };
+
+    /* ---------- photos: the mosaic, and the parts of the house they show ---------- */
     var nPh = l.photos.length;
     var photos = l.photos.map(function (p, i) {
       return '<button type="button" class="g-item rp-ph" data-photo="' + i + '" aria-label="' + H.esc(t('Photo {i} of {n}', { i: i + 1, n: nPh })) + '">' +
         '<img src="' + H.photo(p, i === 0 ? 1200 : 640) + '" srcset="' + H.photo(p, 640) + ' 640w, ' + H.photo(p, 1200) + ' 1200w" sizes="' + (i === 0 ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 25vw, 100vw') + '" width="640" height="480" alt="" ' +
         (i === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async"></button>';
     }).join('');
+    var parts = l.photoParts || [], perPart = {};
+    parts.forEach(function (p) { if (PART_TXT[p]) perPart[p] = (perPart[p] || 0) + 1; });
+    var partsHtml = Object.keys(perPart).length ? '<div class="rp-parts" role="group" aria-label="' + H.esc(t('Photos by part of the house')) + '">' + PARTS.filter(function (k) { return perPart[k]; }).map(function (k) {
+      return '<button type="button" class="xc rp-pt" data-tour="' + k + '"><span>' + H.esc(t(PART_TXT[k])) + '</span><small class="tnum" aria-label="' + H.esc(perPart[k] === 1 ? t('1 photo') : t('{n} photos', { n: perPart[k] })) + '">' + perPart[k] + '</small></button>';
+    }).join('') + '</div>' : '';
 
-    var amen = l.amenities.map(function (k) {
+    /* ---------- who shares what, for one kind of room ---------- */
+    var shareOf = function (x) {
+      return {
+        room: SHARED.indexOf(x.type) < 0 ? t('A room of your own') : x.per_room >= 2 ? t('{n} in a room', { n: x.per_room }) : '',
+        cr: x.cr === 'own' ? t('Own CR') : x.cr === 'shared' && x.per_cr >= 2 ? t('{n} share one CR', { n: x.per_cr }) : '',
+      };
+    };
+    // A listing from before the new questions has only "own CR" among its amenities, or not.
+    var crBefore = function () {
+      return l.bath === 'own' ? H.esc(t('Own CR')) : '<span>' + H.esc(t('Shared CR')) + '</span>' + ask('How many people share one CR?');
+    };
+    var perKind = function (key, q, before) {
+      return (kinds.length ? kinds : [first]).map(function (x) {
+        var v = shareOf(x)[key], val = v ? H.esc(v) : before ? before() : ask(q);
+        return many ? '<span class="rp-kind"><b>' + H.esc(t(x.type)) + '</b><span>' + val + '</span></span>' : val;
+      }).join('');
+    };
+
+    /* ---------- three highlights: the facts a renter checks first ---------- */
+    var amt = Number(bl.electric_amount) || 0, s0 = shareOf(first), hl = [];
+    if (s0.cr) hl.push(['toilet', s0.cr]);
+    hl.push(['person-simple-walk', H.nearText(l, App.placeSchoolId(), false)]);
+    var elec = bl.electric === 'meter' ? t('Electricity on its own meter') : bl.electric === 'included' ? t('Electricity included in rent')
+      : bl.electric === 'shared' && amt ? t('Electricity about {p} a month', { p: H.peso(amt) }) : '';
+    if (elec) hl.push(['lightning', elec]);
+    if (bl.wifi === 'included') hl.push(['wifi-high', t('Wi-Fi included in rent')]);
+    if (hs.onsite === 'keeper' || hs.onsite === 'caretaker') hl.push(['house-line', t(ONSITE[hs.onsite])]);
+    if (!s0.cr) hl.push(['toilet', l.bath === 'own' ? t('Own CR') : t('Shared CR')]);
+    var highlights = '<ul class="rp-hl">' + hl.slice(0, 3).map(function (h) {
+      return '<li><span class="rp-hi" aria-hidden="true">' + D(h[0]) + '</span><span>' + H.esc(h[1]) + '</span></li>';
+    }).join('') + '</ul>';
+
+    /* ---------- living here ---------- */
+    var gIcon = l.gender === 'female' ? 'gender-female' : l.gender === 'male' ? 'gender-male' : 'users';
+    var cell = function (cls, icon, dt, dd) { return '<div' + (cls ? ' class="' + cls + '"' : '') + '><dt><span class="rp-fi" aria-hidden="true">' + D(icon) + '</span>' + H.esc(dt) + '</dt><dd>' + dd + '</dd></div>'; };
+    var availText = kinds.length === 1 ? [fromText(kinds[0].from) === t('Available now') && kinds[0].count ? '' : fromText(kinds[0].from), kinds[0].count ? countText(kinds[0]) : ''].filter(Boolean).join(' · ') : H.statusLabel(l);
+    var curH = hour(hs.curfew), gateH = hour(hs.gate);
+    var living = '<section class="room-sec rp-live" id="living"><h2>' + H.esc(t('Living here')) + '</h2><dl class="rp-lv">' +
+      cell('', gIcon, t('Who can stay'), H.esc(H.genderLabel(l.gender))) +
+      cell('', 'bunk', t('In a room'), perKind('room', 'How many people share a room?')) +
+      cell('', 'toilet', t('CR'), perKind('cr', '', crBefore)) +
+      cell('', 'moon-stars', t('Curfew'), H.esc(curH == null ? t('No curfew') : clock(curH))) +
+      cell('', 'moon', t('Overnight guests'), OVERNIGHT[hs.overnight] ? H.esc(t(OVERNIGHT[hs.overnight])) : ask('Are overnight guests allowed?')) +
+      cell('f-avail s-' + l.status, 'calendar-check', t('Available'), '<span class="rp-av"><i aria-hidden="true"></i>' + H.esc(availText) + '</span>') +
+    '</dl></section>';
+
+    /* ---------- what you pay: every month, and on move-in (straight: 8px corners, ruled lines, no Kapi) ---------- */
+    var mrow = function (icon, label, dd, cls) { return '<div' + (cls ? ' class="' + cls + '"' : '') + '><dt>' + (icon ? D(icon) : '') + '<span>' + H.esc(label) + '</span></dt><dd>' + dd + '</dd></div>'; };
+    var billDd = function (k, q) { return BILL[k] ? H.esc(t(BILL[k])) + (k === 'meter' ? '<small>' + H.esc(t('You pay what you use')) + '</small>' : '') : ask(q); };
+    var elecDd = bl.electric === 'shared' && amt ? H.esc(t('About {p}', { p: H.peso(amt) })) + '<small>' + H.esc(t('Shared, split by tenants')) + '</small>' : billDd(bl.electric, 'How is electricity paid?');
+    var hadWifi = (l.amenities || []).indexOf('wifi') >= 0;
+    var wifiDd = WIFI[bl.wifi] ? H.esc(t(WIFI[bl.wifi])) : (hadWifi ? '<span>' + H.esc(t('There is Wi-Fi')) + '</span>' : '') + ask(hadWifi ? 'Is Wi-Fi included in the rent?' : 'Is there Wi-Fi?');
+    // The month's total, only when every bill has an answer: an amount, or "+ electricity" for what a meter counts.
+    var monthly = (function () {
+      var sum = rent, about = false, plus = [];
+      if (bl.electric === 'shared' && amt) { sum += amt; about = true; } else if (bl.electric === 'meter' || bl.electric === 'shared') plus.push(t('electricity')); else if (bl.electric !== 'included') return '';
+      if (bl.water === 'meter' || bl.water === 'shared') plus.push(t('water')); else if (bl.water !== 'included') return '';
+      if (bl.wifi === 'extra') plus.push(t('Wi-Fi')); else if (bl.wifi !== 'included' && bl.wifi !== 'none') return '';
+      return (about ? t('About {p}', { p: H.peso(sum) }) : H.peso(sum)) + plus.map(function (x) { return ' + ' + x; }).join('');
+    })();
+    var moveIn = rent * (adv + dep);
+    var money = '<section class="room-sec rp-money" id="money"><h2>' + H.esc(t('What you pay')) + '</h2>' +
+      (many ? '<p class="rp-for">' + H.esc(t('For the {type}, the lowest price here. Each room type is in the list above.', { type: t(first.type).toLowerCase() })) + '</p>' : '') +
+      '<div class="rp-mbs">' +
+        '<div class="rp-mb"><h3>' + D('calendar-blank') + '<span>' + H.esc(t('Every month')) + '</span></h3><dl class="tnum">' +
+          mrow('house', t('Rent'), H.peso(rent) + (first.type === 'Bedspace' ? '<small>' + H.esc(t('per person')) + '</small>' : '')) +
+          mrow('lightning', t('Electricity'), elecDd) +
+          mrow('drop', t('Water'), billDd(bl.water, 'How is water paid?')) +
+          mrow('wifi-high', t('Wi-Fi'), wifiDd) +
+          (monthly ? mrow('', t('Total'), H.esc(monthly), 'total') : '') +
+        '</dl></div>' +
+        '<div class="rp-mb"><h3>' + D('key') + '<span>' + H.esc(t('On move-in')) + '</span></h3><dl class="tnum">' +
+          (adv ? mrow('', termText(adv, 'advance'), H.peso(rent * adv)) : mrow('', t('No advance'), H.peso(0))) +
+          (dep ? mrow('', termText(dep, 'deposit'), H.peso(rent * dep)) : mrow('', t('No deposit'), H.peso(0))) +
+          mrow('', t('Move-in total'), H.peso(moveIn), 'total') +
+        '</dl><p class="rp-mnote">' + D('hand-coins') + '<span>' + H.esc(t('See the room in person first, and ask for a receipt.')) + '</span></p></div>' +
+      '</div></section>';
+
+    /* ---------- what's included, and what is not here ---------- */
+    var have = (l.amenities || []).slice();
+    if ((bl.wifi === 'included' || bl.wifi === 'extra') && have.indexOf('wifi') < 0) have.unshift('wifi');
+    var amen = have.map(function (k) {
       var a = HAVN_AMENITIES[k]; if (!a || k === 'own-cr') return '';
       return '<li><span class="rp-ai" aria-hidden="true">' + (AMEN_DUO[k] ? D(AMEN_DUO[k]) : H.icon(a.icon)) + '</span><span>' + H.esc(t(a.label)) + '</span></li>';
     }).join('');
+    // Said plainly, as Airbnb's "not included" does: a renter trusts a page that also says what is missing. Only the
+    // things renters ask about before a visit, so a simple bedspace is not a long list of what it lacks.
+    var missing = (l.amenities || []).length ? ['aircon', 'fan', 'shower', 'kitchen', 'laundry', 'cctv', 'guard'].filter(function (k) { return HAVN_AMENITIES[k] && have.indexOf(k) < 0; }) : [];
+    var included = amen ? '<section class="room-sec"><h2>' + H.esc(t('What\'s included')) + '</h2><ul class="amenities rp-amen">' + amen + '</ul>' +
+      (missing.length ? '<p class="rp-not"><b>' + H.esc(t('Not here:')) + '</b> ' + missing.map(function (k) { return '<span>' + H.esc(t(HAVN_AMENITIES[k].label)) + '</span>'; }).join('') + '</p>' : '') + '</section>' : '';
 
-    var day = function (d) { return new Date(d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }); };
-    var report = '/contact?topic=report&room=' + encodeURIComponent(l.id);
-    var tr = function (icon, dt, dd) { return '<div><dt><span class="rp-tri" aria-hidden="true">' + D(icon) + '</span>' + dt + '</dt><dd>' + dd + '</dd></div>'; };
-    var trust = '<section class="room-sec room-trust" id="listing"><h2>' + H.esc(t('About this listing')) + '</h2><dl class="trust rp-trust">' +
-      (l.sample
-        ? tr('info', H.esc(t('Sample listing')), H.esc(t('This is not a real room. It shows what a listing looks like while the first boarding houses are being added. The photos are stock photos.'))) +
-          tr('chat-circle-dots', H.esc(t('Your message')), H.esc(t('It comes to the ECStay team. We can point you to real rooms like this one.')))
-        : tr('user-circle', H.esc(t('Listed by')), H.esc(kname ? t('{name}, the Keeper. On ECStay since {year}.', { name: kname, year: l.host.since }) : t('The Keeper. On ECStay since {year}.', { year: l.host.since }))) +
-          tr('seal-check', H.esc(t('Checked by ECStay')), H.esc(l.reviewedAt ? t('On {date} we checked the photos, the price with its upfront costs and the pin on the map against our Keeper standards.', { date: day(l.reviewedAt) })
-              : t('We checked the photos, the price with its upfront costs and the pin on the map against our Keeper standards before it went live.')) + ' ' +
-            H.esc(t('Our review checks what the Keeper sends us. We have not visited the place.')) + '<span class="trust-links"><a href="/listing-standards" data-link>' + H.esc(t('What we check')) + '</a></span>') +
-          (App.markOn(l) && l.checkedAt ? tr('identification-card', H.esc(t('Verified Keeper')), H.esc(t('On {date} ECStay checked the Keeper\'s government ID.', { date: day(l.checkedAt) }))) : '')) +
-        tr('hand-coins', H.esc(t('Before you pay')), H.esc(t('See the room in person first, and ask for a receipt.')) + '<span class="trust-links"><a href="/help#stay-safe" data-link>' + D('shield-check') + H.esc(t('Stay safe')) + '</a>' +
-          (l.sample ? '' : '<a href="' + report + '" data-link>' + D('flag') + H.esc(t('Report this listing')) + '</a>') + '</span>') +
-      '</dl></section>';
-    // Bills: the same words in the chosen language when they come in parts, each with its own icon.
-    var bills = l.billsKey
-      ? '<span>' + D('lightning') + '<span>' + H.esc(t('Electricity') + ': ' + t(l.billsKey.electric)) + '</span></span><span>' + D('drop') + '<span>' + H.esc(t('Water') + ': ' + t(l.billsKey.water)) + '</span></span>'
-      : '<span>' + D('receipt') + '<span><b>' + H.esc(t('Bills')) + ':</b> ' + H.esc(l.bills) + '</span></span>';
+    /* ---------- a day in the house: the rules are about time, so they read as one day ---------- */
+    var dayHtml = (function () {
+      var segs = [], key = [];
+      var c = curH === 0 ? 24 : curH, g = gateH;
+      var sw = function (cls) { return '<span class="rp-sw ' + cls + '" aria-hidden="true"></span>'; };
+      var krow = function (lead, label, dd) { return '<div><dt>' + lead + '<span>' + H.esc(label) + '</span></dt><dd>' + dd + '</dd></div>'; };
+      if (c != null) {
+        segs.push(['d-lock', c, 24]);
+        if (g != null) segs.push(['d-lock', 0, g]); else segs.push(['d-unk', 0, 6]);
+        key.push(krow(sw('d-lock'), t('Gate locked'), g != null ? H.esc(t('{a} to {b}', { a: clock(c), b: clock(g) })) : '<span>' + H.esc(t('From {time}', { time: clock(c) })) + '</span>' + ask('What time does the gate open?')));
+      } else key.push(krow(sw('d-open'), t('Gate'), H.esc(t('No curfew'))));
+      var v = hs.visitors, u = hour(hs.until);
+      if (v === 'allowed') {
+        if (c != null) segs.unshift(['d-vis', g != null ? g : 6, c]); else segs.unshift(['d-vis', 0, 24]);
+        key.push(krow(sw('d-vis'), t('Visitors'), H.esc(t('Allowed'))));
+      } else if (v === 'daytime') {
+        segs.unshift(['d-vis', 6, u != null ? u : 18]);
+        key.push(krow(sw('d-vis'), t('Visitors'), u != null ? H.esc(t('Daytime, until {time}', { time: clock(u) })) : '<span>' + H.esc(t('Daytime only')) + '</span>' + ask('Until what time can visitors stay?')));
+      } else key.push(krow(D('users'), t('Visitors'), VISIT[v] ? H.esc(t(VISIT[v])) : ask('Are visitors allowed?')));
+      [['cooking', 'cooking-pot', 'Cooking in the room'], ['pets', 'paw-print', 'Pets'], ['smoking', 'cigarette-slash', 'Smoking']].forEach(function (r) {
+        if (RULE[hs[r[0]]]) key.push(krow(D(r[1]), t(r[2]), H.esc(t(RULE[hs[r[0]]]))));
+      });
+      if (hs.other) key.push(krow(D('list-checks'), t('Other rules'), H.esc(hs.other)));
+      var bar = '<div class="rp-dbar" aria-hidden="true">' + segs.map(function (s) {
+        return '<i class="' + s[0] + '" style="--a:' + (s[1] / 24 * 100).toFixed(3) + '%;--w:' + ((s[2] - s[1]) / 24 * 100).toFixed(3) + '%"></i>';
+      }).join('') + '</div><div class="rp-dlab" aria-hidden="true">' + [0, 6, 12, 18, 24].map(function (h) {
+        return '<span style="--a:' + (h / 24 * 100) + '%">' + clock(h).replace(':00', '') + '</span>';
+      }).join('') + '</div>';
+      return '<section class="room-sec rp-daysec" id="rules"><h2>' + H.esc(t('A day in the house')) + '</h2><div class="rp-day">' + bar + '<dl class="rp-dkey">' + key.join('') + '</dl></div></section>';
+    })();
 
+    /* ---------- where you will live: the map, the flood answer, the walk to each school ---------- */
     // The walk to the nearest schools: minutes, and a bar as long as the walk (25 minutes and more fill it).
     var dist = near.slice(0, 3).map(function (d) {
       var min = H.walkMin(d.km), w = min <= 25 ? Math.max(8, Math.round(min / 25 * 100)) : 100;
@@ -125,10 +266,39 @@
         '<em>' + (min <= 25 ? H.esc(t('About {n} min walk', { n: min })) : d.km.toFixed(1) + ' km') + '</em>' +
         '<span class="rp-bar" aria-hidden="true" style="--w:' + w + '%"><i></i></span></li>';
     }).join('');
+    var flood = '<div class="rp-flood"><span class="rp-fl-i" aria-hidden="true">' + D('cloud') + '</span><div><b>' + H.esc(t('Has the street flooded in the last 2 years?')) + '</b>' +
+      (FLOOD[hs.flood] ? '<span class="rp-fl-a">' + H.esc(t(FLOOD[hs.flood])) + ' <small>' + H.esc(t('The Keeper\'s answer')) + '</small></span>' : ask('Has the street flooded in the last 2 years?')) + '</div></div>';
 
-    var gIcon = l.gender === 'female' ? 'gender-female' : l.gender === 'male' ? 'gender-male' : 'users';
-    var fact = function (cls, icon, dt, dd) { return '<div' + (cls ? ' class="' + cls + '"' : '') + '><dt><span class="rp-fi" aria-hidden="true">' + D(icon) + '</span>' + H.esc(dt) + '</dt><dd>' + dd + '</dd></div>'; };
-    var availText = kinds.length === 1 ? [fromText(kinds[0].from) === t('Available now') && kinds[0].count ? '' : fromText(kinds[0].from), kinds[0].count ? countText(kinds[0]) : ''].filter(Boolean).join(' · ') : H.statusLabel(l);
+    /* ---------- the Keeper, and before you pay ---------- */
+    var kf = function (icon, html) { return '<li><span class="rp-kfi" aria-hidden="true">' + D(icon) + '</span><div>' + html + '</div></li>'; };
+    var reachHtml = function (cls) {
+      return l.plan ? '<div class="rp-reach ' + cls + '"><div class="pc-reach"><button type="button" class="xb xb-line" data-reach="tel">' + D('phone') + '<span>' + H.esc(t('Call')) + '</span></button>' +
+        '<button type="button" class="xb xb-line" data-reach="sms">' + D('chat-circle-text') + '<span>' + H.esc(t('Text')) + '</span></button></div>' +
+        '<p class="pc-num" data-reach-num hidden></p></div>' : '';
+    };
+    var keeper = '<section class="room-sec rp-kp" id="keeper"><h2>' + H.esc(t(l.sample ? 'About this listing' : 'The Keeper')) + '</h2>' +
+      (l.sample
+        ? '<div class="rp-kp-p"><span class="avatar rp-av-mark" aria-hidden="true"><img src="/assets/brand/ecstay-mark-light.svg" width="27" height="18" alt=""></span>' +
+            '<div><b>' + H.esc(t('ECStay team')) + '</b><span>' + H.esc(t('Sample listing: messages come to us')) + '</span></div></div>' +
+          '<ul class="rp-kf">' + kf('info', '<b>' + H.esc(t('Sample listing')) + '</b>' + H.esc(t('This is not a real room. It shows what a listing looks like while the first boarding houses are being added. The photos are stock photos.'))) +
+            kf('chat-circle-dots', '<b>' + H.esc(t('Your message')) + '</b>' + H.esc(t('It comes to the ECStay team. We can point you to real rooms like this one.'))) + '</ul>'
+        : '<div class="rp-kp-p"><span class="avatar" aria-hidden="true">' + H.esc(initials(kname || t('Keeper'))) + '</span>' +
+            '<div><b>' + H.esc(kname || t('Keeper')) + '</b><span>' + H.esc(t('On ECStay since {year}', { year: l.host.since })) + '</span></div></div>' +
+          '<ul class="rp-kf">' +
+            kf('house-line', ONSITE[hs.onsite] ? '<b>' + H.esc(t(ONSITE[hs.onsite])) + '</b>' : '<b>' + H.esc(t('Who lives in the house?')) + '</b>' + ask('Does someone live in the house?')) +
+            // from the Keeper's real replies over 90 days; shown only once there are enough of them to say
+            (ANSWERS[l.answersWithin] ? kf('clock', '<b>' + H.esc(t(ANSWERS[l.answersWithin])) + '</b>' + H.esc(t('From their replies to renters in the last 90 days.'))) : '') +
+            (App.markOn(l) && l.checkedAt ? kf('identification-card', '<b>' + H.esc(t('Verified Keeper')) + '</b>' + H.esc(t('On {date} ECStay checked the Keeper\'s government ID.', { date: day(l.checkedAt) }))) : '') +
+            kf('seal-check', '<b>' + H.esc(t('Checked by ECStay')) + '</b>' + H.esc(l.reviewedAt ? t('On {date} we checked the photos, the price with its upfront costs and the pin on the map against our Keeper standards.', { date: day(l.reviewedAt) })
+              : t('We checked the photos, the price with its upfront costs and the pin on the map against our Keeper standards before it went live.')) + ' ' +
+              H.esc(t('Our review checks what the Keeper sends us. We have not visited the place.')) + ' <a href="/listing-standards" data-link>' + H.esc(t('What we check')) + '</a>') +
+          '</ul>') +
+      reachHtml('rp-r-main') + '</section>';
+    var safe = '<section class="room-sec rp-safe" id="before-you-pay"><h2>' + H.esc(t('Before you pay')) + '</h2><div class="rp-sf">' +
+      '<p class="rp-sf-lead">' + D('hand-coins') + '<b>' + H.esc(t('Never pay before you visit.')) + '</b></p>' +
+      '<p>' + H.esc(t('On your visit, look at the CR, turn on the water and try the lock on your door. Ask for a receipt when you pay.')) + '</p>' +
+      '<p class="trust-links"><a href="/help#stay-safe" data-link>' + D('shield-check') + H.esc(t('Stay safe')) + '</a>' +
+        (l.sample ? '' : '<a href="' + report + '" data-link>' + D('flag') + H.esc(t('Report this listing')) + '</a>') + '</p></div></section>';
     var contactLabel = t(l.sample ? 'Ask the ECStay team' : 'Contact Keeper');
 
     host.innerHTML =
@@ -148,51 +318,37 @@
           '<div class="slides">' + photos + '</div>' +
           '<span class="g-count" data-count aria-hidden="true">1 / ' + nPh + '</span>' +
           '<button type="button" class="g-all" data-photo="0">' + D('frame-corners') + '<span>' + H.esc(t('See all {n} photos', { n: nPh })) + '</span></button>' +
-        '</div>' +
+        '</div>' + partsHtml +
         '<div class="room-cols">' +
           '<div class="room-main">' +
-            '<section class="room-intro"><dl class="facts rp-facts">' +
-              fact('f-walk', 'person-simple-walk', t('Walk'), H.esc(H.nearText(l, App.placeSchoolId(), true))) +
-              fact('', gIcon, t('Who can stay'), H.esc(H.genderLabel(l.gender))) +
-              fact('', 'toilet', t('Bathroom'), H.esc(bath + (l.size ? ' · ' + l.size + ' m²' : ''))) +
-              fact('f-avail s-' + l.status, 'calendar-check', t('Available'), '<i aria-hidden="true"></i>' + H.esc(availText)) +
-            '</dl></section>' +
+            highlights +
             '<section class="room-sec"><h2>' + H.esc(t('About this room')) + '</h2><p class="room-desc">' + H.esc(l.desc) + '</p></section>' +
-            roomsHtml +
-            (amen ? '<section class="room-sec"><h2>' + H.esc(t('What\'s included')) + '</h2><ul class="amenities rp-amen">' + amen + '</ul></section>' : '') +
-            '<section class="room-sec"><h2>' + H.esc(t('House rules')) + '</h2><dl class="rules rp-rules">' +
-              '<div><dt><span class="rp-ri" aria-hidden="true">' + D('clock') + '</span>' + H.esc(t('Curfew')) + '</dt><dd>' + H.esc(l.rules.curfew || t('No curfew')) + '</dd></div>' +
-              '<div><dt><span class="rp-ri" aria-hidden="true">' + D('door') + '</span>' + H.esc(t('Visitors')) + '</dt><dd>' + H.esc(t(l.rules.visitors || '')) + '</dd></div>' +
-              '<div><dt><span class="rp-ri" aria-hidden="true">' + D('cooking-pot') + '</span>' + H.esc(t('Cooking')) + '</dt><dd>' + H.esc(t(l.rules.cooking || '')) + '</dd></div>' +
-            '</dl></section>' +
-            trust +
+            living + roomsHtml + money + included + dayHtml +
             '<section class="room-sec" id="where"><h2>' + H.esc(t('Where you will live')) + '</h2>' +
               '<p class="room-addr">' + D('map-pin-line') + '<span>' + H.esc([l.street, l.area, 'Davao City'].filter(Boolean).join(', ')) + '</span></p>' +
               '<div class="room-map map" id="rmap"><div class="map-loading"></div></div>' +
               '<a class="ext-link" href="' + gmaps + '" target="_blank" rel="noopener">' + D('map-trifold') + '<span>' + H.esc(t('Open in Google Maps')) + '</span>' + D('arrow-up-right', 'rp-out') + '</a>' +
+              flood +
               '<h3>' + H.esc(t('Distance to schools')) + '</h3><ul class="dist rp-walk">' + dist + '</ul>' +
               '<p class="dist-note">' + H.esc(t('Walking times are estimates: the straight distance plus 30% for real streets, at an ordinary walking pace. The dotted line shows the direction, not the route.')) + '</p>' +
             '</section>' +
+            keeper + safe +
           '</div>' +
           '<aside class="room-side"><div class="price-card rp-pc">' +
             '<p class="pc-price"><b class="tnum' + (H.priceRange(l).hi > H.priceRange(l).lo ? ' rg' : '') + '">' + H.priceText(l) + '</b> <span>' + H.esc(t('/ month')) + '</span></p>' +
             '<p class="rp-st s-' + l.status + '"><i aria-hidden="true"></i>' + H.esc(H.statusLabel(l)) + '</p>' +
-            (kinds.length > 1 ? '<p class="pc-for">' + H.esc(t('Move-in costs below are for the {type}.', { type: t(l.type).toLowerCase() })) + '</p>' : '') +
             '<dl class="pc-costs tnum">' +
-              (adv ? '<div><dt>' + H.esc(termText(adv, 'advance')) + '</dt><dd>' + H.peso(l.price * adv) + '</dd></div>' : '') +
-              (dep ? '<div><dt>' + H.esc(termText(dep, 'deposit')) + '</dt><dd>' + H.peso(l.price * dep) + '</dd></div>' : '') +
-              '<div class="total"><dt>' + H.esc(t('Move-in total')) + '</dt><dd>' + H.peso(l.price * (adv + dep)) + '</dd></div>' +
+              '<div><dt>' + H.esc(t('Every month')) + '</dt><dd>' + H.esc(monthly || t('{p} + bills', { p: H.peso(rent) })) + '</dd></div>' +
+              '<div class="total"><dt>' + H.esc(t('On move-in')) + '</dt><dd>' + H.peso(moveIn) + '</dd></div>' +
             '</dl>' +
-            '<p class="pc-bills">' + bills + '</p>' +
+            (many ? '<p class="pc-for">' + H.esc(t('Costs for the {type}.', { type: t(first.type).toLowerCase() })) + '</p>' : '') +
             (l.sample
               ? '<div class="pc-keeper"><span class="avatar rp-av-mark" aria-hidden="true"><img src="/assets/brand/ecstay-mark-light.svg" width="27" height="18" alt=""></span>' +
                 '<div><b>' + H.esc(t('ECStay team')) + '</b><span>' + H.esc(t('Sample listing: messages come to us')) + '</span></div></div>'
               : '<div class="pc-keeper"><span class="avatar" aria-hidden="true">' + H.esc(initials(kname || t('Keeper'))) + '</span>' +
                 '<div><b>' + H.esc(kname || t('Keeper')) + '</b><span>' + H.esc((kname ? t('Keeper') + ' · ' : '') + (l.reviewedAt ? t('Checked by ECStay on {date}', { date: day(l.reviewedAt) }) : t('On ECStay since {year}', { year: l.host.since }))) + '</span></div></div>') +
             '<button type="button" class="xb xb-wide xb-shine" data-contact>' + D('chat-circle-dots', 'di-3') + '<span>' + H.esc(contactLabel) + '</span></button>' +
-            (l.plan ? '<div class="pc-reach"><button type="button" class="xb xb-line" data-reach="tel">' + D('phone') + '<span>' + H.esc(t('Call')) + '</span></button>' +
-              '<button type="button" class="xb xb-line" data-reach="sms">' + D('chat-circle-text') + '<span>' + H.esc(t('Text')) + '</span></button></div>' +
-              '<p class="pc-num" data-reach-num hidden></p>' : '') +
+            reachHtml('rp-r-side') +
             '<p class="pc-note">' + H.esc(t('ECStay is free for renters. You pay the Keeper directly, only after you see the room.')) + '</p>' +
           '</div></aside>' +
         '</div>' +
@@ -207,12 +363,15 @@
 
     H.bindSlides(host);
     host.onclick = function (e) {
+      var pt = e.target.closest('[data-tour]');
+      if (pt) { var k = parts.indexOf(pt.getAttribute('data-tour')); if (k >= 0) openViewer(l, k); return; }
       var ph = e.target.closest('[data-photo]');
       if (ph) { openViewer(l, +ph.getAttribute('data-photo')); return; }
       if (e.target.closest('[data-share]')) { H.share(location.href, l.name + ' · ECStay'); return; }
-      if (e.target.closest('[data-contact]')) { openContact(l); return; }
+      var cb = e.target.closest('[data-contact]');
+      if (cb) { openContact(l, cb.getAttribute('data-ask') || ''); return; }
       var rb = e.target.closest('[data-reach]');
-      if (rb) reach(host, l, rb.getAttribute('data-reach'));
+      if (rb) reach(host, l, rb.getAttribute('data-reach'), rb);
     };
 
     // The walk bars grow once, when they come into view (they are drawn full when that cannot be watched).
@@ -238,7 +397,6 @@
       io.observe(mapEl);
     } else start();
 
-    var nearName = near[0].school.short;
     setMeta(l.name + ' · ' + t('{type} for rent in {area}, Davao City', { type: t(l.type), area: l.area }) + ' · ECStay',
       t(l.type) + ' in ' + l.area + ', Davao City. ' + H.priceText(l) + ' a month. ' + l.desc,
       '/room/' + l.id, !!l.sample);
@@ -249,9 +407,11 @@
     return (w[0] || '?').charAt(0).toUpperCase();
   }
 
-  /* ---------- Full-screen photo viewer ---------- */
+  /* ---------- Full-screen photo viewer: the photos as a walk through the place, each named by its part ---------- */
   function openViewer(l, start) {
     var opener = document.activeElement;
+    var order = tour(l), parts = l.photoParts || [], n = order.length;
+    var label = function (k) { var p = PART_TXT[parts[order[k]]]; return (p ? t(p) + ' · ' : '') + t('Photo {i} of {n}', { i: k + 1, n: n }); };
     var wrap = document.createElement('div');
     wrap.className = 'viewer rp-v';
     wrap.setAttribute('role', 'dialog');
@@ -260,24 +420,24 @@
     wrap.innerHTML =
       '<div class="viewer-top"><span class="viewer-count" aria-live="polite"></span>' +
       '<button type="button" class="icon-btn icon-btn-dark rp-vb" data-x aria-label="' + H.esc(t('Close')) + '">' + D('x') + '</button></div>' +
-      '<div class="viewer-track">' + l.photos.map(function (p) {
-        return '<figure><img src="' + H.photo(p, 1200) + '" width="1200" height="900" alt="" loading="lazy" decoding="async"></figure>';
+      '<div class="viewer-track">' + order.map(function (i) {
+        return '<figure><img src="' + H.photo(l.photos[i], 1200) + '" width="1200" height="900" alt="" loading="lazy" decoding="async"></figure>';
       }).join('') + '</div>' +
-      (l.photos.length > 1 ? '<div class="viewer-thumbs">' + l.photos.map(function (p, i) {
-        return '<button type="button" data-t="' + i + '" aria-label="' + H.esc(t('Photo {i} of {n}', { i: i + 1, n: l.photos.length })) + '"><img src="' + H.photo(p, 640) + '" width="64" height="48" alt="" decoding="async"></button>';
+      (n > 1 ? '<div class="viewer-thumbs">' + order.map(function (i, k) {
+        return '<button type="button" data-t="' + k + '" aria-label="' + H.esc(label(k)) + '"><img src="' + H.photo(l.photos[i], 640) + '" width="64" height="48" alt="" decoding="async"></button>';
       }).join('') + '</div>' : '') +
       '<button type="button" class="viewer-nav prev icon-btn icon-btn-dark rp-vb" data-v="-1" aria-label="' + H.esc(t('Previous photo')) + '">' + D('caret-left') + '</button>' +
       '<button type="button" class="viewer-nav next icon-btn icon-btn-dark rp-vb" data-v="1" aria-label="' + H.esc(t('Next photo')) + '">' + D('caret-right') + '</button>';
     document.body.appendChild(wrap);
     H.lockScroll(true);
-    var track = $('.viewer-track', wrap), count = $('.viewer-count', wrap), n = l.photos.length;
+    var track = $('.viewer-track', wrap), count = $('.viewer-count', wrap);
     var figs = Array.prototype.slice.call(track.children), strip = $('.viewer-thumbs', wrap);
     // Each photo is narrower than the screen, so the one before and the one after show at the sides.
     var step = function () { return n > 1 ? figs[1].offsetLeft - figs[0].offsetLeft : Math.max(1, track.clientWidth); };
     var idx = function () { return Math.max(0, Math.min(n - 1, Math.round(track.scrollLeft / step()))); };
     var paint = function () {
       var i = idx();
-      count.textContent = t('Photo {i} of {n}', { i: i + 1, n: n });
+      count.textContent = label(i);
       figs.forEach(function (f, k) { f.classList.toggle('on', k === i); });
       if (strip && strip.children[i] && !strip.children[i].hasAttribute('aria-current')) {
         Array.prototype.forEach.call(strip.children, function (b, k) { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
@@ -288,7 +448,7 @@
       $('.viewer-nav.next', wrap).disabled = i === n - 1;
     };
     var go = function (i, smooth) { track.scrollTo({ left: Math.max(0, Math.min(n - 1, i)) * step(), behavior: smooth ? 'smooth' : 'auto' }); };
-    requestAnimationFrame(function () { go(start, false); paint(); wrap.classList.add('open'); });
+    requestAnimationFrame(function () { go(Math.max(0, order.indexOf(start)), false); paint(); wrap.classList.add('open'); });
     track.addEventListener('scroll', function () { requestAnimationFrame(paint); }, { passive: true });
     function close() {
       document.removeEventListener('keydown', key);
@@ -317,13 +477,15 @@
 
   /* ---------- Call and Text: on listings with a paid plan, for signed-in renters ---------- */
   var numbers = {};
-  function reach(host, l, kind) {
+  function reach(host, l, kind, btn) {
     if (l.sample) { H.toast(t('This is a sample room. On a real listing, this calls or texts the Keeper.')); return; }
     if (!window.ECS || !ECS.user) { App.go('/signin?next=' + encodeURIComponent(location.pathname)); return; }
     var show = function (n) {
       if (!n) { H.toast(t('The number is not available right now. Send a message instead.')); return; }
       numbers[l.id] = n;
-      var p = $('[data-reach-num]', host);
+      // The number shows under the buttons that were pressed (the price card, or the Keeper part on a phone).
+      var box = btn && btn.closest('.rp-reach');
+      var p = box ? $('[data-reach-num]', box) : Array.prototype.filter.call(host.querySelectorAll('[data-reach-num]'), function (x) { return x.parentNode.offsetParent !== null; })[0];
       if (p) { p.hidden = false; p.innerHTML = H.esc(t('Keeper number')) + ': <a href="tel:' + H.esc(n) + '">' + H.esc(ECS.showMobile(n)) + '</a>'; }
       // Phones open the dialer or the text app; on a computer the number simply shows.
       if (window.matchMedia('(pointer: coarse)').matches) location.href = kind + ':' + n;
@@ -343,13 +505,14 @@
     return out;
   }
 
-  function openContact(l) {
-    if (window.ECS && ECS.enabled() && window.HostView) { HostView.inquire(l); return; }
+  // ask: a question from the page ("Ask the Keeper" beside something not answered yet), already in the message.
+  function openContact(l, ask) {
+    if (window.ECS && ECS.enabled() && window.HostView) { HostView.inquire(l, ask); return; }
     var ms = months();
     var near = H.nearName(l);
     var msg = function (m) {
       return t('Hi ECStay! I\'m interested in {name} ({type}, {price}/month) near {near}. Move-in: {month}. Is it still available?',
-        { name: l.name, type: t(l.type), price: H.peso(l.price), near: near, month: m }) + '\n' + HAVN_CONFIG.siteUrl + '/room/' + l.id;
+        { name: l.name, type: t(l.type), price: H.peso(l.price), near: near, month: m }) + (ask ? '\n' + ask : '') + '\n' + HAVN_CONFIG.siteUrl + '/room/' + l.id;
     };
     var first = ms[1];
     var dlg = H.dialog({
