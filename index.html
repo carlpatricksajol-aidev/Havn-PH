@@ -31,12 +31,15 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:ital,wght@0,400..800;1,500&family=Plus+Jakarta+Sans:wght@800&display=swap">
   <script>document.documentElement.className += ' js';</script>
   <!-- Intro on a full load of the home page: a brass ring draws around the ECStay mark, then the page rises in (CSS,
-       about 1.2 s). Any click, key or scroll skips it. Not for "reduce motion", search engines or automated browsers. -->
+       about 1.2 s). Any click, key or scroll skips it. Not for "reduce motion", search engines or automated browsers,
+       and not on the first visit, which has Kapi's entrance instead. -->
   <script>(function () {
     try {
       var d = document.documentElement;
       if (location.pathname !== '/' || navigator.webdriver || /bot|crawl|spider|lighthouse|slurp|preview/i.test(navigator.userAgent) ||
           (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      // A first visit gets Kapi's entrance instead (home.js), so there is one welcome, not two.
+      if (!localStorage.getItem('ecs-kapi-hello')) return;
       d.classList.add('intro');
       // The page rises in on a signal from here (0.85 s), not on its own timer: the home view is drawn by JS a
       // moment after load, and a CSS delay would count from then.

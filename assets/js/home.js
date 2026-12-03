@@ -1,11 +1,15 @@
-/* ECStay — home page (redesign, Dec 2026). Carl, 2 Dec: "a product, not a website".
- *   1. Davao, painted in code (scene.js): day, or night after 6 pm Davao time. Three listed rooms stand on the
- *      houses as price pins. Over it: the keyword headline (one word changes: bedspaces, boarding houses, rooms,
- *      studios), the search, and a few one-tap starts (a school, a mall, a budget, women only).
+/* ECStay — home page (redesign, Dec 2026). Carl, 2 Dec: "a product, not a website"; concept round 4 Dec: every part
+ * has a reason, Kapi big only when it matters.
+ *   1. Davao, painted in code (scene.js): day, or night after 6 pm Davao time, ending in a river. Three listed rooms
+ *      stand on the houses as price pins (leaf tags). Over it: the keyword headline (one word changes: bedspaces,
+ *      boarding houses, rooms, studios), the search, and a few one-tap starts (a school, a mall, a budget, women only).
+ *      On the first visit Kapi rises out of the river beside the search, waves, and sits down on the bank.
  *   2. Open rooms near schools and work, with a row of kinds that filters them in place.
- *   3. Near your school or work: the places with the most rooms around them, and how close the nearest one is.
- *   4. For Keepers: the boarding house that builds itself, and "List my place".
- *   5. Every place as a link (also what search engines read), then the footer.
+ *   3. Rent safely in three steps: we check the listing, you visit, then you pay (the Facebook-group scam is a
+ *      reservation fee for a room that is not real). Straight corners, no Kapi: it is about money.
+ *   4. Near your school or work: the places with the most rooms, as stops on one line from west to east.
+ *   5. For Keepers: the boarding house that builds itself, and "List my place".
+ *   6. Every place as a link (also what search engines read), then the footer.
  * HomeView.streetPlan (the street plan with price pins and walk lines) is kept for the About page. */
 (function () {
   var HV = (window.HomeView = {});
@@ -19,6 +23,9 @@
   var KIND_ICON = { 'Bedspace': 'bunk', 'Shared room': 'users', 'Private room': 'door', 'Studio': 'couch' };
   function placeIcon(p) { return p.kind === 'mall' ? 'storefront' : p.kind === 'hospital' ? 'hospital' : p.kind === 'work' ? 'briefcase' : 'graduation-cap'; }
   var ROT = ['Bedspaces', 'Boarding houses', 'Rooms', 'Studios'];
+  // Leaf shade (concept round): shade on a hot Davao day. It drifts one way, slowly; none at night, none under
+  // reduced motion (it stands still).
+  var SHADE = '<span class="hm-shade" aria-hidden="true"></span>';
 
   /* ---------------- 1. The painted first screen ---------------- */
   var HERO_PLACES = ['addu', 'um-matina', 'sm-lanang', 'abreeza', 'gmall', 'usep', 'um'];
@@ -33,13 +40,13 @@
     });
     if (api.count({ max: 5000 })) chips.push('<a class="xc xc-glass" href="' + api.url({ max: 5000 }) + '" data-link>' + H.duo('coins') + esc(t('Up to {p}', { p: H.peso(5000) })) + '</a>');
     if (api.count({ gender: 'female' })) chips.push('<a class="xc xc-glass" href="' + api.url({ gender: 'female' }) + '" data-link>' + H.duo('gender-female') + esc(t('Female only')) + '</a>');
-    return '<section class="hm-hero" id="hm-hero" aria-labelledby="hm-t"><div class="x-shell hm-in">' +
+    return '<section class="hm-hero" id="hm-hero" aria-labelledby="hm-t">' + SHADE + '<div class="x-shell hm-in">' +
       (n ? '<p class="hm-kick"><span class="hm-dot" aria-hidden="true"></span>' + esc(n === 1 ? t('1 place listed in Davao City') : t('{n} places listed in Davao City', { n: n })) + '</p>' : '') +
       '<h1 id="hm-t" class="hm-h1"><span class="x-sr">' + esc(t('Boarding houses, bedspaces and rooms for rent in Davao City')) + '</span>' +
         '<span class="hm-h1v" aria-hidden="true">' + esc(line[0]) + rot + '<br>' + esc((line[1] || '').trim()) + '</span></h1>' +
       '<div class="hm-search">' + api.searchHtml + '</div>' +
       (chips.length ? '<nav class="hm-chips" aria-label="' + esc(t('Quick starts')) + '">' + chips.join('') + '</nav>' : '') +
-    '</div></section>';
+    '</div>' + (window.Scene && Scene.kapiStage ? stageHtml() : '') + '</section>';
   }
 
   /* Three listed rooms on the three houses: a Featured (Premium) room in the middle, in brass, and two others
@@ -94,29 +101,51 @@
       '<div class="hm-grid" id="hm-grid" aria-live="polite">' + gridHtml(api) + '</div>' + api.sampleNote);
   }
 
-  /* ---------------- 3. Near your school or work ---------------- */
-  function nearSec(api) {
+  /* ---------------- 3. Rent safely in three steps ----------------
+   * The fear in the Davao Facebook groups is a "reservation fee" paid for a room that is not real. Three steps, in the
+   * order they happen: we check the listing, you visit, then you pay. Each line is something the site already does
+   * or says (the room page's "What we check", Help's "Stay safe"); nothing here promises more. */
+  function safeSec() {
+    var step = function (n, icon, h, p) {
+      return '<li class="hs-step"><div class="hs-top"><span class="hs-n">' + n + '</span>' + H.duo(icon) + '</div><h3>' + esc(t(h)) + '</h3><p>' + esc(t(p)) + '</p></li>';
+    };
+    return '<section class="hm-safe" aria-labelledby="hm-safe-t" data-rv><div class="hs-head"><div><h2 id="hm-safe-t" class="x-h2">' + esc(t('Rent safely in three steps')) + '</h2>' +
+      '<p>' + esc(t('The usual scam is a reservation fee for a room that is not real. These three steps keep you clear of it.')) + '</p></div>' +
+      '<a class="x-see" href="/help#stay-safe" data-link>' + esc(t('More ways to stay safe')) + H.icon('arrow-right') + '</a></div>' +
+      '<ol class="hs-steps">' +
+        step(1, 'seal-check', 'We check every listing', 'Before a place goes live, we check its photos, its price with the upfront costs, and its pin on the map. A brass seal means we also checked the Keeper\'s ID.') +
+        step(2, 'door-open', 'You visit first', 'Ask the Keeper for a time and see the room, the CR, the water and the locks yourself. Our check is not a visit.') +
+        step(3, 'hand-coins', 'Pay only after you visit', 'Never pay a reservation fee to someone you have not met, however much they rush you. Ask for a receipt.') +
+      '</ol></section>';
+  }
+
+  /* ---------------- 4. Near your school or work: stops on a line ----------------
+   * The seven places with the most rooms within 2 km, as stops on one line from west to east (by longitude): the ride
+   * to school decides, and a line with stops reads faster than tiles. Each stop opens its rooms. The line draws
+   * itself once, left to right, when it comes into view (it shows the direction); on phones it runs down the screen. */
+  function stopsSec(api) {
     var places = HAVN_SCHOOLS.concat(window.HAVN_LANDMARKS || []).map(function (p) {
       var list = api.list({ place: 'school:' + p.id });
       if (!list.length) return null;
       var close = Math.min.apply(null, list.map(function (l) { return H.walkMin(H.km(l, p)); }));
       return { p: p, n: list.length, close: close };
-    }).filter(Boolean).sort(function (a, b) { return b.n - a.n || a.close - b.close; }).slice(0, 6);
+    }).filter(Boolean).sort(function (a, b) { return b.n - a.n || a.close - b.close; }).slice(0, 7)
+      .sort(function (a, b) { return a.p.lng - b.p.lng; });
     if (places.length < 2) return '';
-    var max = places[0].n;
-    return '<section class="hm-sec" aria-labelledby="hm-near-t"><div class="hm-head"><div><h2 id="hm-near-t" class="x-h2">' + esc(t('Near your school or work')) + '</h2>' +
-      '<p class="x-small">' + esc(t('Rooms within 2 km, and how close the nearest one is.')) + '</p></div></div>' +
-      '<div class="hm-near">' + places.map(function (x) {
-        return '<a class="hm-np" href="' + api.url({ place: 'school:' + x.p.id }) + '" data-link data-rv>' + H.duo(placeIcon(x.p)) +
-          '<b>' + esc(x.p.short) + '</b><span>' + esc(x.n === 1 ? t('1 room nearby') : t('{n} rooms nearby', { n: x.n })) + '</span>' +
-          (x.close <= 25 ? '<span class="hm-np-w">' + H.duo('person-simple-walk') + esc(t('Nearest: about {n} min walk', { n: x.close })) + '</span>' : '') +
-          '<span class="hm-bar" aria-hidden="true"><i style="--w:' + Math.max(12, Math.round(x.n / max * 100)) + '%"></i></span></a>';
-      }).join('') + '</div></section>';
+    return '<section class="hm-sec hm-stops" aria-labelledby="hm-near-t"><div class="hm-head"><div><h2 id="hm-near-t" class="x-h2">' + esc(t('Near your school or work')) + '</h2>' +
+      '<p class="x-small">' + esc(t('West to east across the city. Rooms within 2 km of each stop.')) + '</p></div></div>' +
+      '<div class="st"><span class="st-end">' + esc(t('West')) + '</span><ol class="st-line" style="--n:' + places.length + '">' + places.map(function (x, i) {
+        return '<li class="st-stop" style="--i:' + i + '"><a href="' + api.url({ place: 'school:' + x.p.id }) + '" data-link>' +
+          '<span class="st-dot">' + H.duo(placeIcon(x.p)) + '</span><span class="st-lab"><b>' + esc(x.p.short) + '</b>' +
+          '<span>' + esc(x.n === 1 ? t('1 room nearby') : t('{n} rooms nearby', { n: x.n })) + '</span>' +
+          (x.close <= 25 ? '<span class="st-walk">' + H.duo('person-simple-walk') + esc(t('Nearest {n} min walk', { n: x.close })) + '</span>' : '') +
+          '</span></a></li>';
+      }).join('') + '</ol><span class="st-end st-east">' + esc(t('East')) + '</span></div></section>';
   }
 
-  /* ---------------- 4. For Keepers ---------------- */
+  /* ---------------- 5. For Keepers ---------------- */
   function kband() {
-    return '<section class="hm-kband x-grain" aria-labelledby="hm-kb-t" data-rv><span class="hm-glow" aria-hidden="true"></span><div class="hm-kband-in">' +
+    return '<section class="hm-kband x-grain" aria-labelledby="hm-kb-t" data-rv><span class="hm-glow" aria-hidden="true"></span>' + SHADE + '<div class="hm-kband-in">' +
       '<div class="hm-kb-copy"><span class="xt hm-kb-tag">' + H.duo('key') + esc(t('For Keepers')) + '</span>' +
         '<h2 id="hm-kb-t" class="x-h2">' + esc(t('Have rooms to rent? List them free.')) + '</h2>' +
         '<p>' + esc(t('Renters near your place find you, save you and message you. We check every listing within a day.')) + '</p>' +
@@ -125,7 +154,7 @@
     '</div></section>';
   }
 
-  /* ---------------- 5. Every place, as plain links ---------------- */
+  /* ---------------- 6. Every place, as plain links ---------------- */
   function placesNav(api) {
     var places = HAVN_SCHOOLS.concat(window.HAVN_LANDMARKS || []);
     return '<nav class="hm-places" aria-labelledby="hm-pl-t"><h2 id="hm-pl-t">' + esc(t('Browse rooms by place')) + '</h2><ul>' +
@@ -133,15 +162,113 @@
       '</ul></nav>';
   }
 
+  /* ---------------- Kapi's entrance (concept round; Carl, 4 Dec: "Yes") ----------------
+   * Once per device, on the first visit: Kapi rises out of the river in the part of the picture the words leave free
+   * (beside the search on a wide screen, under it on a phone), waves, a maya bird lands on his head, and after about
+   * 3.5 s he sits down on the bank between the first two houses, where he stays on every later visit. The page works
+   * from the first frame: nothing covers the headline or the search, and any tap, key, wheel or scroll ends the moment
+   * at once (he sits down). Reduced motion and search engines: he is simply sitting on the bank. */
+  var HELLO = 'ecs-kapi-hello', BOT = /bot|crawl|spider|lighthouse|slurp|preview/i.test(navigator.userAgent || '');
+  var EASE_OUT = 'cubic-bezier(.23,1,.32,1)', EASE_IO = 'cubic-bezier(.77,0,.175,1)';
+  var stage = null;
+  function px(n) { return (Math.round(n * 10) / 10) + 'px'; }
+  function stageHtml() {
+    return '<div class="hk" aria-hidden="true"><div class="hk-box"><div class="hk-kapi">' + Scene.kapiStage() + '</div></div>' +
+      '<i class="hk-ring"></i><i class="hk-ring"></i>' + [-3, -1.5, 0, 1.6, 3].map(function (d) { return '<i class="hk-drop" style="--dx:' + d + '"></i>'; }).join('') + '</div>';
+  }
+  function placeStage(hero, info) {
+    var el = $('.hk', hero); if (!el || !info || info.riverY == null) return;
+    if (stage && stage.el === el && stage.anim) finish(stage);   // a resize mid-entrance: he sits down first
+    var hr = hero.getBoundingClientRect();
+    var rects = $$('.hm-in > *', hero).map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width && r.height; });
+    if (!rects.length) return;
+    var right = Math.max.apply(null, rects.map(function (r) { return r.right; })) - hr.left;
+    var bottom = Math.max.apply(null, rects.map(function (r) { return r.bottom; })) - hr.top;
+    var W = info.w, ry = info.riverY, side = W - right >= 340;
+    // the free part of the picture: beside the words, or under them; its bottom is the water
+    var b = side ? { l: right + 28, r: W, t: 18 } : { l: 0, r: W, t: bottom + 10 };
+    b.h = ry - b.t; b.w = b.r - b.l;
+    if (b.h < 90) { el.classList.remove('is-set'); return; }
+    var kh = Math.min(420, b.h * (side ? .86 : 1.1), b.w * .95 * 140 / 120), kw = kh * 120 / 140, sink = kh * .16;
+    var kx = b.l + (b.w - kw) / 2;
+    // at rest: on the bank between the first two houses, about a fifth of the picture tall
+    var pins = info.pins || [], restH = Math.max(64, Math.min(118, info.h * (side ? .19 : .17)));
+    var cx = pins.length > 1 ? (pins[0].x + pins[1].x) / 2 : b.l + b.w * .3;
+    cx = Math.max(b.l + restH * .5, Math.min(b.r - restH * .5, cx));
+    var box = $('.hk-box', el), k = $('.hk-kapi', el);
+    box.style.left = px(b.l); box.style.top = px(b.t); box.style.width = px(b.w); box.style.height = px(b.h);
+    k.style.left = px(kx - b.l); k.style.bottom = px(-sink); k.style.width = px(kw); k.style.height = px(kh);
+    el.style.setProperty('--cx', px(kx + kw / 2)); el.style.setProperty('--cy', px(ry));
+    el.style.setProperty('--rw', px(kw * 1.05)); el.style.setProperty('--u', px(kw / 40));
+    if (!stage || stage.el !== el) stage = { el: el, k: k };
+    stage.info = info;
+    stage.hidden = 'translate(0px, ' + px(kh * 1.1) + ') scale(1)';
+    stage.big = 'translate(0px, 0px) scale(1)';
+    stage.rest = 'translate(' + px(cx - (kx + kw / 2)) + ', ' + px(-sink - 3) + ') scale(' + (Math.round(restH / kh * 1000) / 1000) + ')';
+    if (!stage.anim) k.style.transform = stage.waiting ? stage.hidden : stage.rest;
+    el.classList.add('is-set');
+  }
+  /* A price pin that would sit under the words or a quick start is left out at that width (on tablets the words span
+     the whole picture and the tallest house's pin can reach them); it comes back when there is room. */
+  function clearPins(hero) {
+    var words = $$('.hm-in > :not(.hm-chips), .hm-chips > *', hero).map(function (e) { return e.getBoundingClientRect(); });
+    $$('.sc-pin', hero).forEach(function (pin) {
+      var r = ($('.sc-tag', pin) || pin).getBoundingClientRect();
+      var hit = words.some(function (w) { return r.left < w.right - 1 && r.right > w.left + 1 && r.top < w.bottom - 1 && r.bottom > w.top + 1; });
+      pin.classList.toggle('is-under', hit);
+    });
+  }
+  function finish(st) {
+    if (!st || st.done) return;
+    st.done = true; st.waiting = false;
+    if (st.stop) { ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (e) { removeEventListener(e, st.stop, true); }); removeEventListener('scroll', st.stop); }
+    var k = st.k;
+    if (st.anim) {
+      var cur = getComputedStyle(k).transform;
+      st.anim.cancel(); st.anim = null;
+      k.style.transform = st.rest;
+      if (cur && cur !== 'none') k.animate([{ transform: cur }, { transform: st.rest }], { duration: 320, easing: EASE_OUT });
+    } else k.style.transform = st.rest;
+    st.el.classList.remove('play'); st.el.classList.add('done');
+  }
+  function hello() {
+    var st = stage; if (!st || !st.rest) return;
+    var seen = true; try { seen = !!localStorage.getItem(HELLO); } catch (e) {}
+    if (seen || Scene.RM || BOT || window.scrollY > 60 || !st.k.animate) { st.done = true; st.el.classList.add('done'); return; }
+    // The rooms are still arriving: the page draws itself again when they are in (app.js, havn:listings), so he
+    // waits under the water and rises then, instead of being cut off a second in.
+    if (window.ECS && !ECS.listingsLoaded) { st.waiting = true; st.k.style.transform = st.hidden; return; }
+    try { localStorage.setItem(HELLO, String(Date.now())); } catch (e) {}
+    st.waiting = true; st.k.style.transform = st.hidden;
+    st.stop = function () { finish(st); };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (e) { addEventListener(e, st.stop, true); });
+    addEventListener('scroll', st.stop, { passive: true });
+    setTimeout(function () {
+      if (st.done || stage !== st) return;
+      st.waiting = false; st.el.classList.add('play');
+      st.anim = st.k.animate([
+        { transform: st.hidden, offset: 0 }, { transform: st.hidden, offset: .06, easing: EASE_OUT },
+        { transform: st.big, offset: .28 }, { transform: st.big, offset: .8, easing: EASE_IO },
+        { transform: st.rest, offset: .96 }, { transform: st.rest, offset: 1 }
+      ], { duration: 3600, fill: 'forwards' });
+      st.anim.onfinish = function () { if (st.anim) { st.anim.cancel(); st.anim = null; } finish(st); };
+    }, 450);
+  }
+
   var scene = null;
   HV.render = function (host, api) {
+    if (stage) { finish(stage); stage = null; }
     if (scene) { scene.destroy(); scene = null; }
     host.innerHTML = '<div class="hm">' + hero(api) +
-      '<div class="x-shell hm-body">' + openSec(api) + nearSec(api) + kband() + placesNav(api) + '</div>' +
+      '<div class="x-shell hm-body">' + openSec(api) + safeSec() + stopsSec(api) + kband() + placesNav(api) + '</div>' +
       api.footScene + '</div>';
     var heroEl = $('#hm-hero', host);
     if (window.Scene) {
-      scene = Scene.mount(heroEl, { toggle: true, seed: 11, landMaxNarrow: 230, housesWide: [.705, .815, .925], palmsWide: [.655, .76, .87, .985, .42, .07], pins: pinsFor(api) });
+      scene = Scene.mount(heroEl, { toggle: true, seed: 11, landMaxNarrow: 230, housesWide: [.705, .815, .925], palmsWide: [.655, .76, .87, .985, .42, .07], pins: pinsFor(api),
+        river: true, onBuild: function (info) { clearPins(heroEl); placeStage(heroEl, info); } });
+      hello();
+      // the headline's real font can arrive after the first paint and change how wide the words are
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!heroEl.isConnected) return; clearPins(heroEl); var st = stage; if (st && st.info && !st.anim) placeStage(heroEl, st.info); });
       Scene.rotate($('#hm-rot', host));
       var house = $('#hm-house', host);
       if (house) {
@@ -150,6 +277,9 @@
         Scene.onSeen(house, function () { Scene.build(house, 4, 420); }, '0px 0px -20% 0px');
       }
       Scene.reveal(host);
+      // the line of stops draws itself once, west to east, when it comes into view
+      var line = $('.st-line', host);
+      if (line && !Scene.RM && 'IntersectionObserver' in window) { line.classList.add('st-wait'); Scene.onSeen(line, function () { line.classList.remove('st-wait'); }, '0px 0px -12% 0px'); }
     }
     bindKinds(host, api);
   };

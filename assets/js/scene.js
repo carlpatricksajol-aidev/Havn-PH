@@ -30,12 +30,12 @@
       apo: '#B3CABD', far: '#98B9A8', city: '#88AE9B', cityWin: '#F1F6F2', mid: '#6C9B85', tree: '#5A8B75',
       near: '#4C7F69', bush: '#35664F', trunk: '#6C5A3F', frond: '#2E5F4B', frond2: '#3B735E',
       wall: ['#FBF6EC', '#F4EAD8', '#EDF3EE'], wallS: ['#E8DBC4', '#E2D2B8', '#D8E4DB'], roof: ['#1D3F35', '#B98B4E', '#33624F'],
-      glass: '#2E5547', door: '#B98B4E' },
+      glass: '#2E5547', door: '#B98B4E', river: ['#A9C9BA', '#6E9C87'], ripple: '#E9F2EC' },
     night: { sky: ['#09171A', '#11302A', '#2A4A3B'], glow: [206, 162, 101, .30], moon: '#F6EBD6', cloud: '#1B372E',
       apo: '#18352C', far: '#132D25', city: '#10271F', cityWin: '#E8C07C', mid: '#0F261E', tree: '#0C221B',
       near: '#0B1E17', bush: '#071611', trunk: '#08160F', frond: '#081711', frond2: '#0B1D16',
       wall: ['#2B4A3E', '#30503F', '#284539'], wallS: ['#203B31', '#253F33', '#1E372D'], roof: ['#0D211B', '#5C4223', '#12302A'],
-      glass: '#F2CB7E', door: '#E7B96F' }
+      glass: '#F2CB7E', door: '#E7B96F', river: ['#173A30', '#0A1E18'], ripple: '#E8C07C' }
   };
   var UID = 0;
   function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a == null ? c[3] : a) + ')'; }
@@ -163,13 +163,33 @@
     if (o.kapi && !narrow) g += '<svg x="' + f1(w * o.kapi - 30 * hs) + '" y="' + f1(nearY(w * o.kapi) - 64 * hs) + '" width="' + f1(56 * hs) + '" height="' + f1(66 * hs) + '" viewBox="0 0 120 140" overflow="visible">' + kapiInner(true) + '</svg>';
     out.push('<g class="sc-l" data-d=".03">' + g + '</g>');
     // bushes, and fireflies at night
-    var bushY = yy(.1), bdd = '';
-    for (var bx2 = -10; bx2 < w + 20; bx2 += (22 + R() * 26) * unit) bdd += circ(bx2, bushY + R() * 10 * unit, (16 + R() * 14) * unit);
+    var bushY = yy(.1), bdd = '', riverY = null;
+    if (!o.river) for (var bx2 = -10; bx2 < w + 20; bx2 += (22 + R() * 26) * unit) bdd += circ(bx2, bushY + R() * 10 * unit, (16 + R() * 14) * unit);
     var fl = '';
     if (night) for (var k2 = 0; k2 < Math.round(w / 90); k2++) fl += '<circle class="sc-fly" cx="' + f1(R() * w) + '" cy="' + f1(yy(.05 + R() * .3)) + '" r="' + f1(1.4 + R() * 1.2) + '" fill="#F2CB7E" style="animation-delay:-' + f1(R() * 6) + 's;animation-duration:' + f1(4 + R() * 4) + 's"/>';
-    out.push('<g class="sc-l" data-d="0"><path d="' + bdd + 'M-10 ' + f1(bushY + 8 * unit) + 'H' + (w + 10) + 'V' + h + 'H-10Z" fill="' + P.bush + '"/>' + fl + '</g>');
+    if (o.river) {
+      // o.river (home, concept round 4 Dec): the scene ends in a grassy bank and a river instead of a flat edge.
+      // Kapi rises out of this water on a first visit. The ripples drift one way, slowly (drawn twice, so the loop
+      // has no seam).
+      riverY = h - Math.max(26, Math.min(64, L * .14));
+      var bankY = function (x) { return riverY - 7 * unit + 2.6 * unit * Math.sin(x / w * 9 + .5) + 1.2 * unit * Math.sin(x / w * 23); };
+      var bank = 'M-10 ' + f1(bankY(-10));
+      for (var x3 = 0; x3 <= w + 10; x3 += 8) bank += 'L' + f1(x3) + ' ' + f1(bankY(x3));
+      bank += 'V' + f1(riverY + 3) + 'H-10Z';
+      var blades = '';
+      for (var x4 = 3; x4 < w; x4 += (8 + R() * 9) * unit) { var bh4 = (5 + R() * 6) * unit, y4 = bankY(x4) + 1; blades += 'M' + f1(x4) + ' ' + f1(y4) + 'l' + f1(2.4 * unit) + ' ' + f1(-bh4) + 'l' + f1(2.4 * unit) + ' ' + f1(bh4) + 'Z'; }
+      var rip = '', rh = h - riverY;
+      for (var r5 = 0; r5 < Math.max(6, Math.round(w / 130)); r5++) {
+        var rx5 = R() * w, ry5 = riverY + rh * (.28 + R() * .6), rl = (18 + R() * 46) * unit;
+        rip += 'M' + f1(rx5) + ' ' + f1(ry5) + 'h' + f1(rl) + 'M' + f1(rx5 + w) + ' ' + f1(ry5) + 'h' + f1(rl);
+      }
+      out.push('<defs><linearGradient id="' + id + 'rv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + P.river[0] + '"/><stop offset="1" stop-color="' + P.river[1] + '"/></linearGradient></defs>');
+      out.push('<g class="sc-l" data-d="0"><rect x="-10" y="' + f1(riverY) + '" width="' + (w + 20) + '" height="' + f1(rh + 2) + '" fill="url(#' + id + 'rv)"/>' +
+        '<g class="sc-flow" style="--fw:' + f1(w) + 'px"><path d="' + rip + '" stroke="' + P.ripple + '" stroke-width="' + f1(Math.max(2, 2.6 * unit)) + '" stroke-linecap="round" fill="none" opacity="' + (night ? .45 : .8) + '"/></g>' +
+        '<path d="' + bank + '" fill="' + P.bush + '"/><path d="' + blades + '" fill="' + P.bush + '"/>' + fl + '</g>');
+    } else out.push('<g class="sc-l" data-d="0"><path d="' + bdd + 'M-10 ' + f1(bushY + 8 * unit) + 'H' + (w + 10) + 'V' + h + 'H-10Z" fill="' + P.bush + '"/>' + fl + '</g>');
     out.push('</svg>');
-    return { svg: out.join(''), pins: pins };
+    return { svg: out.join(''), pins: pins, riverY: riverY, unit: unit };
   }
   S.paint = paint;
 
@@ -182,7 +202,9 @@
    *             text on the pin (the price), `card` the HTML shown on hover or focus
    *   onMode    called with true / false when the person switches day and night
    *   plus the painter's own: seed, land, landMax, landMaxNarrow, houses, housesWide, palms, palmsWide, apo, apoH,
-   *   sunX, sunXNarrow, sunYNarrow, kapi, houseShift, houseScale */
+   *   sunX, sunXNarrow, sunYNarrow, kapi, houseShift, houseScale, river
+   *   onBuild   called after each paint with { w, h, riverY, pins: [{ x, y }] } (the river's top and the houses' roofs,
+   *             in the box's pixels), so things can stand in the picture */
   S.mount = function (el, o) {
     o = o || {};
     var art = document.createElement('div'); art.className = 'sc-art'; el.insertBefore(art, el.firstChild);
@@ -212,6 +234,7 @@
       layers = Array.prototype.map.call(art.querySelectorAll('.sc-l'), function (g) { return { g: g, d: +g.getAttribute('data-d') || 0 }; });
       if (pinsEl) placePins(d.pins);
       onScroll();
+      if (o.onBuild) o.onBuild({ w: w, h: h, riverY: d.riverY, pins: d.pins, unit: d.unit });
     }
     function onScroll() {
       if (dead) return;
@@ -283,6 +306,14 @@
       '<ellipse cx="32" cy="40" rx="5" ry="3" fill="#E89A7C" opacity=".45"/><ellipse cx="88" cy="40" rx="5" ry="3" fill="#E89A7C" opacity=".45"/>';
   }
   S.kapi = function (wave) { return '<svg class="kapi-flat" viewBox="0 0 120 140" aria-hidden="true" focusable="false" overflow="visible">' + kapiInner(wave) + '</svg>'; };
+  /* Kapi for the home page's first-visit entrance (home.js): his raised arm waves only when told to (.ks-arm), and a
+     maya bird lands on his head (.ks-bird). */
+  S.kapiStage = function () {
+    return '<svg class="kapi-flat" viewBox="0 0 120 140" aria-hidden="true" focusable="false" overflow="visible">' +
+      kapiInner(true).replace('class="kapi-wave"', 'class="ks-arm"') +
+      '<g transform="translate(66 -8)"><g class="ks-bird"><ellipse cx="10" cy="10" rx="11" ry="8" fill="#CEA265"/><circle cx="19" cy="4" r="6" fill="#CEA265"/>' +
+      '<path d="M24 4 L30 6 L24 8Z" fill="#27503F"/><circle cx="20.5" cy="3" r="1.4" fill="#1B120B"/><path d="M2 9 Q8 2 14 9 Q8 13 2 9Z" fill="#B98B4E"/></g></g></svg>';
+  };
 
   /* ================= Kapi's world =================
    * Carl, 3 Dec: "what do Capybara likes? Is it leaves? then maybe add leaves as a good element ... open to all age",

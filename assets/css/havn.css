@@ -6936,3 +6936,154 @@ html.mo-on .foot-sound { display: inline-flex; }
 @media (max-width: 760px) {
   .e9 .e9-room-cr, .e9 .e9-pair.e9-trio { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ================= Concept round, step 4 (Carl, 4 Dec: "Draft a new home page design"): the home page =================
+   Kapi's entrance once per device, the river edge, leaf shade by day, leaf tags and pebble cards; "Rent safely in three
+   steps" (straight corners: it is about money); schools as stops on a line. home.js, scene.js (river, kapiStage). */
+
+/* the river edge: where the scene meets the page, a slow wave instead of a flat box edge */
+.hm-hero .sc-art { -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 13px) no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='14' viewBox='0 0 240 14' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 240,0 240,7.00 234,6.37 228,5.76 222,5.18 216,4.65 210,4.17 204,3.76 198,3.44 192,3.20 186,3.05 180,3.00 174,3.05 168,3.20 162,3.44 156,3.76 150,4.17 144,4.65 138,5.18 132,5.76 126,6.37 120,7.00 114,7.63 108,8.24 102,8.82 96,9.35 90,9.83 84,10.24 78,10.56 72,10.80 66,10.95 60,11.00 54,10.95 48,10.80 42,10.56 36,10.24 30,9.83 24,9.35 18,8.82 12,8.24 6,7.63 0,7.00' fill='%23000'/%3E%3C/svg%3E") bottom left / 240px 14px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 13px) no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='14' viewBox='0 0 240 14' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 240,0 240,7.00 234,6.37 228,5.76 222,5.18 216,4.65 210,4.17 204,3.76 198,3.44 192,3.20 186,3.05 180,3.00 174,3.05 168,3.20 162,3.44 156,3.76 150,4.17 144,4.65 138,5.18 132,5.76 126,6.37 120,7.00 114,7.63 108,8.24 102,8.82 96,9.35 90,9.83 84,10.24 78,10.56 72,10.80 66,10.95 60,11.00 54,10.95 48,10.80 42,10.56 36,10.24 30,9.83 24,9.35 18,8.82 12,8.24 6,7.63 0,7.00' fill='%23000'/%3E%3C/svg%3E") bottom left / 240px 14px repeat-x; }
+/* the river's ripples drift one way, slowly (drawn twice, the loop has no seam) */
+.sc-flow { animation: sc-flow 70s linear infinite; }
+@keyframes sc-flow { to { transform: translateX(calc(-1 * var(--fw))); } }
+
+/* leaf shade: shade on a hot Davao day, over the top of the scene by day and over the Keepers band */
+.hm-shade { position: absolute; left: 0; right: 0; top: 0; height: 62%; z-index: 1; overflow: hidden; pointer-events: none; border-radius: inherit;
+  opacity: .2; transition: opacity 900ms ease;
+  /* over the sky and the mountain on the right, never over the headline or the search */
+  -webkit-mask: linear-gradient(#000 25%, transparent), linear-gradient(to left, #000 30%, transparent 68%); -webkit-mask-composite: source-in;
+  mask: linear-gradient(#000 25%, transparent), linear-gradient(to left, #000 30%, transparent 68%); mask-composite: intersect; }
+.hm-shade::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% + 900px); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='320' viewBox='0 0 900 320'%3E%3Cfilter id='b' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='4.5'/%3E%3C/filter%3E%3Cg filter='url(%23b)' fill='%230E2A21'%3E%3Cpath d='M60 18 C200 60 330 20 460 64 S700 40 850 70' fill='none' stroke='%230E2A21' stroke-width='5'/%3E%3Cpath d='M0 0 Q28.8 -21.8 64.0 0 Q28.8 21.8 0 0Z' transform='translate(120 40) rotate(20)'/%3E%3Cpath d='M0 0 Q24.3 -18.4 54.0 0 Q24.3 18.4 0 0Z' transform='translate(178 70) rotate(-32)'/%3E%3Cpath d='M0 0 Q27.0 -20.4 60.0 0 Q27.0 20.4 0 0Z' transform='translate(236 30) rotate(148)'/%3E%3Cpath d='M0 0 Q22.5 -17.0 50.0 0 Q22.5 17.0 0 0Z' transform='translate(330 96) rotate(64)'/%3E%3Cpath d='M0 0 Q32.4 -24.5 72.0 0 Q32.4 24.5 0 0Z' transform='translate(392 44) rotate(-18)'/%3E%3Cpath d='M0 0 Q26.1 -19.7 58.0 0 Q26.1 19.7 0 0Z' transform='translate(452 82) rotate(196)'/%3E%3Cpath d='M0 0 Q29.7 -22.4 66.0 0 Q29.7 22.4 0 0Z' transform='translate(560 36) rotate(30)'/%3E%3Cpath d='M0 0 Q23.4 -17.7 52.0 0 Q23.4 17.7 0 0Z' transform='translate(618 92) rotate(-48)'/%3E%3Cpath d='M0 0 Q27.9 -21.1 62.0 0 Q27.9 21.1 0 0Z' transform='translate(690 46) rotate(160)'/%3E%3Cpath d='M0 0 Q25.2 -19.0 56.0 0 Q25.2 19.0 0 0Z' transform='translate(770 84) rotate(12)'/%3E%3Cpath d='M0 0 Q19.8 -15.0 44.0 0 Q19.8 15.0 0 0Z' transform='translate(150 150) rotate(110)'/%3E%3Cpath d='M0 0 Q18.0 -13.6 40.0 0 Q18.0 13.6 0 0Z' transform='translate(500 160) rotate(-70)'/%3E%3Cpath d='M0 0 Q20.7 -15.6 46.0 0 Q20.7 15.6 0 0Z' transform='translate(740 160) rotate(128)'/%3E%3Cpath d='M0 0 Q15.3 -11.6 34.0 0 Q15.3 11.6 0 0Z' transform='translate(300 200) rotate(20)'/%3E%3Cpath d='M0 0 Q13.5 -10.2 30.0 0 Q13.5 10.2 0 0Z' transform='translate(620 214) rotate(150)'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 0 / 900px 100%;
+  animation: hm-shade 160s linear infinite; }
+@keyframes hm-shade { to { transform: translateX(-900px); } }
+.hm-hero.is-night .hm-shade { opacity: 0; }   /* no sun, no shade */
+.hm-kband .hm-shade { z-index: 0; height: 100%; opacity: .32; -webkit-mask: none; mask: none; }
+
+/* leaf tags: one sharp corner that points at what it names (the price pins on the houses, the quick starts, the kinds) */
+.hm-hero .sc-pins { z-index: 3; }
+.hm-hero .sc-tag { border-radius: 17px 17px 17px 4px; }
+.hm-hero .sc-pin.is-under { visibility: hidden; }   /* home.js: it would sit under the words */
+/* the quick starts' row takes taps only on the chips, so a pin in its empty part stays tappable */
+.hm-chips { pointer-events: none; }
+.hm-chips > * { pointer-events: auto; }
+.hm-hero .sc-tag::after { display: none; }
+/* on wide screens the sharp corner sits on the roof it names; below 1280px the houses stand closer than two tags are
+   wide, so each tag stays centred over its roof (none overlaps, none leaves the picture) */
+@media (min-width: 1280px) { .hm-hero .sc-pin { transform: translate(-4px, -100%); } }
+/* the photo card of the last pin opens flush with the pin's right edge, never past the page's edge */
+.hm-hero .sc-pin.end .sc-card { right: 0; }
+.hm-chips .xc { border-radius: 999px 999px 999px 7px; }
+.hm-kchip { border-radius: 27px 27px 27px 9px; }
+/* pebble cards: river stones, slightly uneven corners, where people browse */
+.hm-grid .card-media { border-radius: 30px 24px 32px 22px / 26px 32px 24px 28px; }
+.hm-kband { border-radius: 46px 38px 50px 34px / 42px 48px 36px 46px; }
+.hm-kband::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(246,239,226,.1) 1px, transparent 1.4px); background-size: 6px 6px; }   /* printed dots on the evergreen */
+
+/* Kapi's entrance: home.js places it in the hero's pixels, in the part the words leave free; it never takes a tap */
+.hm-hero .hk { position: absolute; inset: 0; z-index: 4; pointer-events: none; visibility: hidden; }
+.hm-hero .hk.is-set { visibility: visible; }
+.hk-box { position: absolute; overflow: hidden; }   /* its bottom is the water: below it, Kapi is under the river */
+.hk-kapi { position: absolute; transform-origin: 50% 100%; will-change: transform; }
+.hk-kapi svg { display: block; width: 100%; height: 100%; }
+.hk .ks-arm { transform-box: view-box; transform-origin: 93px 72px; }
+.hk .ks-bird { opacity: 0; }
+.hk.done .ks-bird { opacity: 1; }
+.hk-ring { position: absolute; left: var(--cx); top: var(--cy); width: var(--rw); aspect-ratio: 6 / 1; border: 3px solid rgba(255,255,255,.85); border-radius: 50%;
+  transform: translate(-50%, -50%) scale(.5); opacity: 0; }
+.hk-drop { position: absolute; left: calc(var(--cx) + var(--dx) * var(--u)); top: calc(var(--cy) - 4px); width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.4);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #E9F2EC; opacity: 0; }
+.hk.play .hk-ring { animation: hk-ring 1.5s .75s ease-out both; }
+.hk.play .hk-ring + .hk-ring { animation-delay: 1.05s; }
+@keyframes hk-ring { 0% { opacity: .95; transform: translate(-50%, -50%) scale(.45); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
+.hk.play .hk-drop { animation: hk-drop .8s .8s cubic-bezier(.23, 1, .32, 1) both; }
+@keyframes hk-drop { 0% { opacity: 1; transform: translate(0, 0); } 55% { opacity: 1; transform: translate(calc(var(--dx) * var(--u) * .6), calc(var(--u) * -7)); } 100% { opacity: 0; transform: translate(calc(var(--dx) * var(--u) * .9), calc(var(--u) * -1)); } }
+.hk.play .ks-arm { animation: hk-wave .35s 1.05s 4 alternate ease-in-out both; }
+@keyframes hk-wave { from { transform: rotate(0); } to { transform: rotate(-22deg); } }
+.hk.play .ks-bird { animation: hk-bird .8s 1.55s cubic-bezier(.23, 1, .32, 1) both; }
+@keyframes hk-bird { from { transform: translate(150px, -170px) rotate(-14deg); opacity: 0; } 30% { opacity: 1; } to { transform: none; opacity: 1; } }
+
+/* Rent safely in three steps: straight where money is (8px corners, ruled lines, no Kapi) */
+.hm-safe { margin-top: 72px; padding: 44px 48px 44px; border-radius: 8px; background: var(--linen2); }
+.hs-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.hs-head .x-h2 { color: var(--ink); }
+.hs-head p { margin: 10px 0 0; max-width: 40em; font-size: 17px; color: var(--ink2); }
+.hs-head .x-see { flex: none; }
+.hs-steps { list-style: none; margin: 30px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 36px; }
+.hs-step { padding-top: 20px; border-top: 2px solid var(--e800); }
+.hs-top { display: flex; align-items: center; justify-content: space-between; }
+.hs-n { font: 800 38px/1 var(--f-disp); letter-spacing: -.02em; color: var(--b600); font-variant-numeric: tabular-nums; }
+.hs-top .di { width: 30px; height: 30px; color: var(--e700); --duo: var(--b500); --duo-o: .55; }
+.hs-step h3 { margin: 16px 0 8px; font: 750 21px/1.2 var(--f-disp); letter-spacing: -.01em; color: var(--ink); }
+.hs-step p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink2); }
+
+/* Near your school or work: stops on one line, west to east; labels take turns above and below, so each has room */
+.hm-stops .st { position: relative; margin-top: 4px; }
+.st-line { list-style: none; margin: 0; padding: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); height: 268px; }
+.st-line::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: var(--e700);
+  transform-origin: 0 50%; transition: transform 1100ms cubic-bezier(.77, 0, .175, 1); }
+.st-end { position: absolute; top: calc(50% + 14px); left: 0; font: 700 13px/1 var(--f-text); color: var(--ink3); }
+.st-end.st-east { left: auto; right: 0; }
+.st-stop { position: relative; transition: opacity 300ms ease, transform 420ms var(--ease-out); transition-delay: calc(var(--i) * 90ms + 250ms); }
+.st-stop a { position: absolute; inset: 0; color: var(--ink); text-decoration: none; }
+.st-stop a::after { content: ""; position: absolute; left: 50%; width: 2px; height: 16px; margin-left: -1px; background: var(--e700); }
+.st-stop:nth-child(odd) a::after { bottom: calc(50% + 24px); }
+.st-stop:nth-child(even) a::after { top: calc(50% + 24px); }
+.st-dot { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fff;
+  box-shadow: inset 0 0 0 3px var(--e700); display: grid; place-items: center; transition: background-color 200ms ease, transform 220ms var(--ease-out); }
+.st-dot .di { width: 24px; height: 24px; color: var(--e700); --duo: var(--b500); --duo-o: .6; transition: color 200ms ease; }
+.st-lab { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: 190%; display: grid; gap: 3px; justify-items: center; text-align: center; }
+.st-stop:nth-child(odd) .st-lab { bottom: calc(50% + 44px); }
+.st-stop:nth-child(even) .st-lab { top: calc(50% + 44px); }
+/* the first and last labels lean inward, so they stay inside the line's ends */
+.st-stop:first-child .st-lab { left: 0; transform: none; justify-items: start; text-align: left; }
+.st-stop:last-child .st-lab { left: auto; right: 0; transform: none; justify-items: end; text-align: right; }
+.st-lab b { font: 750 19px/1.15 var(--f-disp); letter-spacing: -.01em; }
+.st-lab > span { font-size: 14px; color: var(--ink2); }
+.st-lab .st-walk { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--e700); }
+.st-walk .di { width: 17px; height: 17px; --duo: var(--b500); --duo-o: .6; }
+.st-stop a:focus-visible { outline: none; }
+.st-stop a:focus-visible .st-dot { box-shadow: inset 0 0 0 3px var(--e700), 0 0 0 3px #fff, 0 0 0 6px var(--b400); }
+@media (hover: hover) and (pointer: fine) {
+  .st-stop a:hover .st-dot { background: var(--e800); transform: scale(1.08); }
+  .st-stop a:hover .st-dot .di { color: #fff; --duo: var(--b300); }
+  .st-stop a:hover .st-lab b { color: var(--e700); text-decoration: underline; text-underline-offset: 3px; }
+}
+/* the line draws itself once, west to east, when it comes into view (home.js removes .st-wait) */
+.st-line.st-wait::before { transform: scaleX(0); }
+.st-line.st-wait .st-stop { opacity: 0; transform: translateY(8px); }
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .hm-in { padding-bottom: 250px; }   /* the quick starts run over the middle house here: the houses (and their price pins) sit lower */
+}
+@media (max-width: 1023px) and (min-width: 761px) {
+  .hm-in { padding-bottom: 280px; }   /* the search is stacked here: keep room under it for the scene and Kapi's entrance */
+}
+@media (max-width: 980px) {
+  .hs-steps { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+}
+@media (max-width: 760px) {
+  .hm-in { padding-bottom: 250px; }   /* a little more of the scene under the search: room for Kapi's entrance */
+  .hm-safe { margin-top: 52px; padding: 28px 22px 30px; }
+  .hs-head { flex-direction: column; align-items: start; gap: 12px; }
+  .hs-head p { font-size: 16px; }
+  .hs-steps { margin-top: 22px; }
+  .hs-step h3 { font-size: 19px; }
+  /* phones: the line runs down the screen, each stop a row */
+  .st-end { position: static; display: block; margin: 0 0 8px 6px; }
+  .st-end.st-east { margin: 8px 0 0 6px; }
+  .st-line { display: block; height: auto; }
+  .st-line::before { left: 21px; right: auto; top: 0; bottom: 0; width: 6px; height: auto; margin: 0; transform-origin: 50% 0; }
+  .st-line.st-wait::before { transform: scaleY(0); }
+  .st-stop { padding: 6px 0; }
+  .st-stop a { position: relative; inset: auto; display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 60px; }
+  .st-stop a::after { display: none; }
+  .st-dot { position: relative; left: auto; top: auto; margin: 0; }
+  .st-lab, .st-stop:nth-child(odd) .st-lab, .st-stop:nth-child(even) .st-lab { position: static; transform: none; width: auto; max-width: none; justify-items: start; text-align: left; gap: 2px; }
+  .st-lab .st-walk { justify-content: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-flow, .hm-shade::before { animation: none; }
+  .st-line::before, .st-stop { transition: none; }
+}
