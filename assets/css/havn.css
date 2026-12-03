@@ -6915,3 +6915,24 @@ html.mo-on .foot-sound { display: inline-flex; }
 #main :is(.rh-art, .rx-art, .foot-kapi, .rh-kpeek, .rh-sprig, .rh-leaves, .msg-kapi, .nf-kapi) svg { height: auto; max-height: none; }
 /* an older .rh-empty > span rule draws a 48px round badge: the art is not that */
 #main .rh-empty > .rh-art { height: auto; border-radius: 0; background: none; display: block; place-items: normal; }
+
+/* ================= Concept round, step 1 (Carl, 4 Dec): the new questions in the listing form =================
+   Who shares a room and a CR (per kind of room), Wi-Fi with the bills, the electricity amount when it is split,
+   overnight guests, visitors until, gate opens, who lives in the house, flooding, and what each photo shows. */
+/* who shares: people in one room, the CR, people per CR, on one row under the prices */
+.e9 .e9-room-cr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px; align-items: start; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line); }
+.e9 .e9-room-cr > .e9-fld > label, .e9 .e9-room-cr > .e9-fld > legend { font-size: 14px; color: var(--ink2); }
+.e9 .e9-room-cr > .e9-rule > legend { margin-bottom: 0; }
+/* fields that show only when they apply */
+.e9 .e9-fld[hidden], .e9 .e9-rule[hidden] { display: none; }
+/* the bills: electricity, water and Wi-Fi side by side */
+.e9 .e9-pair.e9-trio { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); }
+.e9 .e9-f-eamt { margin-top: 16px; max-width: 460px; }
+.e9 .e9-f-eamt > label { font-size: 14px; color: var(--ink2); font-weight: 600; }
+/* each photo says what it shows; an unanswered one is marked in brass until it does */
+.e9 .e9-part { display: block; padding: 0 8px 10px; }
+.e9 .e9-part .e9-sel { width: 100%; height: 44px; border-radius: 12px; font-size: 15px; }
+.e9 .e9-part.is-empty .e9-sel { box-shadow: inset 0 0 0 1.5px var(--b500); color: var(--ink2); }
+@media (max-width: 760px) {
+  .e9 .e9-room-cr, .e9 .e9-pair.e9-trio { grid-template-columns: minmax(0, 1fr); }
+}

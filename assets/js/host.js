@@ -957,6 +957,15 @@
   var CURFEW = ['', '21:00', '22:00', '23:00', '00:00'];
   var VISITORS = [['allowed', 'Allowed'], ['daytime', 'Daytime only'], ['none', 'Not allowed']];
   var YESNO = [['yes', 'Allowed'], ['no', 'Not allowed']];
+  // Concept round (Carl, 4 Dec): the questions a Davao renter asks before visiting.
+  var OVERNIGHT = [['no', 'Not allowed'], ['family', 'Family only'], ['yes', 'Allowed']];
+  var ONSITE = [['keeper', 'I live here', 'house-line'], ['caretaker', 'A caretaker lives here', 'user-circle'], ['no', 'No one lives here', 'door']];
+  var FLOOD = [['no', 'No'], ['street', 'Yes, the street only'], ['inside', 'Yes, water came inside']];
+  var WIFI = [['included', 'Included in rent'], ['extra', 'Extra charge'], ['none', 'No Wi-Fi']];
+  var GATE_OPEN = ['04:00', '05:00', '06:00', '07:00'];
+  var VISIT_UNTIL = ['17:00', '18:00', '19:00', '20:00', '21:00'];
+  var PARTS = [['room', 'Room'], ['bed', 'Bed'], ['cr', 'CR'], ['kitchen', 'Kitchen'], ['common', 'Common area'], ['outside', 'Outside and gate'], ['street', 'Street']];
+  function clock(c) { var h = parseInt(c, 10); return (h % 12 || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM'); }
   // Two-tone icons (H.duo) for the editor's tiles and chips.
   var TYPE_ICON = { 'Boarding house': 'buildings', 'Dormitory': 'building-apartment', 'Apartment': 'building', 'House': 'house' };
   var GENDER_ICON = { female: 'gender-female', male: 'gender-male', mixed: 'users-three' };
@@ -1317,21 +1326,27 @@
       var rooms = (l.rooms || []).map(function (r) {
         var pay = moveIn(r);
         return '<div><dt>' + esc(t(r.type)) + '</dt><dd>' + (r.price >= 500 ? '<b>' + esc(t('{p} a month', { p: H.peso(r.price) })) + '</b>' : none) +
-          (r.count >= 1 ? ' · ' + esc(t('{n} available', { n: r.count })) : '') + ' · ' + esc(fromLabel(r.from) === monthsAhead(1)[0].l ? t('Available now') : t('Available from') + ' ' + fromLabel(r.from)) +
+          (r.count >= 1 ? ' · ' + esc(t('{n} available', { n: r.count })) : '') +
+          (r.per_room >= 2 ? ' · ' + esc(t('{n} in one room', { n: r.per_room })) : '') +
+          (r.cr === 'own' ? ' · ' + esc(t('Own CR')) : r.cr === 'shared' && r.per_cr >= 2 ? ' · ' + esc(t('{n} people per CR', { n: r.per_cr })) : '') + ' · ' + esc(fromLabel(r.from) === monthsAhead(1)[0].l ? t('Available now') : t('Available from') + ' ' + fromLabel(r.from)) +
           (pay ? '<small>' + esc(pay) + '</small>' : '') + '</dd></div>';
       }).join('');
-      var house = [curfewText(rules.curfew || ''), rules.visitors ? t('Visitors') + ': ' + lab(VISITORS, rules.visitors) : '', rules.cooking ? t('Cooking in the room') + ': ' + lab(YESNO, rules.cooking) : '',
+      var house = [curfewText(rules.curfew || ''), rules.curfew && rules.gate_open ? t('Gate opens') + ': ' + clock(rules.gate_open) : '',
+        rules.visitors ? t('Visitors') + ': ' + lab(VISITORS, rules.visitors) + (rules.visitors === 'daytime' && rules.visitors_until ? ' (' + t('until {time}', { time: clock(rules.visitors_until) }) + ')' : '') : '',
+        rules.overnight ? t('Overnight guests') + ': ' + lab(OVERNIGHT, rules.overnight) : '', rules.cooking ? t('Cooking in the room') + ': ' + lab(YESNO, rules.cooking) : '',
         rules.pets ? t('Pets') + ': ' + lab(YESNO, rules.pets) : '', rules.smoking ? t('Smoking') + ': ' + lab([['no', 'Not allowed'], ['outside', 'Outside only']], rules.smoking) : ''].filter(Boolean);
       return '<div class="rvw-all"><h2 class="e9-h2">' + esc(t('Check your listing')) + '</h2><p class="e9-sub">' + esc(t('This is what renters will read. Tap Edit to change anything.')) + '</p>' +
         sec(0, row('Listing name', esc(l.name || '')) + row('Type of place', esc(l.place_type ? t(l.place_type) : '')) + row('Who can stay', esc(l.gender ? H.genderLabel(l.gender) : '')) +
           row('Description', esc((l.description || '').trim()), 'rvw-long')) +
         sec(1, row('Area or barangay', esc(l.area || '')) + row('Street address', esc(l.address || '')) +
           row('Pin on the map', typeof l.lat === 'number' ? '<div class="rvw-map" role="img" aria-label="' + esc(t('Map with your pin, as renters will see it')) + '"><span class="rvw-map-off">' + esc(t('Placed on the map')) + '</span></div>' +
-            (nearText() ? '<small>' + esc(nearText()) + '</small>' : '') : '', 'rvw-pin')) +
+            (nearText() ? '<small>' + esc(nearText()) + '</small>' : '') : '', 'rvw-pin') +
+          row('Has the street flooded in the last 2 years?', esc(rules.flood ? lab(FLOOD, rules.flood) : ''))) +
         sec(2, (rooms || row('What do you rent out?', '')) +
-          row('Bills', esc([bills.electric ? t('Electricity') + ': ' + lab(BILLS, bills.electric) : '', bills.water ? t('Water') + ': ' + lab(BILLS, bills.water) : ''].filter(Boolean).join(' · '))) ) +
+          row('Bills', esc([bills.electric ? t('Electricity') + ': ' + lab(BILLS, bills.electric) + (bills.electric_amount ? ' (' + t('about {p}', { p: H.peso(bills.electric_amount) }) + ')' : '') : '', bills.water ? t('Water') + ': ' + lab(BILLS, bills.water) : '', bills.wifi ? t('Wi-Fi') + ': ' + lab(WIFI, bills.wifi) : ''].filter(Boolean).join(' · '))) ) +
         sec(3, row('What renters get', esc(am.map(function (k) { return HAVN_AMENITIES[k] ? t(HAVN_AMENITIES[k].label) : k; }).join(', '))) +
-          row('House rules', rules.visitors ? esc(house.join(' · ')) : '') + (rules.other ? row('Other rules', esc(rules.other), 'rvw-long') : '')) +
+          row('House rules', rules.visitors ? esc(house.join(' · ')) : '') + (rules.other ? row('Other rules', esc(rules.other), 'rvw-long') : '') +
+          row('Who lives in the house?', esc(rules.onsite ? lab(ONSITE, rules.onsite) : ''))) +
         sec(4, '<div class="rvw-long"><dt>' + esc(ph.length === 1 ? t('1 photo') : t('{n} photos', { n: ph.length })) + '</dt><dd>' +
           (ph.length ? '<span class="rvw-ph">' + ph.map(function (p) { return '<img src="' + esc(photoUrl(p)) + '" alt="" loading="lazy">'; }).join('') + '</span>' : none) +
           (ph.length && ph.length < 5 ? '<small>' + esc(5 - ph.length === 1 ? t('Add 1 more photo (at least 5).') : t('Add {n} more photos (at least 5).', { n: 5 - ph.length })) + '</small>' : '') + '</dd></div>') +
@@ -1418,7 +1433,13 @@
           '<div class="e9-fld" data-f="advance"><label for="' + id + '-advance">' + esc(t('Advance')) + '</label>' + sel('advance', r.advance) + '</div>' +
           '<div class="e9-fld" data-f="deposit"><label for="' + id + '-deposit">' + esc(t('Deposit')) + '</label>' + sel('deposit', r.deposit) + '</div>' +
           '<div class="e9-fld e9-f-from" data-f="from"><label for="' + id + '-from">' + esc(t('Available from')) + '</label><select class="e9-sel" id="' + id + '-from" data-k="from">' + monthsAhead(13).map(function (m, i) { return '<option value="' + m.v + '"' + (r.from === m.v || (i === 0 && (!r.from || r.from < m.v)) ? ' selected' : '') + '>' + esc(m.l) + '</option>'; }).join('') + '</select></div>' +
-        '</div><p class="ed-room-sum" data-sum>' + esc(moveIn(r)) + '</p></section>';
+        '</div>' +
+        '<div class="e9-room-cr">' +
+          (ECS.SHARED_TYPES.indexOf(r.type) >= 0 ? '<div class="e9-fld e9-f-count" data-f="per_room"><label for="' + id + '-per_room">' + esc(t('People in one room')) + '</label>' + stepper(id + '-per_room', 'per_room', r.per_room, 2, 20) + '</div>' : '') +
+          '<fieldset class="e9-fld e9-rule" data-f="cr"><legend>' + H.duo('toilet') + '<span>' + esc(t('CR')) + '</span></legend><div class="e9-seg">' +
+            [['own', 'Own CR'], ['shared', 'Shared CR']].map(function (o) { return '<label class="e9-sg chip-in"><input type="radio" name="' + id + '-cr" data-k="cr" value="' + o[0] + '"' + (r.cr === o[0] ? ' checked' : '') + '><span>' + esc(t(o[1])) + '</span></label>'; }).join('') + '</div></fieldset>' +
+          '<div class="e9-fld e9-f-count" data-f="per_cr"' + (r.cr === 'shared' ? '' : ' hidden') + '><label for="' + id + '-per_cr">' + esc(t('People per CR')) + '</label>' + stepper(id + '-per_cr', 'per_cr', r.per_cr, 2, 30) + '</div></div>' +
+        '<p class="ed-room-sum" data-sum>' + esc(moveIn(r)) + '</p></section>';
     }
     // What each step needs, field by field: [the field, is it right?, what to tell the Keeper when it is not].
     var CHECKS = {
@@ -1432,6 +1453,7 @@
         ['[data-f=area]', function () { return !!(l.area || '').trim(); }, 'Add the area or barangay.'],
         ['[data-f=address]', function () { return !!(l.address || '').trim(); }, 'Add the street address.'],
         ['[data-f=pin]', function () { return typeof l.lat === 'number' && typeof l.lng === 'number'; }, 'Tap the map where your house stands to place the pin.'],
+        ['[data-f=flood]', function () { return !!(l.rules && l.rules.flood); }, 'Answer whether the street has flooded.'],
       ]; },
       rooms: function () {
         var c = [['[data-f=types]', function () { return (l.rooms || []).length > 0; }, 'Pick at least one kind of room you rent out.']];
@@ -1441,17 +1463,23 @@
             [at + '[data-f=count]', function () { return roomOf(r.type).count >= 1; }, 'How many are available? At least 1.'],
             [at + '[data-f=advance]', function () { return roomOf(r.type).advance != null; }, 'Choose the advance, or None.'],
             [at + '[data-f=deposit]', function () { return roomOf(r.type).deposit != null; }, 'Choose the deposit, or None.']);
+          if (ECS.SHARED_TYPES.indexOf(r.type) >= 0) c.push([at + '[data-f=per_room]', function () { return roomOf(r.type).per_room >= 2; }, 'How many people share one room? At least 2.']);
+          c.push([at + '[data-f=cr]', function () { return !!roomOf(r.type).cr; }, 'Choose Own CR or Shared CR.']);
+          if (roomOf(r.type).cr === 'shared') c.push([at + '[data-f=per_cr]', function () { return roomOf(r.type).per_cr >= 2; }, 'How many people share one CR? At least 2.']);
         });
         c.push(['[data-f=bill_electric]', function () { return !!(l.bills && l.bills.electric); }, 'Choose how electricity is paid.'],
-          ['[data-f=bill_water]', function () { return !!(l.bills && l.bills.water); }, 'Choose how water is paid.']);
+          ['[data-f=bill_water]', function () { return !!(l.bills && l.bills.water); }, 'Choose how water is paid.'],
+          ['[data-f=bill_wifi]', function () { return !!(l.bills && l.bills.wifi); }, 'Choose whether Wi-Fi is included.']);
         return c;
       },
       amenities: function () { return [
         ['[data-f=amenities]', function () { return (l.amenities || []).length >= 1; }, 'Pick at least one thing renters get.'],
         ['[data-f=visitors]', function () { return !!(l.rules && l.rules.visitors); }, 'Say whether visitors are allowed.'],
-      ]; },
+        ['[data-f=overnight]', function () { return !!(l.rules && l.rules.overnight); }, 'Say whether guests may stay overnight.'],
+      ].concat((l.rules || {}).curfew ? [['[data-f=gate_open]', function () { return !!l.rules.gate_open; }, 'Choose when the gate opens.']] : [])
+        .concat([['[data-f=onsite]', function () { return !!(l.rules && l.rules.onsite); }, 'Say who lives in the house.']]); },
       photos: function () { return [
-        ['[data-f=photos]', function () { return (l.photos || []).length >= 5; }, function () { var n = 5 - (l.photos || []).length; return n === 1 ? t('Add 1 more photo (at least 5).') : t('Add {n} more photos (at least 5).', { n: n }); }],
+        ['[data-f=photos]', function () { var p = l.photos || []; return p.length >= 5 && p.every(function (x) { return !!x.part; }); }, function () { var n = 5 - (l.photos || []).length; return n <= 0 ? t('Say what each photo shows.') : n === 1 ? t('Add 1 more photo (at least 5).') : t('Add {n} more photos (at least 5).', { n: n }); }],
       ]; },
       contact: function () { return [
         ['[data-f=mobile]', function () { return !!ECS.mobile(l.contact_mobile); }, 'Add a mobile number like 0917 123 4567.'],
@@ -1480,6 +1508,11 @@
       return '<div class="e9-seg">' + opts.map(function (o) {
         return '<label class="e9-sg chip-in"><input type="radio" name="' + name + '" value="' + esc(o[0]) + '"' + (val === o[0] ? ' checked' : '') + '><span>' + esc(t(o[1])) + '</span></label>';
       }).join('') + '</div>';
+    }
+    function stepper(id, k, val, min, max) {
+      return '<span class="e9-stepper"><button type="button" class="e9-sb" data-by="-1" aria-label="' + esc(t('One less')) + '">' + H.duo('minus') + '</button>' +
+        '<span class="e9-num"><input id="' + id + '" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" data-k="' + k + '" value="' + (val || '') + '" placeholder="0"></span>' +
+        '<button type="button" class="e9-sb" data-by="1" aria-label="' + esc(t('One more')) + '">' + H.duo('plus') + '</button></span>';
     }
     function bill(name, label, icon, val) {
       return '<div class="e9-fld e9-bill" data-f="' + name + '"><label for="e9-' + name + '">' + H.duo(icon) + '<span>' + esc(t(label)) + '</span></label>' +
@@ -1518,6 +1551,8 @@
               '<p class="ex-or">' + esc(t('The most exact way, if you are at the house now. Or zoom in until you see your street name, then tap where your house stands. You can drag the pin to fix it.')) + '</p></div>' +
             '<p class="ed-help ed-pin-who">' + esc(t('Renters see this exact spot on your listing\'s map. Your street address is not shown.')) + '</p>' +
             '<p class="ed-near"></p></div>' +
+          '<fieldset class="e9-q" data-f="flood"><legend><h2 class="e9-h3">' + esc(t('Has the street flooded in the last 2 years?')) + '</h2></legend>' +
+            '<p class="e9-sub">' + esc(t('Renters ask this in the rainy season. Your answer shows on the listing as yours.')) + '</p>' + seg('flood', FLOOD, (l.rules || {}).flood) + '</fieldset>' +
           '<p class="field-err" role="alert" hidden></p>';
       },
       rooms: function () {
@@ -1531,25 +1566,37 @@
             }).join('') + '</div></fieldset>' +
           '<div class="ed-rooms e9-rooms"></div>' +
           '<div class="e9-q"><h2 class="e9-h2">' + esc(t('Bills')) + '</h2><p class="e9-sub">' + esc(t('How renters pay for electricity and water, for the whole place.')) + '</p>' +
-            '<div class="e9-pair">' + bill('bill_electric', 'Electricity', 'lightning', b.electric) + bill('bill_water', 'Water', 'drop', b.water) + '</div></div>' +
+            '<div class="e9-pair e9-trio">' + bill('bill_electric', 'Electricity', 'lightning', b.electric) + bill('bill_water', 'Water', 'drop', b.water) +
+              '<div class="e9-fld e9-bill" data-f="bill_wifi"><label for="e9-bill_wifi">' + H.duo('wifi-high') + '<span>' + esc(t('Wi-Fi')) + '</span></label>' +
+                '<select class="e9-sel" id="e9-bill_wifi" name="bill_wifi">' + (b.wifi ? '' : '<option value="" selected>' + esc(t('Choose')) + '</option>') +
+                WIFI.map(function (o) { return '<option value="' + o[0] + '"' + (b.wifi === o[0] ? ' selected' : '') + '>' + esc(t(o[1])) + '</option>'; }).join('') + '</select></div></div>' +
+            '<div class="e9-fld e9-f-eamt" data-f="electric_amount"' + (b.electric === 'shared' ? '' : ' hidden') + '><label for="e9-eamt">' + esc(t('About how much each renter pays for electricity a month (₱)')) + ' <small>' + esc(t('optional')) + '</small></label>' +
+              '<span class="e9-money"><span aria-hidden="true">₱</span><input id="e9-eamt" type="number" inputmode="numeric" min="0" step="50" name="electric_amount" value="' + (b.electric_amount || '') + '" placeholder="' + esc(t('e.g. {n}', { n: '500' })) + '"></span></div></div>' +
           '<p class="field-err" role="alert" hidden></p>';
       },
       amenities: function () {
         var rules = l.rules || {}, am = l.amenities || [], opt = ' <small>' + esc(t('optional')) + '</small>';
-        var rule = function (k, icon, label, opts, o) { return '<fieldset class="e9-fld e9-rule"' + (k === 'visitors' ? ' data-f="visitors"' : '') + '><legend>' + H.duo(icon) + '<span>' + esc(t(label)) + '</span>' + (o ? opt : '') + '</legend>' + seg(k, opts, rules[k]) + '</fieldset>'; };
+        var rule = function (k, icon, label, opts, o) { return '<fieldset class="e9-fld e9-rule"' + (k === 'visitors' || k === 'overnight' ? ' data-f="' + k + '"' : '') + '><legend>' + H.duo(icon) + '<span>' + esc(t(label)) + '</span>' + (o ? opt : '') + '</legend>' + seg(k, opts, rules[k]) + '</fieldset>'; };
         return '<fieldset class="e9-q" data-f="amenities"><legend><h2 class="e9-h2">' + esc(t('What do renters get?')) + '</h2></legend><p class="e9-sub">' + esc(t('Tap everything your place has.')) + '</p>' +
-            '<div class="e9-chips">' + Object.keys(HAVN_AMENITIES).map(function (k) {
+            '<div class="e9-chips">' + Object.keys(HAVN_AMENITIES).filter(function (k) { return k !== 'wifi'; }).map(function (k) {
               return '<label class="e9-chip chip-in"><input type="checkbox" name="amenities" value="' + esc(k) + '"' + (am.indexOf(k) >= 0 ? ' checked' : '') + '>' + H.duo(AMEN_ICON[k] || 'check') + '<span>' + esc(t(HAVN_AMENITIES[k].label)) + '</span></label>';
             }).join('') + '</div></fieldset>' +
           '<div class="e9-q"><h2 class="e9-h2">' + esc(t('House rules')) + '</h2>' +
             '<div class="e9-rules">' +
               rule('visitors', 'users', 'Visitors', VISITORS, false) +
+              '<div class="e9-fld e9-rule" data-f="visitors_until"' + (rules.visitors === 'daytime' ? '' : ' hidden') + '><label for="e9-vuntil">' + H.duo('clock') + '<span>' + esc(t('Visitors until')) + '</span>' + opt + '</label>' +
+                '<select class="e9-sel" id="e9-vuntil" name="visitors_until"><option value="">' + esc(t('Choose')) + '</option>' + VISIT_UNTIL.map(function (c) { return '<option value="' + c + '"' + (rules.visitors_until === c ? ' selected' : '') + '>' + esc(clock(c)) + '</option>'; }).join('') + '</select></div>' +
+              rule('overnight', 'moon', 'Overnight guests', OVERNIGHT, false) +
               '<div class="e9-fld e9-rule"><label for="e9-curfew">' + H.duo('moon-stars') + '<span>' + esc(t('Curfew')) + '</span></label><select class="e9-sel" id="e9-curfew" name="curfew">' + CURFEW.map(function (c) { return '<option value="' + c + '"' + ((rules.curfew || '') === c ? ' selected' : '') + '>' + esc(curfewText(c)) + '</option>'; }).join('') + '</select></div>' +
+              '<div class="e9-fld e9-rule" data-f="gate_open"' + (rules.curfew ? '' : ' hidden') + '><label for="e9-gate">' + H.duo('door-open') + '<span>' + esc(t('Gate opens')) + '</span></label>' +
+                '<select class="e9-sel" id="e9-gate" name="gate_open">' + (rules.gate_open ? '' : '<option value="" selected>' + esc(t('Choose')) + '</option>') + GATE_OPEN.map(function (c) { return '<option value="' + c + '"' + (rules.gate_open === c ? ' selected' : '') + '>' + esc(clock(c)) + '</option>'; }).join('') + '</select></div>' +
               rule('cooking', 'cooking-pot', 'Cooking in the room', YESNO, true) +
               rule('pets', 'paw-print', 'Pets', YESNO, true) +
               rule('smoking', 'cigarette-slash', 'Smoking', [['no', 'Not allowed'], ['outside', 'Outside only']], true) +
               '<div class="e9-fld e9-rule e9-wide"><label for="e9-other">' + H.duo('list-checks') + '<span>' + esc(t('Other rules')) + '</span>' + opt + '</label><textarea class="e9-in ed-grow" id="e9-other" name="rules_other" rows="3" maxlength="400">' + esc(rules.other || '') + '</textarea></div>' +
             '</div></div>' +
+          '<fieldset class="e9-q" data-f="onsite"><legend><h2 class="e9-h2">' + esc(t('Who lives in the house?')) + '</h2></legend><p class="e9-sub">' + esc(t('Renters feel safer when someone lives on site.')) + '</p>' +
+            tiles('onsite', ONSITE.map(function (o) { return [o[0], t(o[1]), o[2]]; }), rules.onsite, 'e9-t3') + '</fieldset>' +
           '<p class="field-err" role="alert" hidden></p>';
       },
       photos: function () {
@@ -1632,6 +1679,7 @@
           clearTimeout(areaT); areaT = setTimeout(toPlace, e.target.name === 'area' ? 350 : 600);
         });
         leaveStep = function () { clearTimeout(areaT); };
+        f.addEventListener('change', function (e) { if (e.target.name === 'flood') set('rules', Object.assign({}, l.rules || {}, { flood: e.target.value })); });
         Promise.all([loadAreas(), loadStreets()]).then(function () { if (document.body.contains(f)) { lastAt = ''; toPlace(); } });
         var hint = null;
         HavnMap.pick($('.ed-map', f), l, function (lat, lng) { set('lat', lat); set('lng', lng); paintNear(true); if (hint) { hint.remove(); hint = null; } seen.pin = true; mark(); })
@@ -1672,8 +1720,14 @@
         function read() {
           save($$('.ed-room', f).map(function (card) {
             var g = function (k) { return card.querySelector('[data-k=' + k + ']').value; };
-            return { type: card.getAttribute('data-type'), price: parseInt(g('price'), 10) || 0, count: parseInt(g('count'), 10) || 0,
+            var cr = card.querySelector('[data-k=cr]:checked'), pr = card.querySelector('[data-k=per_room]'), pc = card.querySelector('[data-k=per_cr]');
+            var x = { type: card.getAttribute('data-type'), price: parseInt(g('price'), 10) || 0, count: parseInt(g('count'), 10) || 0,
               advance: g('advance') === '' ? null : +g('advance'), deposit: g('deposit') === '' ? null : +g('deposit'), from: g('from') };
+            if (pr && parseInt(pr.value, 10)) x.per_room = parseInt(pr.value, 10);
+            if (cr) x.cr = cr.value;
+            if (cr && cr.value === 'shared' && pc && parseInt(pc.value, 10)) x.per_cr = parseInt(pc.value, 10);
+            card.querySelector('[data-f=per_cr]').hidden = !(cr && cr.value === 'shared');
+            return x;
           }));
           $$('.ed-room', f).forEach(function (card) { $('[data-sum]', card).textContent = moveIn(roomOf(card.getAttribute('data-type'))); });
         }
@@ -1686,16 +1740,16 @@
           } else {
             // A new room type starts with the terms of the first one, so the Keeper only changes what differs.
             var like = rooms[0] || {};
-            rooms.push({ type: type, price: 0, count: 0, advance: like.advance != null ? like.advance : null, deposit: like.deposit != null ? like.deposit : null, from: like.from || monthsAhead(1)[0].v });
+            rooms.push(Object.assign({ type: type, price: 0, count: 0, advance: like.advance != null ? like.advance : null, deposit: like.deposit != null ? like.deposit : null, from: like.from || monthsAhead(1)[0].v }, type === 'Studio' ? { cr: 'own' } : {}));
           }
           seen.types = true; save(rooms); paintRooms(at < 0 ? type : null);
           if (at < 0) { var card = f.querySelector('.ed-room[data-type="' + type + '"]'); if (card) { card.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); card.querySelector('[data-k=price]').focus({ preventScroll: true }); } }
         }
         // The − / + stepper: the number ticks up or down; at the end of the range it gives a small shake.
         function step(b) {
-          var box = b.closest('.e9-stepper'), inp = $('[data-k=count]', box), v = parseInt(inp.value, 10) || 0, by = +b.getAttribute('data-by');
-          var nv = Math.max(1, Math.min(200, v + by));
-          if (nv === v || (by < 0 && v <= 1)) { if (window.Scene) Scene.shake(box); return; }
+          var box = b.closest('.e9-stepper'), inp = $('input', box), v = parseInt(inp.value, 10) || 0, by = +b.getAttribute('data-by');
+          var lo = +inp.min || 1, hi = +inp.max || 200, nv = v ? Math.max(lo, Math.min(hi, v + by)) : lo;
+          if (nv === v || (by < 0 && v <= lo)) { if (window.Scene) Scene.shake(box); return; }
           inp.value = nv;
           if (!RM) { inp.classList.remove('e9-up', 'e9-down'); void inp.offsetWidth; inp.classList.add(by > 0 ? 'e9-up' : 'e9-down'); }
           seen[fkey(inp.closest('[data-f]'))] = true;
@@ -1709,15 +1763,36 @@
         f.addEventListener('change', function (e) {
           if (e.target.name === 'types') { toggle(e.target.value, e.target); return; }
           if (e.target.closest('.ed-room')) { read(); return; }
-          if (e.target.name === 'bill_electric' || e.target.name === 'bill_water') set('bills', { electric: f.bill_electric.value, water: f.bill_water.value });
+          if (['bill_electric', 'bill_water', 'bill_wifi', 'electric_amount'].indexOf(e.target.name) >= 0) bills();
         });
+        f.addEventListener('input', function (e) { if (e.target.name === 'electric_amount') bills(); });
+        // The bills keep what they had; Wi-Fi here is also the Wi-Fi renters can filter for (the amenity).
+        function bills() {
+          var nb = Object.assign({}, l.bills || {}, { electric: f.bill_electric.value, water: f.bill_water.value, wifi: f.bill_wifi.value }), amt = parseInt(f.electric_amount.value, 10);
+          if (nb.electric === 'shared' && amt > 0) nb.electric_amount = amt; else delete nb.electric_amount;
+          set('bills', nb);
+          $('[data-f=electric_amount]', f).hidden = nb.electric !== 'shared';
+          var am = (l.amenities || []).filter(function (k) { return k !== 'wifi'; });
+          if (nb.wifi === 'included' || nb.wifi === 'extra') am.unshift('wifi');
+          if (JSON.stringify(am) !== JSON.stringify(l.amenities || [])) set('amenities', am);
+        }
         paintRooms(null);
       },
       amenities: function (f) {
-        function rules() { var r = Object.assign({}, l.rules || {}); ['visitors', 'cooking', 'pets', 'smoking'].forEach(function (k) { var c = f.querySelector('[name=' + k + ']:checked'); if (c) r[k] = c.value; }); r.curfew = f.curfew.value; r.other = f.rules_other.value; return r; }
+        function rules() {
+          var r = Object.assign({}, l.rules || {});
+          ['visitors', 'cooking', 'pets', 'smoking', 'overnight', 'onsite'].forEach(function (k) { var c = f.querySelector('[name=' + k + ']:checked'); if (c) r[k] = c.value; });
+          r.curfew = f.curfew.value; r.other = f.rules_other.value;
+          if (f.gate_open.value) r.gate_open = f.gate_open.value;
+          if (r.visitors === 'daytime' && f.visitors_until.value) r.visitors_until = f.visitors_until.value; else delete r.visitors_until;
+          $('[data-f=gate_open]', f).hidden = !r.curfew; $('[data-f=visitors_until]', f).hidden = r.visitors !== 'daytime';
+          return r;
+        }
         f.addEventListener('change', function (e) {
-          if (e.target.name === 'amenities') set('amenities', $$('[name=amenities]:checked', f).map(function (x) { return x.value; }));
-          else set('rules', rules());
+          if (e.target.name === 'amenities') {
+            var w = (l.amenities || []).indexOf('wifi') >= 0 ? ['wifi'] : [];   // Wi-Fi is set with the bills
+            set('amenities', w.concat($$('[name=amenities]:checked', f).map(function (x) { return x.value; })));
+          } else set('rules', rules());
         });
         f.addEventListener('input', function (e) { if (e.target.name === 'rules_other') set('rules', rules()); });
       },
@@ -1729,7 +1804,9 @@
           list.innerHTML = ph.map(function (p, i) {
             return '<li><img src="' + esc(photoUrl(p)) + '" alt="' + esc(t('Photo {i} of {n}', { i: i + 1, n: ph.length })) + '">' +
               '<div class="ex-ph-act">' + (i === 0 ? '<span class="ex-cover">' + H.duo('star') + '<span>' + esc(t('Cover')) + '</span></span>' : '<button type="button" data-cover="' + i + '">' + esc(t('Make cover')) + '</button>') +
-              '<button type="button" data-remove="' + i + '" aria-label="' + esc(t('Remove photo') + ' ' + (i + 1)) + '">' + esc(t('Remove')) + '</button></div></li>';
+              '<button type="button" data-remove="' + i + '" aria-label="' + esc(t('Remove photo') + ' ' + (i + 1)) + '">' + esc(t('Remove')) + '</button></div>' +
+              '<label class="e9-part' + (p.part ? '' : ' is-empty') + '"><span class="vh">' + esc(t('What photo {i} shows', { i: i + 1 })) + '</span><select class="e9-sel" data-part="' + i + '">' +
+                (p.part ? '' : '<option value="" selected>' + esc(t('What does it show?')) + '</option>') + PARTS.map(function (o) { return '<option value="' + o[0] + '"' + (p.part === o[0] ? ' selected' : '') + '>' + esc(t(o[1])) + '</option>'; }).join('') + '</select></label></li>';
           }).join('');
           var MAXP = Math.max(ECS.photoMax(l), ph.length);
           n.textContent = ph.length >= 5 ? t('{n} of {max} photos', { n: ph.length, max: MAXP }) : ph.length === 1 ? t('1 photo') : ph.length ? t('{n} photos', { n: ph.length }) : '';
@@ -1777,6 +1854,13 @@
             undoEl.innerHTML = '<span>' + esc(t('Photo removed.')) + '</span><button type="button" data-undo>' + esc(t('Undo')) + '</button>'; undoEl.hidden = false; bar();
             goneT = setTimeout(forget, 8000);
           }
+        });
+        list.addEventListener('change', function (ev) {
+          var s = ev.target.closest('[data-part]'); if (!s || !s.value) return;
+          var k = +s.getAttribute('data-part'), ph = (l.photos || []).slice();
+          ph[k] = Object.assign({}, ph[k], { part: s.value }); set('photos', ph);
+          s.closest('.e9-part').classList.remove('is-empty'); var blank = s.querySelector('option[value=""]'); if (blank) blank.remove();
+          seen.photos = true; mark();
         });
         undoEl.addEventListener('click', function (ev) {
           if (!ev.target.closest('[data-undo]') || !gone) return;
