@@ -7347,3 +7347,28 @@ html.mo-on .foot-sound { display: inline-flex; }
 @media (max-width: 520px) { .msg-stay-bar p span { display: none; } }
 @media (min-width: 1200px) { .msg-stay-bar { display: none; } }
 @media (min-width: 1200px) and (max-width: 1599px) { .kx-inbox .msg-stay-bar { display: flex; } }
+
+/* ================= Room cards: the Keeper's answers (concept round, 4 Dec) =================
+   app.js cardShell: "6 per CR" in place of "Shared CR", the curfew, the rating beside the house name, what the bills
+   add after the price. Each shows only when the Keeper answered (ratings: from 3 tenants). The facts line and the
+   price line stay one line: a piece that does not fit drops whole instead of being cut. */
+#main :is(#results-body, #featured, .similar, .hm-grid, .rx-saved, .rh-saved) .card-facts { flex-wrap: wrap; overflow: hidden; row-gap: 0; }
+#main :is(#results-body, #featured, .similar, .hm-grid, .rx-saved, .rh-saved) .card-facts li { height: 22px; }
+
+#main :is(#results-body, #featured, .similar, .hm-grid, .rx-saved, .rh-saved) .card-name.has-rate { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#main :is(#results-body, #featured, .similar, .hm-grid, .rx-saved, .rh-saved) .card-name.has-rate > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#main :is(#results-body, #featured, .similar, .hm-grid, .rx-saved, .rh-saved) .card-rate { flex: none; display: inline-flex; align-items: center; gap: 3px; font: 700 14px/1 var(--f-text); color: var(--ink); }
+#main :is(#results-body, #featured, .similar, .hm-grid, .rx-saved, .rh-saved) .card-rate .di { width: 16px; height: 16px; color: var(--b600); --duo: var(--b400); --duo-o: 1; }
+
+#main :is(#results-body, #featured, .similar, .hm-grid, .rx-saved, .rh-saved) .card-price { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; height: 24px; overflow: hidden; }
+#main :is(#results-body, #featured, .similar, .hm-grid, .rx-saved, .rh-saved) .card-price > span:first-child { flex: none; }
+#main :is(#results-body, #featured, .similar, .hm-grid, .rx-saved, .rh-saved) .card-bill { flex: none; font: 600 13px/1.2 var(--f-text); color: var(--ink2); }
+#main :is(#results-body, #featured, .similar, .hm-grid, .rx-saved, .rh-saved) .card-bill.cb-in { color: var(--e700); font-weight: 700; }
+
+#main #featured .card-rate { color: #fff; }
+#main #featured .card-rate .di { color: var(--b300); --duo: var(--b300); }
+#main #featured .card-bill { color: rgba(246,239,226,.78); }
+#main #featured .card-bill.cb-in { color: var(--b300); }
+
+/* the Filters sheet: the rules-and-bills answers only exist for places that gave them */
+.sheet .f-note { margin: 10px 0 0; font: 500 13.5px/1.45 var(--f-text); color: var(--ink3); }

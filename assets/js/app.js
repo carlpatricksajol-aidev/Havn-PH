@@ -2,7 +2,7 @@
 (function () {
   var A = (window.App = {});
   // bbox = the map area [west, south, east, north] once someone moves the map themselves.
-  var DEFAULTS = { place: '', q: '', min: 0, max: 0, types: [], gender: '', amen: [], avail: false, saved: false, sort: 'rec', bbox: null };
+  var DEFAULTS = { place: '', q: '', min: 0, max: 0, types: [], gender: '', amen: [], house: [], avail: false, saved: false, sort: 'rec', bbox: null };
   var PRICE_MIN = 1000, PRICE_MAX = 15000, PRICE_STEP = 500;
   var BUDGETS = [4000, 6000, 8000, 12000];
   var NEAR_KM = 2.0;
@@ -32,6 +32,7 @@
     S.types = (p.get('type') || '').split(',').filter(function (x) { return HAVN_ROOM_TYPES.indexOf(x) !== -1; });
     S.gender = ['female', 'male', 'mixed'].indexOf(p.get('gender')) !== -1 ? p.get('gender') : '';
     S.amen = (p.get('amen') || '').split(',').filter(function (x) { return HAVN_AMENITIES[x]; });
+    S.house = (p.get('house') || '').split(',').filter(function (x) { return HOUSE[x]; });
     S.avail = p.get('avail') === '1';
     S.saved = p.get('saved') === '1';
     S.sort = ['rec', 'low', 'high', 'near'].indexOf(p.get('sort')) !== -1 ? p.get('sort') : 'rec';
@@ -49,6 +50,7 @@
     if (s.types.length) p.set('type', s.types.join(','));
     if (s.gender) p.set('gender', s.gender);
     if (s.amen.length) p.set('amen', s.amen.join(','));
+    if (s.house.length) p.set('house', s.house.join(','));
     if (s.avail) p.set('avail', '1');
     if (s.saved) p.set('saved', '1');
     if (s.sort !== 'rec') p.set('sort', s.sort);
@@ -68,6 +70,15 @@
   function boxCenter(b) { return { lat: (b[1] + b[3]) / 2, lng: (b[0] + b[2]) / 2 }; }
   function areaMode(s) { return boxOn(s) && !s.place && !s.q; }
 
+  /* The Keeper's answers a renter can filter by (concept round, 4 Dec). A place that has not answered yet does not
+     match: the filter only shows places that said so. "Family can stay over" is true where anyone can, too. */
+  var HOUSE = {
+    overnight: ['Family can stay over', function (l) { var o = (l.house || {}).overnight; return o === 'yes' || o === 'family'; }],
+    bills: ['Bills included in rent', function (l) { var b = l.billsRaw || {}; return b.electric === 'included' && b.water === 'included'; }],
+  };
+  // Own CR: the house's amenity, or any room the Keeper said has its own CR.
+  function hasAmen(l, a) { return l.amenities.indexOf(a) !== -1 || (a === 'own-cr' && (l.rooms || []).some(function (r) { return r.cr === 'own'; })); }
+
   // anyArea: ignore the map area (map pins show every match, so you can pan toward them).
   function matches(l, s, anyArea) {
     if (!anyArea && boxOn(s) && !inBox(l, s.bbox)) return false;
@@ -82,7 +93,8 @@
     if (s.max && s.max < PRICE_MAX && l.price > s.max) return false;
     if (s.types.length && s.types.indexOf(l.type) === -1) return false;
     if (s.gender && l.gender !== s.gender) return false;
-    if (s.amen.some(function (a) { return l.amenities.indexOf(a) === -1; })) return false;
+    if (s.amen.some(function (a) { return !hasAmen(l, a); })) return false;
+    if ((s.house || []).some(function (k) { return !HOUSE[k][1](l); })) return false;
     if (s.avail && l.status === 'full') return false;
     if (s.saved && !H.saved.has(l.id)) return false;
     return true;
@@ -134,7 +146,7 @@
   }
 
   function activeCount(s) {
-    return (s.place ? 1 : 0) + (s.min || s.max ? 1 : 0) + (s.types.length ? 1 : 0) + (s.gender ? 1 : 0) + s.amen.length + (s.avail ? 1 : 0) + (s.q ? 1 : 0);
+    return (s.place ? 1 : 0) + (s.min || s.max ? 1 : 0) + (s.types.length ? 1 : 0) + (s.gender ? 1 : 0) + s.amen.length + (s.house || []).length + (s.avail ? 1 : 0) + (s.q ? 1 : 0);
   }
 
   function placeLabel(s) {
@@ -591,8 +603,39 @@
     return '<li' + (cls ? ' class="' + cls + '"' : '') + ' title="' + H.esc(words) + '">' + icons +
       (shown === words ? '<span>' + H.esc(shown) + '</span>' : (shown ? '<span aria-hidden="true">' + H.esc(shown) + '</span>' : '') + '<span class="x-sr">' + H.esc(words) + '</span>') + '</li>';
   }
+  /* What the card adds from the Keeper's answers (concept round, 4 Dec), each only when answered:
+     the CR as how many share one ("6 per CR"), the curfew ("10 PM"), what the bills add to the price, the rating. */
+  function crFact(l) {
+    var rs = (l.rooms || []).filter(function (r) { return r.cr; }), sh = rs.filter(function (r) { return r.cr === 'shared'; });
+    var ns = sh.map(function (r) { return +r.per_cr || 0; }).filter(function (n) { return n >= 2; });
+    if (rs.length && !sh.length) return fact(H.duo('toilet'), t('Own CR'), t('Own CR'), 'cf-cr');
+    if (!ns.length) { var b = l.bath === 'own' ? t('Own CR') : t('Shared CR'); return fact(H.duo('toilet'), b, b, 'cf-cr'); }
+    var hi = Math.max.apply(null, ns), lo = Math.min.apply(null, ns);
+    var words = sh.length < rs.length ? t('Own CR in some rooms; in the others up to {n} people share one CR', { n: hi })
+      : lo < hi ? t('Up to {n} people share one CR', { n: hi }) : t('{n} people share one CR', { n: hi });
+    return fact(H.duo('toilet'), words, t('{n} per CR', { n: hi }), 'cf-cr');
+  }
+  function curfewFact(l) {
+    var h = parseInt((l.house || {}).curfew, 10); if (isNaN(h)) return '';
+    var ap = h % 24 < 12 ? 'AM' : 'PM', hh = h % 12 || 12;
+    return fact(H.duo('moon-stars'), t('Curfew: the gate closes at {time}', { time: hh + ':00 ' + ap }), hh + ' ' + ap, 'cf-cur');
+  }
+  var CARD_BILL = {
+    in: ['Bills included', 'Electricity and water are included in the rent'],
+    meter: ['+ own meter', 'Plus electricity on its own meter: you pay what you use'],
+    shared: ['+ shared bills', 'Plus electricity, split by the tenants'],
+  };
+  function billBit(l) {
+    var b = l.billsRaw || {}, k = b.electric === 'included' && b.water === 'included' ? 'in' : b.electric === 'meter' ? 'meter' : b.electric === 'shared' ? 'shared' : '';
+    if (!k) return '';
+    return '<span class="card-bill cb-' + k + '" title="' + H.esc(t(CARD_BILL[k][1])) + '"><span aria-hidden="true">' + H.esc(t(CARD_BILL[k][0])) + '</span><span class="x-sr">' + H.esc(t(CARD_BILL[k][1])) + '</span></span>';
+  }
+  function rateBit(l) {
+    var r = l.ratings; if (!r || r.overall == null) return '';
+    var words = t('{avg} out of 5 from {n} tenants', { avg: Number(r.overall).toFixed(1), n: r.n });
+    return '<span class="card-rate" title="' + H.esc(words) + '">' + H.duo('star') + '<b aria-hidden="true">' + Number(r.overall).toFixed(1) + '</b><span class="x-sr">' + H.esc(words) + '</span></span>';
+  }
   function cardShell(l, saved, href, school, media, slidesAttr, featured) {
-    var bath = l.bath === 'own' ? t('Own CR') : t('Shared CR');
     var kinds = roomKinds(l), title = A.cardTitle(l);
     var verified = A.markOn(l);
     var overBy = featured && S.max && l.price > S.max ? l.price - S.max : 0;
@@ -600,8 +643,10 @@
     var kindWords = kinds.map(function (k) { return t(k); }).join(', ');
     // Mixed shows both signs (the two-people icon already means "Shared room" in the room types)
     var who = GENDER_ICON[l.gender] && l.gender !== 'mixed' ? H.duo(GENDER_ICON[l.gender]) : H.duo('gender-female') + H.duo('gender-male');
+    var rate = rateBit(l);
+    // A fact that does not fit on the one line drops whole, last first (the ECStay check, then the room types).
     var facts = fact(who, H.genderLabel(l.gender), '', 'cf-who') +
-      fact(H.duo('toilet'), bath, bath, 'cf-cr') +
+      crFact(l) + curfewFact(l) +
       (kinds.length > 1 ? fact(kinds.map(function (k) { return H.duo(TYPE_ICON[k] || 'bed'); }).join(''), kindWords, '', 'cf-kinds') : '') +
       (!l.sample && l.reviewedAt ? fact(H.duo('check-circle'), t('Checked by ECStay on {date}', { date: new Date(l.reviewedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) }), '', 'cf-chk') : '');
     return '<article class="card' + (l.status === 'full' ? ' is-full' : '') + '" data-id="' + l.id + '">' +
@@ -613,11 +658,11 @@
       '<a class="card-body" href="' + href + '" data-link>' +
         '<h2 class="card-title"><span>' + H.esc(title) + '</span>' +
           (verified ? '<span class="card-seal" title="' + H.esc(t('Verified Keeper')) + '">' + H.duo('seal-check') + '<span class="x-sr">' + H.esc(t('Verified Keeper')) + '</span></span>' : '') + '</h2>' +
-        (title !== l.name ? '<p class="card-name">' + H.esc(l.name) + '</p>' : '') +
+        (title !== l.name || rate ? '<p class="card-name' + (rate ? ' has-rate' : '') + '"><span>' + (title !== l.name ? H.esc(l.name) : '') + '</span>' + rate + '</p>' : '') +
         '<p class="card-near" title="' + H.esc(walkFull) + '">' + H.duo('person-simple-walk') + '<span aria-hidden="true">' + H.esc(walkShort(l, school)) + '</span><span class="x-sr">' + H.esc(walkFull) + '</span></p>' +
         '<ul class="card-facts">' + facts + '</ul>' +
         // the price, or its range when the rooms cost different amounts; the money to move in is on the room page
-        '<p class="card-price"><b>' + H.priceText(l) + '</b> ' + H.esc(t('/ month')) + '</p>' +
+        '<p class="card-price"><span><b>' + H.priceText(l) + '</b> ' + H.esc(t('/ month')) + '</span>' + billBit(l) + '</p>' +
         (overBy ? '<p class="card-over">' + H.esc(t('{amt} over your budget', { amt: H.peso(overBy) })) + '</p>' : '') +
       '</a>' +
     '</article>';
@@ -700,6 +745,7 @@
     if (S.types.length) add(S.types.map(function (x) { return t(x); }).join(', '), function (s) { s.types = []; });
     if (S.gender) add(H.genderLabel(S.gender), function (s) { s.gender = ''; });
     S.amen.forEach(function (a) { add(t(HAVN_AMENITIES[a].label), function (s) { s.amen = s.amen.filter(function (x) { return x !== a; }); }); });
+    S.house.forEach(function (k) { add(t(HOUSE[k][0]), function (s) { s.house = s.house.filter(function (x) { return x !== k; }); }); });
     if (S.avail) add(t('Available now'), function (s) { s.avail = false; });
     var seen = {}, near = [];
     F.forEach(function (f) { f.list.forEach(function (l) { if (!seen[l.id]) { seen[l.id] = 1; near.push(l); } }); });
@@ -1126,6 +1172,7 @@
       var amen = Object.keys(HAVN_AMENITIES).filter(function (k) { return k !== 'shared-cr'; }).map(function (k) {
         return chipBtn(t(HAVN_AMENITIES[k].label), D.amen.indexOf(k) !== -1, 'data-f-amen="' + k + '"');
       }).join('');
+      var house = Object.keys(HOUSE).map(function (k) { return chipBtn(t(HOUSE[k][0]), D.house.indexOf(k) !== -1, 'data-f-house="' + k + '"'); }).join('');
       return '<section class="f-sec"><h3>' + H.esc(t('Price per month')) + '</h3>' +
           '<div class="range" style="--a:' + pct(D.min) + '%;--b:' + pct(D.max) + '%">' +
             '<div class="range-track"></div>' +
@@ -1136,7 +1183,9 @@
         '<section class="f-sec"><h3>' + H.esc(t('Near school')) + '</h3><div class="chip-wrap">' + schools + '</div></section>' +
         '<section class="f-sec"><h3>' + H.esc(t('Room type')) + '</h3><div class="chip-wrap">' + types + '</div></section>' +
         '<section class="f-sec"><h3>' + H.esc(t('Who can stay')) + '</h3><div class="chip-wrap">' + who + '</div></section>' +
-        '<section class="f-sec"><h3>' + H.esc(t('Amenities')) + '</h3><div class="chip-wrap">' + amen + '</div></section>';
+        '<section class="f-sec"><h3>' + H.esc(t('Amenities')) + '</h3><div class="chip-wrap">' + amen + '</div></section>' +
+        '<section class="f-sec"><h3>' + H.esc(t('Rules and bills')) + '</h3><div class="chip-wrap">' + house + '</div>' +
+          '<p class="f-note">' + H.esc(t('Only places whose Keeper answered these questions show here.')) + '</p></section>';
     }
     function pct(v) { return ((v - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100; }
     function rangeText() { return H.peso(D.min) + ' – ' + H.peso(D.max) + (D.max >= PRICE_MAX ? '+' : ''); }
@@ -1184,6 +1233,7 @@
       else if (b.hasAttribute('data-f-type')) { var x = b.getAttribute('data-f-type'), i = D.types.indexOf(x); if (i === -1) D.types.push(x); else D.types.splice(i, 1); refresh(); }
       else if (b.hasAttribute('data-f-gender')) { D.gender = b.getAttribute('data-f-gender'); refresh(); }
       else if (b.hasAttribute('data-f-amen')) { var a = b.getAttribute('data-f-amen'), j = D.amen.indexOf(a); if (j === -1) D.amen.push(a); else D.amen.splice(j, 1); refresh(); }
+      else if (b.hasAttribute('data-f-house')) { var hk = b.getAttribute('data-f-house'), hj = D.house.indexOf(hk); if (hj === -1) D.house.push(hk); else D.house.splice(hj, 1); refresh(); }
       else if (b.hasAttribute('data-f-clear')) { var keep = { saved: D.saved, sort: D.sort }; D = clone(DEFAULTS); D.saved = keep.saved; D.sort = keep.sort; D.min = PRICE_MIN; D.max = PRICE_MAX; refresh(); }
       else if (b.hasAttribute('data-f-apply')) { S = norm(D); dlg.close(); apply(true); }
     });
