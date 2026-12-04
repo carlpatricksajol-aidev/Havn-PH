@@ -7444,7 +7444,7 @@ html.mo-on .foot-sound { display: inline-flex; }
    scene.js kapiSleep), both sized by the page width up to 1440px, so he lies on its top at every width; on wider
    screens the hill sits in the middle and the edge beside it is flat. The space above the footer is his height (376
    of every 1440 units) and a little air. Printed dots on the evergreen, static. */
-#main .foot { margin-top: calc(min(26.2%, 377px) + 16px); background-image: radial-gradient(rgba(246,239,226,.08) 1px, transparent 1.4px); background-size: 6px 6px; }
+#main .foot { margin-top: calc(min(27.7%, 399px) + 16px); background-image: radial-gradient(rgba(246,239,226,.08) 1px, transparent 1.4px); background-size: 6px 6px; }
 #main .foot-edge { position: absolute; left: 50%; bottom: calc(100% - 1px); width: min(100%, 1440px); aspect-ratio: 1440 / 40; transform: translateX(-50%); pointer-events: none; }
 #main .foot-edge::before { content: ""; position: absolute; inset: 0; background-color: var(--evergreen);
   background-image: radial-gradient(rgba(246,239,226,.08) 1px, transparent 1.4px); background-size: 6px 6px;
