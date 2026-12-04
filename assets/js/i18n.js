@@ -1119,6 +1119,7 @@
       'Show the comment again': 'Ipakita ulit ang komento',
       'Comment hidden': 'Naitago ang komento',
       'Comment shown again': 'Ipinakita ulit ang komento',
+      'Checked': 'Nasuri',
       /* end of round 9 (lead) */
     },
   };

@@ -127,7 +127,7 @@
               '<p class="kz-fine">' + esc(t('Free to list. No card needed. About 10 minutes.')) + '</p>' +
             '</div>' +
             '<div class="kz-stage" aria-hidden="true">' +
-              '<div class="hx-house kz-house" id="kz-house" data-step="0"></div>' +
+              '<div class="kz-house" id="kz-house"></div>' +
               '<div class="kz-toasts" id="kz-toasts">' +
                 toast('JD', 'a1', 'Jessa', t('2 min ago'), t('Hi po! Is the bedspace still available?')) +
                 toast(H.duo('heart'), 'a2', t('{name} saved your place', { name: 'Angelica' }), '', 'Santos Ladies\' Boarding House') +
@@ -142,7 +142,7 @@
         '<section class="kz-story" id="kz-how" aria-labelledby="kz-how-t"><div class="x-shell">' +
           '<h2 id="kz-how-t" class="x-h2">' + esc(t('Four steps, and your door is open.')) + '</h2>' +
           '<div class="kz-storyin">' +
-            '<div class="kz-art" aria-hidden="true"><div class="hx-house" id="kz-story-house" data-step="0"></div></div>' +
+            '<div class="kz-art" id="kz-story-art" aria-hidden="true"></div>' +
             '<div class="kz-beats">' +
               beat(1, 'Tell us about your place', 'Tap the type of place and who can stay. Give it a name.', [['buildings', t('Boarding house')], ['gender-female', t('Female only')]]) +
               beat(2, 'Show the rooms', 'Add photos from your phone: the rooms, the CR and the outside.', [['camera', t('{n} photos on Free', { n: L.free.photos })], ['images', t('Up to {n} on Premium', { n: L.premium.photos })]]) +
@@ -205,20 +205,32 @@
   function bindLanding(host) {
     if (!window.Scene) return;
     var photos = housePhotos();
-    var hero = $('#kz-house', host);
-    hero.innerHTML = Scene.house({ night: true, bubbles: false, photos: photos });
-    Scene.onSeen(hero, function () { Scene.build(hero, 4, 420); }, '0px');
-    // the story: the house grows with the step in the middle of the screen
-    var sh = $('#kz-story-house', host), beats = $$('.kz-beat', host);
-    sh.innerHTML = Scene.house({ night: true, photos: photos.slice().reverse() });
-    if (!('IntersectionObserver' in window) || Scene.RM) { sh.setAttribute('data-step', 4); beats.forEach(function (b) { b.classList.add('on'); }); }
+    // the top: the Keeper's listing card builds itself once, beside the example notifications (Carl, 4 Dec: a card that
+    // floats and comes together, not a house with room photos in its windows)
+    var ho = Scene.listingDefaults(photos); ho.fit = .92;
+    var hero = $('#kz-house', host), hk = Scene.listingMount(hero, ho);
+    Scene.onSeen(hero, function () { Scene.listingBuild(hk, 360); }, '0px');
+    // the four steps: each step brings its own pieces into the card
+    var sk = Scene.listingMount($('#kz-story-art', host), Scene.listingDefaults(photos.slice(2))), beats = $$('.kz-beat', host);
+    if (Scene.RM) { Scene.listingStep(sk, 4); beats.forEach(function (b) { b.classList.add('on'); }); }
     else {
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (!e.isIntersecting) return; beats.forEach(function (b) { b.classList.toggle('on', b === e.target); }); sh.setAttribute('data-step', e.target.getAttribute('data-step')); });
-      // a step lights up in the middle of the screen; on a phone the house covers the top half, so just under it (Carl,
-      // 4 Dec: the step's number and title were behind the house when it changed)
-      }, { rootMargin: window.matchMedia('(max-width: 1023px)').matches ? '-54% 0px -44% 0px' : '-45% 0px -45% 0px' });
-      beats.forEach(function (b) { io.observe(b); });
+      // the step is the last one whose number has passed the middle of the screen (on a phone, just under the card, which
+      // covers the top half): read from where the page is, so a quick scroll never skips a step, and scrolling back up
+      // above step 1 sends the pieces out again
+      var nums = beats.map(function (b) { return $('.kz-n', b); }), cur = -1, raf = 0, narrow = window.matchMedia('(max-width: 1023px)');
+      var update = function () {
+        raf = 0;
+        if (!sk.isConnected) { window.removeEventListener('scroll', onScroll); return; }
+        var line = innerHeight * (narrow.matches ? .56 : .5), n = 0;
+        nums.forEach(function (x, i) { if (x.getBoundingClientRect().top < line) n = i + 1; });
+        if (n === cur) return;
+        cur = n;
+        beats.forEach(function (b, i) { b.classList.toggle('on', i + 1 === n); });
+        Scene.listingStep(sk, n);
+      };
+      var onScroll = function () { if (!raf) raf = requestAnimationFrame(update); };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      update();
     }
     // example notifications take turns: three at a time, one leaves at the top, the next comes in below
     var box = $('#kz-toasts', host), items = $$('.kz-toast', box), shown = 3, head = 0;

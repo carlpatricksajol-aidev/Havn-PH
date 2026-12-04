@@ -154,7 +154,7 @@
         '<h2 id="hm-kb-t" class="x-h2">' + esc(t('Have rooms to rent? List them free.')) + '</h2>' +
         '<p>' + esc(t('Renters near your place find you, save you and message you. We check every listing within a day.')) + '</p>' +
         '<a class="xb xb-brass xb-lg xb-shine" href="/list" data-link>' + esc(t('List my place')) + H.duo('arrow-right', 'go') + '</a></div>' +
-      '<div class="hm-kb-art hx-house" id="hm-house" data-step="0" aria-hidden="true"></div>' +
+      '<div class="hm-kb-art" id="hm-house" aria-hidden="true"></div>' +
     '</div></section>';
   }
 
@@ -276,9 +276,12 @@
       Scene.rotate($('#hm-rot', host));
       var house = $('#hm-house', host);
       if (house) {
-        var photos = api.list({}).slice(0, 5).map(function (l) { return H.photo(l.photos[0], 640); });
-        house.innerHTML = Scene.house({ night: true, photos: photos, price: H.peso(3500) + t('/mo'), bubbles: false });
-        Scene.onSeen(house, function () { Scene.build(house, 4, 420); }, '0px 0px -20% 0px');
+        // the Keeper's listing card comes together when the band is seen (Carl, 4 Dec: not a house with room photos in its
+        // windows); its pieces float in, then a renter saves it and writes
+        var photos = api.list({}).filter(function (l) { return l.photos && l.photos[0]; }).slice(0, 3).map(function (l) { return H.photo(l.photos[0], 640); });
+        var ko = Scene.listingDefaults(photos); ko.fit = .8;
+        var kv = Scene.listingMount(house, ko);
+        Scene.onSeen(house, function () { Scene.listingBuild(kv, 380); }, '0px 0px -20% 0px');
       }
       Scene.reveal(host);
       // the line of stops draws itself once, west to east, when it comes into view

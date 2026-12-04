@@ -5,6 +5,7 @@
  *                          (night after 6 pm Davao time, or as asked). Price pins can stand on the houses. Returns
  *                          { set(night), night(), rebuild(), destroy() }.
  *   Scene.house(opts)      the boarding house as an SVG string; CSS builds it by data-step 0-4 on its box
+ *   Scene.listingMount(el, o) the Keeper's listing card that builds itself (Become a Keeper, the home page's Keeper band)
  *                          (frame, walls, roof and windows with room photos, price tag, lights on and door open).
  *   Scene.kapi(wave)       Kapi the capybara, flat, in the scene's style.
  *   Scene.reveal(root)     items marked data-rv below the first screen rise in as they come into view.
@@ -382,6 +383,106 @@
    * Made by tools/c27_sleep.py in the redesign scratchpad. */
   S.kapiSleep = function () {
     return '<svg class="kapi-flat kp-sleep" viewBox="0 -358 1440 398" aria-hidden="true" focusable="false"><ellipse cx="494" cy="-245.3" rx="34" ry="30" fill="#B0763F" transform="rotate(-14 494 -245.3)"/><ellipse cx="490" cy="-241.3" rx="16" ry="13" fill="#7A4A26" transform="rotate(-14 494 -245.3)"/><path d="M170 15.8C162 5 153.5 -16.5 150 -36.9C146.5 -57.4 147.3 -84.1 149 -106.9C150.7 -129.6 151.5 -158.4 160 -173.6C168.5 -188.7 178.3 -191.8 200 -197.9C221.7 -204 258.3 -205.6 290 -210.3C321.7 -214.9 358.3 -220.5 390 -225.8C421.7 -231.1 446.7 -233.1 480 -242.1C513.3 -251.1 550 -267.1 590 -279.8C630 -292.5 671.7 -307.6 720 -318.5C768.3 -329.4 828.3 -340.1 880 -345.4C931.7 -350.8 986.7 -354.2 1030 -350.4C1073.3 -346.6 1108 -337.3 1140 -322.7C1172 -308.1 1199.7 -286.7 1222 -262.9C1244.3 -239.1 1262 -211.3 1274 -179.9C1286 -148.6 1291.7 -103.5 1294 -74.7C1296.3 -45.8 1293.3 -24.4 1288 -7.1C1282.7 10.3 1300 24.4 1262 29.3C1224 34.3 1143.7 24.4 1060 22.5C976.3 20.5 856.7 18 760 17.6C663.3 17.1 563.3 18.3 480 19.9C396.7 21.5 307 25.7 260 27C213 28.4 213 30.1 198 28.2C183 26.3 178 26.7 170 15.8Z" fill="#C98B4D"/><path d="M1030 15.6C997 -5.1 1028.3 -71.9 1046 -107.9C1063.7 -144 1104.3 -191.1 1136 -200.8C1167.7 -210.5 1213.7 -189.6 1236 -166.1C1258.3 -142.7 1268.7 -90.6 1270 -60.2C1271.3 -29.8 1284 3.7 1244 16.3C1204 28.9 1063 36.3 1030 15.6Z" fill="#B47A41"/><rect x="960" y="-12.4" width="170" height="38" rx="19" fill="#8A5A33"/><rect x="372" y="-10.9" width="124" height="36" rx="18" fill="#8A5A33"/><path d="M198 28.2C183 26.3 178 26.7 170 15.8C162 5 153.5 -16.5 150 -36.9C146.5 -57.4 147.3 -84.1 149 -106.9C150.7 -129.6 151.5 -158.4 160 -173.6C168.5 -188.7 178.3 -191.8 200 -197.9C230 -157.9 242 -31.8 198 28.2Z" fill="#B67C43"/><path d="M326 -159.8 Q356 -143.8 386 -159.8" stroke="#1B120B" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="174" cy="-154.4" rx="11" ry="7" fill="#3B2414" transform="rotate(-24 174 -154.4)"/><path d="M160 -19.6 Q176 -8.5 194 -19.6" stroke="#3B2414" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="318" cy="-75.4" rx="30" ry="17" fill="#E89A7C" opacity=".45"/><path d="M560 -283.8 C550 -151.8 560 -51.8 584 20.2 L624 20.2 C600 -51.8 592 -151.8 602 -291.8 Z" fill="#1D3F35"/><path d="M558 -157.8 L588 -45.8 Q554 -33.8 506 -51.8 Z" fill="#1D3F35"/><path d="M584 -291.8 L672 -325.8 L664 -273.8 Z" fill="#1D3F35"/><path d="M582 -289.8 L660 -261.8 L632 -245.8 Z" fill="#27503F"/><circle cx="584" cy="-289.8" r="16" fill="#27503F"/><g transform="translate(300 -238.1)"><circle r="34" fill="#CEA265"/><circle cx="-11.9" cy="-11.9" r="10.9" fill="#fff" opacity=".35"/><path d="M0 -34 C20.4 -68 57.8 -64.6 64.6 -47.6 C40.8 -30.6 17 -30.6 0 -34Z" fill="#33624F"/></g><g class="kp-z" fill="#73A08B" font-family="Bricolage Grotesque, Figtree, sans-serif" font-weight="800"><text x="150" y="-244.2" font-size="56">z</text><text x="196" y="-290.2" font-size="42" class="kp-z2">z</text></g></svg>';
+  };
+  /* ================= A listing that builds itself =================
+   * Carl, 4 Dec, about the boarding house with room photos in its windows: "what the heck is a house with a window of
+   * images of the rooms?", "think of something that will make it look luxury with a motion maybe something that floats
+   * and every scroll it completes a component". What a Keeper's four steps make is the card renters see, so that is
+   * what builds: its pieces float around an empty glass card (the name and who can stay, three photos, the price and
+   * the advance, the Checked seal) and each step brings its own pieces in. At step 4 the card straightens and lifts, and
+   * a renter saves it and writes.
+   *   var kv = Scene.listingMount(el, o)  el: a positioned box (the stage); o: Scene.listingDefaults(photos) or the same shape
+   *   Scene.listingStep(kv, n)            0 (every piece floating) to 4 (built, checked, a renter writes)
+   *   Scene.listingBuild(kv, ms)          steps 1 to 4 by themselves, ms apart (the home page and the top of /list)
+   * Each piece is laid out in the card by the page (so it lands exactly where it belongs), then pushed out by --dx/--dy
+   * to its spot in the stage (data-at, in % of the stage), with its own turn, size and depth; its step brings it home.
+   * Sizes are in --u, set by Scene.listingFit so the card fits its stage. CSS: .kv in havn.css. */
+  var LAT = { name: '57,7', c1: '87,25', c2: '89,38', p0: '13,24', p1: '9,52', p2: '18,79', price: '88,60', terms: '86,73', seal: '80,90' };
+  S.listingDefaults = function (photos) {
+    var T = window.t || function (s, v) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? v[k] : m; }); };
+    var ph = (photos || []).filter(Boolean);
+    ['r-e01d08dd', 'r-46550766', 'u-6a9f6d5f'].forEach(function (id) { if (ph.length < 3) ph.push(H.photo(id, 640)); });
+    return { photos: ph.slice(0, 3), name: 'Santos Ladies’ Boarding House', chips: [['buildings', T('Boarding house')], ['gender-female', T('Female only')]],
+      price: H.peso(3500), per: T('/ month'), terms: ['receipt', T('1 month advance')], seal: ['shield-check', T('Checked')],
+      save: ['heart', T('{n} saves', { n: 12 })], msg: { av: 'JD', name: 'Jessa', when: T('Just now'), text: T('Hi po! Is the bedspace still available?') } };
+  };
+  S.listing = function (o) {
+    var E = H.esc;
+    // g: the step that brings it in; r, s, z: its turn, size and depth while it floats; dl: its delay landing; bt: its bob
+    var piece = function (g, cls, at, r, s, z, dl, bt, inner) {
+      return '<span class="kv-p g' + g + ' ' + cls + '" data-at="' + at + '" style="--r:' + r + 'deg;--s:' + s + ';--z:' + z + ';--dl:' + dl + 'ms;--bt:' + bt + 's;--bd:-' + (bt * .6).toFixed(1) + 's"><i class="kv-b">' + inner + '</i></span>';
+    };
+    var chip = function (c) { return H.duo(c[0]) + '<span>' + E(c[1]) + '</span>'; };
+    return '<div class="kv" data-step="0" aria-hidden="true"><span class="kv-glow"></span><span class="kv-floor"></span>' +
+      '<div class="kv-float"><div class="kv-tilt"><div class="kv-card">' +
+        '<div class="kv-media"><span class="kv-slot-ph">' + H.duo('camera') + '</span>' +
+          piece(2, 'kv-ph', LAT.p0, -9, .5, 90, 160, 6.2, '<img src="' + E(o.photos[2]) + '" alt="" decoding="async">') +
+          piece(2, 'kv-ph', LAT.p1, 7, .46, 60, 80, 5.4, '<img src="' + E(o.photos[1]) + '" alt="" decoding="async">') +
+          piece(2, 'kv-ph', LAT.p2, -4, .5, 110, 0, 5.9, '<img src="' + E(o.photos[0]) + '" alt="" decoding="async">') +
+          piece(4, 'kv-seal', LAT.seal, -11, 1.35, 140, 0, 5.1, chip(o.seal)) +
+          '<span class="kv-x kv-save">' + chip(o.save) + '</span>' +
+        '</div>' +
+        '<div class="kv-body">' +
+          '<div class="kv-row kv-r-name"><span class="kv-slot"></span>' + piece(1, 'kv-name', LAT.name, 3, 1, 70, 0, 5.7, '<span>' + E(o.name) + '</span>') + '</div>' +
+          '<div class="kv-row kv-r-chips"><span class="kv-slot"></span>' + piece(1, 'kv-chip', LAT.c1, 6, 1, 90, 90, 5.2, chip(o.chips[0])) + piece(1, 'kv-chip', LAT.c2, -5, 1, 50, 170, 6.4, chip(o.chips[1])) + '</div>' +
+          '<div class="kv-row kv-r-price"><span class="kv-slot"></span>' + piece(3, 'kv-price', LAT.price, -4, 1, 100, 0, 5.5, '<b>' + E(o.price) + '</b><span>' + E(o.per) + '</span>') + '</div>' +
+          '<div class="kv-row kv-r-terms"><span class="kv-slot"></span>' + piece(3, 'kv-terms', LAT.terms, 5, 1, 60, 110, 6.1, chip(o.terms)) + '</div>' +
+        '</div>' +
+        '<div class="kv-x kv-msg"><span class="kv-av">' + E(o.msg.av) + '</span><div><b>' + E(o.msg.name) + '<em>' + E(o.msg.when) + '</em></b><span>' + E(o.msg.text) + '</span></div></div>' +
+      '</div></div></div></div>';
+  };
+  S.listingStep = function (kv, n) {
+    if (!kv) return;
+    kv.setAttribute('data-step', n);
+    for (var i = 1; i <= 4; i++) kv.classList.toggle('s' + i, i <= n);
+  };
+  S.listingBuild = function (kv, ms) {
+    if (RM) { S.listingStep(kv, 4); return; }
+    var n = +kv.getAttribute('data-step') || 0;
+    (function next() { if (!kv.isConnected || n >= 4) return; S.listingStep(kv, ++n); setTimeout(next, ms || 380); })();
+  };
+  // size the card to its stage, then measure where each piece lands and send it out to its spot
+  S.listingFit = function (kv) {
+    if (!kv || !kv.isConnected) return;
+    var st = kv.getBoundingClientRect();
+    if (!st.width || !st.height) return;
+    var fit = +kv.getAttribute('data-fit') || .7, card = kv.querySelector('.kv-card');
+    kv.classList.add('kv-m', 'kv-still');
+    kv.style.setProperty('--u', '1px');
+    var u = Math.min(st.width * fit * (st.width < 480 ? .92 : .8) / card.offsetWidth, st.height * fit / card.offsetHeight, 1.15);
+    kv.style.setProperty('--u', u.toFixed(3) + 'px');
+    // the spots are in % of a square around the card, 1.6 card-heights wide, cut to the stage: close to the card on a
+    // wide short stage (a tablet), the whole stage on a tall one
+    var ch = card.getBoundingClientRect().height, vw = Math.min(st.width, ch * 1.6), vh = Math.min(st.height, ch * 1.6);
+    var cx = st.left + st.width / 2, cy = st.top + st.height / 2;
+    [].forEach.call(kv.querySelectorAll('.kv-p'), function (p) {
+      var r = p.firstElementChild.getBoundingClientRect(), at = p.getAttribute('data-at').split(',');
+      p.style.setProperty('--dx', Math.round(cx + (at[0] / 100 - .5) * vw - r.left - r.width / 2) + 'px');
+      p.style.setProperty('--dy', Math.round(cy + (at[1] / 100 - .5) * vh - r.top - r.height / 2) + 'px');
+    });
+    kv.classList.remove('kv-m');
+    void kv.offsetWidth;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { kv.classList.remove('kv-still'); }); });
+  };
+  S.listingMount = function (el, o) {
+    if (!el) return null;
+    el.innerHTML = S.listing(o);
+    var kv = el.firstElementChild, w = 0, h = 0, tm;
+    if (o.fit) kv.setAttribute('data-fit', o.fit);
+    if (RM) S.listingStep(kv, 4);
+    // fit now, again once the stage has a size (a page shown later) or changes size, and once the fonts are in
+    var refit = function () { clearTimeout(tm); tm = setTimeout(function () { S.listingFit(kv); }, 90); };
+    if ('ResizeObserver' in window) {
+      var ro = new ResizeObserver(function (es) {
+        if (!kv.isConnected) { ro.disconnect(); return; }
+        var r = es[0].contentRect; if (Math.abs(r.width - w) < 1 && Math.abs(r.height - h) < 1) return;
+        w = r.width; h = r.height; refit();
+      });
+      ro.observe(kv);
+    } else window.addEventListener('resize', refit);
+    S.listingFit(kv);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { S.listingFit(kv); });
+    return kv;
   };
   S.leaf = function (kind, cls) {
     var svg = function (vb, inner) { return '<svg class="kpl kpl-' + kind + (cls ? ' ' + cls : '') + '" viewBox="' + vb + '" aria-hidden="true" focusable="false" overflow="visible">' + inner + '</svg>'; };

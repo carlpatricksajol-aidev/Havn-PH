@@ -7505,3 +7505,127 @@ html.mo-on .foot-sound { display: inline-flex; }
 .rc-stars i { width: 13px; height: 13px; background: var(--line2);
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 .rc-stars i.on { background: var(--b500); }
+
+/* ================= A listing that builds itself (scene.js Scene.listing) =================
+   Carl, 4 Dec: the boarding house with room photos in its windows made no sense, and its box "doesn't look good";
+   "something that will make it look luxury with a motion maybe something that floats and every scroll it completes a
+   component". The Keeper's own card floats in warm light on the evergreen, no box; its pieces float around it and each
+   step brings its own in. Sizes are in u (Scene.listingFit sets --u so the card fits its stage). Motion is transform,
+   opacity and colour only; with reduced motion the card is simply built. Written by tools/r28_kv.src.css (Nu = N*--u). */
+@property --amp { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.kv { --u: 1px; --peb: calc(26 * var(--u)) calc(20 * var(--u)) calc(28 * var(--u)) calc(18 * var(--u)) / calc(22 * var(--u)) calc(28 * var(--u)) calc(20 * var(--u)) calc(24 * var(--u)); position: absolute; inset: 0; }
+
+/* the light it floats in, and its shadow on the ground (the shadow does not bob) */
+.kv-glow { position: absolute; left: 50%; top: 50%; width: calc(620 * var(--u)); height: calc(620 * var(--u)); translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(206,162,101,.22), rgba(206,162,101,.07) 50%, rgba(206,162,101,0) 72%); opacity: .5; transition: opacity 1400ms ease; }
+.kv.s4 .kv-glow { opacity: 1; }
+.kv-floor { position: absolute; left: 50%; top: calc(50% + calc(214 * var(--u))); width: calc(330 * var(--u)); height: calc(50 * var(--u)); translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(4,14,10,.62), rgba(4,14,10,0)); scale: .8; opacity: .45; transition: scale 1200ms var(--ease-out), opacity 1200ms ease; }
+.kv.s1 .kv-floor { scale: 1; opacity: 1; }
+.kv.s4 .kv-floor { scale: .9; opacity: .8; }
+
+/* the card: glass and tilted while it is empty, ivory once it has a name, square to you once it is live */
+.kv-float { position: absolute; left: 50%; top: 50%; translate: -50% -50%; animation: kv-hover 7s ease-in-out infinite alternate; }
+@keyframes kv-hover { from { transform: translateY(calc(5 * var(--u))); } to { transform: translateY(calc(-6 * var(--u))); } }
+.kv-tilt { transform-style: preserve-3d; transform: perspective(1400px) rotateX(14deg) rotateY(-18deg) rotateZ(2.5deg); transition: transform 1300ms var(--ease-out); }
+.kv.s1 .kv-tilt { transform: perspective(1400px) rotateX(10deg) rotateY(-13deg) rotateZ(1.8deg); }
+.kv.s2 .kv-tilt { transform: perspective(1400px) rotateX(7deg) rotateY(-9deg) rotateZ(1.2deg); }
+.kv.s3 .kv-tilt { transform: perspective(1400px) rotateX(4deg) rotateY(-5deg) rotateZ(.6deg); }
+.kv.s4 .kv-tilt { transform: perspective(1400px) rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+.kv-card { position: relative; transform-style: preserve-3d; width: calc(300 * var(--u)); padding: calc(10 * var(--u)); border-radius: calc(30 * var(--u)); background-color: rgba(249,246,240,.05);
+  box-shadow: inset 0 0 0 1px rgba(249,246,240,.2); transition: background-color 900ms ease, box-shadow 900ms ease, translate 1300ms var(--ease-out); }
+.kv.s1 .kv-card { background-color: #FBF8F2; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 calc(64 * var(--u)) calc(96 * var(--u)) calc(-46 * var(--u)) rgba(3,12,9,.82), 0 calc(18 * var(--u)) calc(30 * var(--u)) calc(-18 * var(--u)) rgba(3,12,9,.5); }
+.kv.s4 .kv-card { translate: 0 calc(-10 * var(--u)); }
+
+/* the empty places on the card, filled as the pieces land */
+.kv-media { position: relative; transform-style: preserve-3d; aspect-ratio: 4 / 3; border-radius: var(--peb); background-color: rgba(249,246,240,.07); transition: background-color 900ms ease; }
+.kv.s1 .kv-media { background-color: #EEE6D6; }
+.kv-slot-ph { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; color: rgba(249,246,240,.4); transition: opacity 500ms ease, color 900ms ease; }
+.kv-slot-ph .di { width: calc(40 * var(--u)); height: calc(40 * var(--u)); --duo: currentColor; --duo-o: .2; }
+.kv.s1 .kv-slot-ph { color: #B5A98F; }
+.kv.s2 .kv-slot-ph { opacity: 0; }
+.kv-body { display: grid; gap: calc(8 * var(--u)); padding: calc(14 * var(--u)) calc(6 * var(--u)) calc(8 * var(--u)); transform-style: preserve-3d; }
+.kv-row { position: relative; display: flex; align-items: center; gap: calc(6 * var(--u)); min-height: calc(26 * var(--u)); transform-style: preserve-3d; }
+.kv-slot { position: absolute; left: 0; top: 50%; translate: 0 -50%; width: 74%; height: calc(13 * var(--u)); border-radius: 99px; background-color: rgba(249,246,240,.1); transition: opacity 500ms ease, background-color 900ms ease; }
+.kv.s1 .kv-slot { background-color: #EEE6D6; }
+.kv-r-chips .kv-slot { width: 84%; height: calc(27 * var(--u)); }
+.kv-r-price { min-height: calc(32 * var(--u)); margin-top: calc(3 * var(--u)); }
+.kv-r-price .kv-slot { width: 46%; height: calc(20 * var(--u)); }
+.kv-r-terms .kv-slot { width: 40%; height: calc(11 * var(--u)); }
+.kv.s1 :is(.kv-r-name, .kv-r-chips) .kv-slot, .kv.s3 :is(.kv-r-price, .kv-r-terms) .kv-slot { opacity: 0; }
+
+/* a piece: out in the air (its own turn, size, depth and slow bob), then home on the card */
+.kv-p { position: relative; display: inline-flex; --amp: calc(10 * var(--u)); translate: var(--dx, 0px) var(--dy, 0px) calc(var(--z, 0) * var(--u)); rotate: var(--r, 0deg); scale: var(--s, 1);
+  transition: translate 1050ms var(--ease-out) var(--dl, 0ms), rotate 1050ms var(--ease-out) var(--dl, 0ms), scale 1050ms var(--ease-out) var(--dl, 0ms), --amp 800ms ease var(--dl, 0ms); }
+.kv.s1 .g1, .kv.s2 .g2, .kv.s3 .g3, .kv.s4 .g4 { translate: 0px 0px 0px; rotate: 0deg; scale: 1; --amp: 0px; }
+.kv-b { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); white-space: nowrap; font-style: normal; animation: kv-bob var(--bt, 5.6s) ease-in-out var(--bd, 0s) infinite alternate;
+  transition: background-color 700ms ease var(--dl, 0ms), color 700ms ease var(--dl, 0ms), box-shadow 700ms ease var(--dl, 0ms), border-radius 1050ms var(--ease-out) var(--dl, 0ms); }
+@keyframes kv-bob { from { translate: 0 calc(var(--amp) * .5); } to { translate: 0 calc(var(--amp) * -.5); } }
+.kv-b .di { width: calc(16 * var(--u)); height: calc(16 * var(--u)); flex: none; }
+
+/* step 1: the name and who can stay */
+.kv-name .kv-b { font: 700 calc(17 * var(--u))/1.2 var(--f-disp); letter-spacing: -.01em; color: var(--ink); padding: calc(9 * var(--u)) calc(14 * var(--u)); margin-left: calc(-14 * var(--u)); border-radius: calc(14 * var(--u)); background-color: #FBF8F2; box-shadow: 0 calc(22 * var(--u)) calc(40 * var(--u)) calc(-18 * var(--u)) rgba(0,0,0,.65); }
+.kv.s1 .kv-name .kv-b { background-color: rgba(251,248,242,0); box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+.kv-chip .kv-b { font: 700 calc(12.5 * var(--u))/1 var(--f-text); color: var(--ink); padding: calc(7 * var(--u)) calc(11 * var(--u)) calc(7 * var(--u)) calc(9 * var(--u)); border-radius: 99px; background-color: #FBF8F2; box-shadow: 0 calc(18 * var(--u)) calc(34 * var(--u)) calc(-14 * var(--u)) rgba(0,0,0,.65); }
+.kv.s1 .kv-chip .kv-b { background-color: #EEE6D6; box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+
+/* step 2: three prints in the air become the card's photo */
+.kv-ph { position: absolute; inset: 0; display: block; }
+.kv-ph .kv-b { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: calc(12 * var(--u)); box-shadow: 0 0 0 calc(7 * var(--u)) #FBF8F2, 0 calc(34 * var(--u)) calc(56 * var(--u)) calc(-24 * var(--u)) rgba(0,0,0,.7); }
+.kv.s2 .kv-ph .kv-b { border-radius: var(--peb); box-shadow: 0 0 0 0 rgba(251,248,242,0), 0 0 0 0 rgba(0,0,0,0); }
+.kv-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* step 3: the price and the advance */
+.kv-price .kv-b { align-items: baseline; gap: calc(5 * var(--u)); font: 600 calc(13 * var(--u))/1 var(--f-text); color: rgba(251,248,242,.85); padding: calc(9 * var(--u)) calc(14 * var(--u)); margin-left: calc(-14 * var(--u)); border-radius: 99px; background-color: var(--b500); box-shadow: 0 calc(20 * var(--u)) calc(36 * var(--u)) calc(-16 * var(--u)) rgba(0,0,0,.65); }
+.kv-price b { font: 800 calc(23 * var(--u))/1 var(--f-disp); letter-spacing: -.02em; color: #FBF8F2; transition: color 700ms ease var(--dl, 0ms); }
+.kv.s3 .kv-price .kv-b { background-color: rgba(185,139,78,0); color: var(--ink3); box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+.kv.s3 .kv-price b { color: var(--ink); }
+.kv-terms .kv-b { font: 600 calc(12.5 * var(--u))/1 var(--f-text); color: var(--ink); padding: calc(7 * var(--u)) calc(11 * var(--u)) calc(7 * var(--u)) calc(9 * var(--u)); margin-left: calc(-9 * var(--u)); border-radius: 99px; background-color: #FBF8F2; box-shadow: 0 calc(18 * var(--u)) calc(34 * var(--u)) calc(-14 * var(--u)) rgba(0,0,0,.65); }
+.kv.s3 .kv-terms .kv-b { background-color: rgba(251,248,242,0); color: var(--ink3); box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+
+/* step 4: the seal is stamped on the photo, then a renter saves it and writes */
+.kv-seal { position: absolute; left: calc(10 * var(--u)); top: calc(10 * var(--u)); }
+.kv.s4 .kv-seal { transition: translate 900ms var(--ease-out), rotate 900ms var(--ease-out), scale 560ms cubic-bezier(.34, 1.56, .64, 1) 300ms, --amp 600ms ease; }
+.kv-seal .kv-b { font: 800 calc(12.5 * var(--u))/1 var(--f-text); color: #FBF8F2; padding: calc(7 * var(--u)) calc(11 * var(--u)) calc(7 * var(--u)) calc(8 * var(--u)); border-radius: 99px; background-color: var(--b500); box-shadow: 0 0 0 calc(4 * var(--u)) rgba(185,139,78,.3), 0 calc(16 * var(--u)) calc(30 * var(--u)) calc(-12 * var(--u)) rgba(0,0,0,.6); }
+.kv-seal .di { color: #FBF8F2; --duo: #FBF8F2; --duo-o: .3; }
+.kv-x { position: absolute; opacity: 0; translate: 0 calc(16 * var(--u)) calc(30 * var(--u)); transition: opacity 450ms ease, translate 900ms var(--ease-out); pointer-events: none; }
+.kv.s4 .kv-x { opacity: 1; translate: 0 0 calc(30 * var(--u)); }
+.kv-save { right: calc(10 * var(--u)); top: calc(10 * var(--u)); display: inline-flex; align-items: center; gap: calc(5 * var(--u)); padding: calc(7 * var(--u)) calc(11 * var(--u)) calc(7 * var(--u)) calc(9 * var(--u)); border-radius: 99px; background: #FBF8F2; color: var(--ink); font: 800 calc(12.5 * var(--u))/1 var(--f-text); box-shadow: 0 calc(16 * var(--u)) calc(30 * var(--u)) calc(-12 * var(--u)) rgba(0,0,0,.55); }
+.kv-save .di { width: calc(16 * var(--u)); height: calc(16 * var(--u)); color: var(--b600); --duo: var(--b500); --duo-o: .9; }
+.kv.s4 .kv-save { transition-delay: 750ms; }
+.kv-msg { left: calc(-60 * var(--u)); bottom: calc(-58 * var(--u)); width: calc(254 * var(--u)); display: grid; grid-template-columns: auto 1fr; gap: calc(10 * var(--u)); align-items: center; padding: calc(11 * var(--u)) calc(13 * var(--u)); border-radius: calc(18 * var(--u)); background: #FBF8F2; color: var(--ink); box-shadow: 0 calc(30 * var(--u)) calc(54 * var(--u)) calc(-22 * var(--u)) rgba(0,0,0,.75); }
+.kv.s4 .kv-msg { transition-delay: 1150ms; animation: kv-hover 6s ease-in-out 2.2s infinite alternate; }
+.kv-msg .kv-av { width: calc(34 * var(--u)); height: calc(34 * var(--u)); border-radius: 50%; display: grid; place-items: center; background: #A2753D; color: #fff; font: 800 calc(12 * var(--u))/1 var(--f-text); }
+.kv-msg b { display: block; font: 800 calc(13.5 * var(--u))/1.25 var(--f-text); }
+.kv-msg b em { font: 700 calc(11 * var(--u))/1 var(--f-text); font-style: normal; color: var(--ink3); margin-left: calc(6 * var(--u)); }
+.kv-msg div > span { display: block; font-size: calc(13 * var(--u)); line-height: 1.35; color: var(--ink2); }
+
+/* measuring (Scene.listingFit): every piece where the layout puts it, nothing turned or moving */
+.kv-m .kv-float, .kv-m .kv-b, .kv-m .kv-msg { animation: none !important; }
+.kv-m .kv-float, .kv-m .kv-tilt { transform: none !important; }
+.kv-m .kv-card { translate: none !important; }
+.kv-m .kv-p { translate: none !important; rotate: none !important; scale: none !important; }
+.kv-still, .kv-still * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .kv-float, .kv-b, .kv.s4 .kv-msg { animation: none; }
+  .kv, .kv * { transition: none !important; }
+}
+
+/* where it is used: Become a Keeper's four steps (beside the steps, sticky), the top of Become a Keeper (finished, beside
+   the example notifications), the home page's band for Keepers */
+.kz-art { background: none; border-radius: 0; overflow: visible; aspect-ratio: 1 / 1; }
+/* the top of Become a Keeper: the example notifications in a column on the left, just over the card's edge */
+.kz-stage .kv-x { display: none; }
+.kz-stage .kz-house { inset: 0 -3% 4% 36%; }
+.kz-stage .kz-toasts { left: -4%; top: 4%; width: min(300px, 62%); }
+.hm-kb-art { height: 430px; }
+@media (max-width: 1023px) {
+  /* the steps scroll under it here: the page's own colour, fading out at its foot */
+  .kz-art { aspect-ratio: auto; background: linear-gradient(var(--e900) calc(100% - 28px), rgba(20,48,42,0)); }
+  .hm-kb-art { height: 340px; }
+  /* too narrow for the notifications beside it: the card alone, with its own saves and message */
+  .kz-stage .kz-house { inset: 0 0 8%; }
+  .kz-stage .kz-toasts { display: none; }
+  .kz-stage .kv-save { display: inline-flex; }
+  .kz-stage .kv-msg { display: grid; }
+}
