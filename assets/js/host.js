@@ -215,7 +215,9 @@
     else {
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (e) { if (!e.isIntersecting) return; beats.forEach(function (b) { b.classList.toggle('on', b === e.target); }); sh.setAttribute('data-step', e.target.getAttribute('data-step')); });
-      }, { rootMargin: '-45% 0px -45% 0px' });
+      // a step lights up in the middle of the screen; on a phone the house covers the top half, so just under it (Carl,
+      // 4 Dec: the step's number and title were behind the house when it changed)
+      }, { rootMargin: window.matchMedia('(max-width: 1023px)').matches ? '-54% 0px -44% 0px' : '-45% 0px -45% 0px' });
       beats.forEach(function (b) { io.observe(b); });
     }
     // example notifications take turns: three at a time, one leaves at the top, the next comes in below

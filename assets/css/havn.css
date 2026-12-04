@@ -5088,7 +5088,9 @@ body.is-kz .site-header .acct-btn { background: rgba(255,255,255,.07); border-co
 body.is-kz #view-page { background: var(--e900); }
 
 /* ---------- /list ---------- */
-.kz { background: var(--e900); color: #F6EFE2; overflow: hidden; }
+/* clip, not hidden: hidden makes .kz a scroll box and the story's house (.kz-art, sticky) stops sticking (Carl, 4 Dec:
+   "this supposedly be an interactive right? I think it's not working"); browsers without clip keep hidden */
+.kz { background: var(--e900); color: #F6EFE2; overflow: hidden; overflow: clip; }
 .kz .x-h2 { color: #F6EFE2; }
 .kz-hero { position: relative; isolation: isolate; overflow: hidden; }
 .kz-glow { position: absolute; z-index: -1; border-radius: 50%; filter: blur(10px); pointer-events: none; }
@@ -5203,6 +5205,9 @@ body.is-kz .foot { margin-top: 0; }
   .kz-stage { justify-self: center; max-width: 520px; }
   .kz-art { position: sticky; top: 64px; z-index: 2; aspect-ratio: auto; height: min(44vh, 400px); }
   .kz-beat { min-height: 56vh; align-content: start; padding-top: 22px; }
+  /* the house covers the top half here: a step you have passed fades out instead of peeking above it (host.js lights a
+     step when it reaches just under the house) */
+  .kz-beat:has(~ .kz-beat.on) { opacity: 0; }
   .kz-bento { grid-template-columns: 1fr 1fr; }
   .kz-bt-a { grid-row: auto; grid-column: span 2; }
   .kz-plans { grid-template-columns: repeat(2, 1fr); }
