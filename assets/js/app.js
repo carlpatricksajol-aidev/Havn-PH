@@ -854,7 +854,8 @@
         var alt = L.near.length ? L.near.slice(0, 6) : HAVN_LISTINGS.filter(function (l) { return l.status !== 'full'; }).slice(0, 3);
         altRooms = alt;
         var typed = S.q && one;   // only a typed search, and nothing is called that
-        box.innerHTML = '<div class="empty empty-none">' + emptyIcon(typed ? 'magnifying-glass' : 'sliders-horizontal') + '<h2>' + H.esc(typed ? t('Nothing found for “{q}”', { q: S.q }) : t('No boarding houses match your filters')) + '</h2>' +
+        // Nothing matches: Kapi peeks over the note (the one place on /rooms he shows, concept round, 4 Dec).
+        box.innerHTML = '<div class="empty empty-none">' + (window.Scene && Scene.kapiPose ? '<span class="rx-art rx-peek" aria-hidden="true">' + Scene.kapiPose('peek') + '</span>' : emptyIcon(typed ? 'magnifying-glass' : 'sliders-horizontal')) + '<h2>' + H.esc(typed ? t('Nothing found for “{q}”', { q: S.q }) : t('No boarding houses match your filters')) + '</h2>' +
           '<p>' + H.esc(typed ? t('Check the spelling, or search for a school, a mall or a barangay.') : help.length ? t('Take one filter off to see rooms:') : bud ? t('The lowest price listed is {p} a month.', { p: H.peso(bud) }) :
             S.place ? t('Try removing the school filter or raising your budget.') : t('Try fewer filters or a higher budget.')) + '</p>' +
           (help.length ? '<ul class="empty-drop">' + help.map(function (f, i) {
@@ -1360,7 +1361,9 @@
       var id = save.getAttribute('data-save');
       var on = H.saved.toggle(id);
       // Saving gets a short pop of the heart (any heart: a card, a room page's Save); taking it off does not.
-      H.toast(on ? t('Saved') : t('Remove from saved'));
+      // The first save on this device says where saved rooms go, with Kapi: no account is needed for them.
+      if (on && !H.store.get('ecs-first-save', false)) { H.store.set('ecs-first-save', true); H.kapiToast(t('Saved. Your saved rooms wait under Saved, in this browser. No account needed.')); }
+      else H.toast(on ? t('Saved') : t('Remove from saved'));
       return;
     }
     if (e.target.closest('[data-sound]')) { if (window.Motion) Motion.setSound(!Motion.soundOn()); return; }

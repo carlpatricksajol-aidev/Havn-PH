@@ -1104,6 +1104,9 @@
       'who lives in the house': 'sino ang nakatira sa bahay',
       'what each photo shows': 'ano ang makikita sa bawat litrato',
       'Answer them': 'Sagutin',
+      'Saved. Your saved rooms wait under Saved, in this browser. No account needed.': 'Na-save na. Nasa Saved ang mga na-save mong kwarto, sa browser na ito. Hindi kailangan ng account.',
+      '{name} is live': 'Live na ang {name}',
+      'Renters can find it in search now. See it the way they do, or send the link to people looking for a room.': 'Makikita na ito ng mga umuupa sa paghahanap. Tingnan ito gaya ng nakikita nila, o ipadala ang link sa mga naghahanap ng kwarto.',
       /* end of round 9 (lead) */
     },
   };

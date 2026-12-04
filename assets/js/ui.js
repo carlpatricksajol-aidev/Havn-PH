@@ -122,10 +122,20 @@
   var toastTimer;
   H.toast = function (msg) {
     var el = document.getElementById('toast');
-    el.textContent = msg;
+    el.textContent = msg; el.classList.remove('toast-kapi');
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+  };
+  /* The same note with Kapi peeking over it, for a first time that is worth a moment (concept: Kapi's few moments).
+     It stays a little longer, as it says a little more. */
+  H.kapiToast = function (msg) {
+    var el = document.getElementById('toast');
+    if (!(window.Scene && Scene.kapiPose)) return H.toast(msg);
+    el.innerHTML = '<span class="tk-kapi" aria-hidden="true">' + Scene.kapiPose('peek') + '</span><span>' + H.esc(msg) + '</span>';
+    el.classList.add('toast-kapi', 'show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 4600);
   };
 
   H.copy = function (text) {

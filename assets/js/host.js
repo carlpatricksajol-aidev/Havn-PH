@@ -648,7 +648,7 @@
     if (!d.p.mobile) row('<b>' + esc(t('Add your mobile number')) + '</b>', '<p class="kx-row-s">' + esc(t('So we can reach you about your listings.')) + '</p>', go('/host/profile', 'Add'));
     // A listing already named above (a draft to finish, changes to make) is not listed a second time.
     var rest = d.main.concat(d.drafts).filter(function (l) { return !named[l.id]; }), show = rest.slice(0, 5);
-    return '<section class="kx-sec"><div class="kx-sec-h"><h2>' + esc(t('Waiting for you')) + '</h2>' +
+    return liveNote() + '<section class="kx-sec"><div class="kx-sec-h"><h2>' + esc(t('Waiting for you')) + '</h2>' +
         (d.kt.length ? '<button type="button" class="kx-more" data-tab="messages">' + esc(t('All messages')) + '</button>' : '') + '</div>' +
         (rows.length ? '<ul class="kx-card kx-rows">' + rows.join('') + '</ul>' +
           (d.waiting.length > 5 ? '<p class="kx-muted">' + esc(t('{n} renters are waiting for your reply.', { n: d.waiting.length })) + '</p>' : '') :
@@ -660,6 +660,20 @@
         (show.length ? '<ul class="kx-card kl-list">' + show.map(function (l) { return listingRow(l, false); }).join('') + '</ul>' : emptyListings()) +
       '</section>' : '');
   }
+  /* Kapi's "your listing is live" moment: once per place, in its first 14 days live, with the two things a Keeper does
+     next (see it as renters do, share the link). Closing it, or using either button, keeps it closed on this device. */
+  function liveNote() {
+    var seen = H.store.get('ecs-live-seen', {}) || {};
+    var l = dash.ls.filter(function (x) { return x.status === 'live' && !seen[x.id] && x.published_at && Date.now() - new Date(x.published_at).getTime() < 14 * 864e5; })[0];
+    if (!l) return '';
+    return '<div class="kx-live" role="region" data-live="' + esc(l.id) + '" aria-labelledby="kx-live-t"><span class="kx-live-k" aria-hidden="true">' + (window.Scene && Scene.kapi ? Scene.kapi(true) : '') + '</span>' +
+      '<div class="kx-live-b"><h2 id="kx-live-t">' + esc(t('{name} is live', { name: l.name || t('Untitled listing') })) + '</h2>' +
+        '<p>' + esc(t('Renters can find it in search now. See it the way they do, or send the link to people looking for a room.')) + '</p>' +
+        '<div class="kx-live-do"><button type="button" class="btn btn-ghost btn-sm" data-go="/room/' + esc(l.id) + '?mine=1">' + H.duo('eye') + '<span>' + esc(t('See it as a renter')) + '</span></button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-copy="/room/' + esc(l.id) + '">' + H.duo('copy') + '<span>' + esc(t('Copy link')) + '</span></button></div></div>' +
+      '<button type="button" class="kx-live-x" data-live-x aria-label="' + esc(t('Close')) + '">' + H.icon('x') + '</button></div>';
+  }
+  function liveSeen(id) { var s = H.store.get('ecs-live-seen', {}) || {}; s[id] = 1; H.store.set('ecs-live-seen', s); }
   // The renter questions a listing has not answered, in form order: [the form step, what is missing].
   function missingAnswers(l) {
     var r = l.rules || {}, b = l.bills || {}, out = [];
@@ -883,8 +897,10 @@
         var on = menu && $(menu + ' [aria-current="page"]', d.host); if (on) on.focus({ preventScroll: true });
       }
       else if ((b = e.target.closest('[data-filter]'))) { d.filter = b.getAttribute('data-filter'); paintDash(); var f = $('.kx-chips [aria-pressed="true"]', d.host); if (f) f.focus(); }
-      else if ((b = e.target.closest('[data-go]'))) go(b.getAttribute('data-go'));
+      else if ((b = e.target.closest('[data-live-x]'))) { var lv = b.closest('[data-live]'); liveSeen(lv.getAttribute('data-live')); lv.remove(); }
+      else if ((b = e.target.closest('[data-go]'))) { if (b.closest('[data-live]')) liveSeen(b.closest('[data-live]').getAttribute('data-live')); go(b.getAttribute('data-go')); }
       else if ((b = e.target.closest('[data-copy]'))) {
+        if (b.closest('[data-live]')) liveSeen(b.closest('[data-live]').getAttribute('data-live'));
         var url = location.origin + b.getAttribute('data-copy');
         (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { H.toast(t('Link copied')); }).catch(function () { window.prompt(t('Copy link'), url); });
       }
@@ -2064,8 +2080,9 @@
           if (p.full_name && p.mobile) return;
           return ECS.saveProfile({ full_name: p.full_name || name.slice(0, 80), mobile: p.mobile || mob, joined_as: p.joined_as || 'renter' }).then(function () { if (ECS.user && !ECS.user.name) { ECS.user.name = p.full_name || name; document.dispatchEvent(new CustomEvent('ecs:auth')); } });
         }).catch(function () {});
-        // Sent: their message as a sent bubble, a check, who has it and what happens next.
-        $('.dlg-body', root).innerHTML = '<div class="inq-done iq-sent">' +
+        // Sent: their message as a sent bubble, a check, who has it and what happens next. Kapi and his bird peek over
+        // the sent message (a moment from the concept); never beside the safety line under it.
+        $('.dlg-body', root).innerHTML = '<div class="inq-done iq-sent">' + (window.Scene && Scene.kapiPose ? '<span class="iq-kapi" aria-hidden="true">' + Scene.kapiPose('bird') + '</span>' : '') +
           '<div class="iq-thread"><p class="iq-bub">' + esc(body || t('(no message)')) + '</p>' +
             '<p class="iq-tick">' + H.duo('check-circle') + '<span>' + esc(l.sample ? t('Sent to the ECStay team') : keeper ? t('Sent to {name}', { name: keeper }) : t('Sent to the Keeper')) + '</span></p></div>' +
           '<h3>' + esc(t('Message sent')) + '</h3><p>' + esc(l.sample ? t('The ECStay team will reply here in Messages, or by text.') : t('The Keeper can reply here in Messages, or by text or call.')) + '</p>' +
