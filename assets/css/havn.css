@@ -7613,3 +7613,53 @@ html.mo-on .foot-sound { display: inline-flex; }
 .e9-cele-kv .kv-seal .kv-b { font-size: calc(15 * var(--u)); padding: calc(8 * var(--u)) calc(13 * var(--u)) calc(8 * var(--u)) calc(10 * var(--u)); }
 .e9-cele-kv .kv-seal .di { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
 @media (max-width: 760px) { .e9-cele-scene { height: clamp(236px, 36vh, 300px); } }
+
+/* ================= c34 (5 Dec): "Do you own a boarding house?" (landlord.js) in the new look =================
+   The photo side is evergreen with the Keeper's listing card coming together on it (Scene.listing, as on /list and
+   the home page's Keeper band), labelled as an example; no spaced-capitals line; Bricolage heading; duotone icons in
+   brass tiles; pill buttons. The card's own motion lives in .kv (r28_kv); the pop-up keeps its rise and stagger. */
+.ll-ask-card { border-radius: 28px; background: var(--paper); }
+.ll-ask-media { height: 236px; background: var(--e800) radial-gradient(rgba(246,239,226,.08) 1px, transparent 1.4px) 0 0 / 6px 6px; }
+.ll-ask-media::after { content: none; }
+.ll-ask-kv { position: absolute; inset: 12px 8px 30px; }
+.ll-ask-ex { position: absolute; right: 18px; bottom: 12px; z-index: 3; font: 700 12px/1 var(--f-text); color: #88A397; }
+.ll-ask-body { padding: 24px 22px 18px; }
+.ll-ask h2 { margin: 0 0 10px; font: 800 29px/1.02 var(--f-disp); letter-spacing: -.028em; font-variation-settings: "opsz" 72; color: var(--ink); text-wrap: balance; }
+.ll-ask-lead { font: 400 15.5px/1.55 var(--f-text); color: var(--ink2); }
+.ll-ask-points { gap: 10px; }
+.ll-ask-points li { gap: 12px; font: 550 15px/1.35 var(--f-text); color: var(--ink); }
+.ll-ask-pi { width: 38px; height: 38px; border-radius: 12px; background: var(--b100); box-shadow: none; }
+.ll-ask-pi .di { width: 21px; height: 21px; color: var(--e700); --duo: var(--b500); --duo-o: .5; }
+.ll-ask-btns { gap: 2px; margin-top: 22px; }
+.ll-ask-go { height: 56px; min-height: 0; border-radius: 999px; background: var(--bg); box-shadow: none; font: 700 16.5px/1 var(--f-text); letter-spacing: 0; transition: transform 140ms var(--ease-out); }
+.ll-ask-go:hover { filter: none; box-shadow: none; }
+.ll-ask-go .i { transition: transform 220ms var(--ease-out); }
+.ll-ask-go:hover .i { transform: none; }
+@media (hover: hover) and (pointer: fine) { .ll-ask-go:hover .go { transform: translateX(3px); } }
+.ll-ask-no { min-height: 48px; border-radius: 999px; font: 650 15px/1 var(--f-text); color: var(--ink2); }
+.ll-ask-no:hover { color: var(--ink); background: var(--linen2); }
+.ll-ask-call { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); font: 400 14px/1.4 var(--f-text); color: var(--ink3); }
+.ll-ask-call a { font: 700 14.5px/1 var(--f-text); color: var(--e700); }
+.ll-ask-call .i { color: var(--b600); }
+@media (max-width: 759px) {
+  .ll-ask-points { margin-top: 14px; }
+  .ll-ask-pi { width: 34px; height: 34px; border-radius: 11px; }
+  .ll-ask-pi .di { width: 19px; height: 19px; }
+}
+@media (max-width: 759px) and (max-height: 700px) {
+  .ll-ask-media { height: 172px; }
+  .ll-ask-kv { inset: 6px 6px 22px; }
+  .ll-ask h2 { font-size: 25px; }
+}
+@media (min-width: 760px) {
+  .ll-ask-card { border-radius: 32px; min-height: 580px; }
+  .ll-ask-media { width: 46%; height: auto; }
+  .ll-ask-kv { inset: 40px 10px 54px 58px; }   /* room on the left for the renter's message, which hangs off the card */
+  .ll-ask-ex { right: 26px; bottom: 22px; }
+  .ll-ask-body { padding: 56px 50px 40px; }
+  .ll-ask h2 { font-size: 38px; margin: 0 0 12px; }
+  .ll-ask-lead { font-size: 16.5px; }
+  .ll-ask-points { margin-top: 26px; gap: 14px; }
+  .ll-ask-points li { font-size: 15.5px; }
+  .ll-ask-btns { margin-top: 30px; }
+}

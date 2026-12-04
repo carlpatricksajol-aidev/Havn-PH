@@ -860,7 +860,7 @@
       'Can I visit on Saturday morning?': 'Pwede po ba akong bumisita sa Sabado ng umaga?',
       '{n} views this week': '{n} view ngayong linggo',
       'Up from {n} last week.': 'Mula {n} noong nakaraang linggo.',
-      'Example notifications': 'Halimbawa ng mga abiso',
+      'Example notifications': 'Halimbawa ng mga abiso', 'Example listing': 'Halimbawang listing',
       'Four steps, and your door is open.': 'Apat na hakbang, at bukas na ang pinto mo.',
       'Tap the type of place and who can stay. Give it a name.': 'I-tap ang uri ng lugar at kung sino ang pwedeng tumira. Bigyan ito ng pangalan.',
       'Show the rooms': 'Ipakita ang mga kwarto',
