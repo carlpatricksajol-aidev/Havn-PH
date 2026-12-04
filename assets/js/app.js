@@ -896,7 +896,8 @@
   function footHtml() {
     var a = function (href, label) { return '<a href="' + href + '" data-link>' + H.esc(t(label)) + '</a>'; };
     return '<footer class="foot">' +
-      (window.Scene && Scene.kapiPose ? '<div class="foot-kapi" aria-hidden="true">' + Scene.leaf('sprig', 'fk-sprig') + Scene.kapiPose('nap') + Scene.leaf('leaf', 'fk-leaf') + '</div>' : '') +
+      // the footer starts at a hill, with Kapi asleep along it (scene.js kapiSleep)
+      (window.Scene && Scene.kapiSleep ? '<div class="foot-edge" aria-hidden="true">' + Scene.kapiSleep() + '</div>' : '') +
       '<div class="foot-in">' +
         '<nav class="foot-cols" aria-label="' + H.esc(t('Site')) + '">' +
           '<div>' + a('/about', 'About') + a('/help', 'Help') + a('/contact', 'Contact') +
