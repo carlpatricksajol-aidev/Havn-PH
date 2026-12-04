@@ -2,7 +2,8 @@
  *   Today     the team's work for the day: listings to review (1 day promised), new leads, open messages, plans
  *             ending, Keepers who stopped half way, newest sign-ups
  *   Leads     every renter message as a card on a board: New → Contacted → Viewing set → Moved in → Closed
- *   Listings  every listing with its Keeper and status; approve or send back from here
+ *   Listings  every listing with its Keeper and status; approve or send back from here; what a live place has not
+ *             answered yet; once the ratings are on, the rating comments, each with Hide / Show again
  *   People    everyone who signed up: Keepers (with listing counts) and renters (with messages sent)
  *   Messages  contact-form messages; reply by email, mark done
  * Data comes from accounts.js (ECS.adminData, ECS.setLead, ECS.setContact, ECS.review). */
@@ -10,6 +11,13 @@
   var AV = (window.AdminView = {});
   var STAGES = [['new', 'New'], ['contacted', 'Contacted'], ['viewing', 'Viewing set'], ['moved_in', 'Moved in'], ['closed', 'Closed']];
   var LSTATUS = { draft: 'Draft', review: 'In review', changes: 'Needs changes', live: 'Live', paused: 'Paused', removed: 'Removed' };
+  // The Keeper's answers to the concept-round questions (4 Dec), in the words the listing form uses
+  var BILL = { included: 'Included in rent', meter: 'Own meter', shared: 'Shared, split by tenants' };
+  var WIFI = { included: 'Included in rent', extra: 'Extra charge', none: 'No Wi-Fi' };
+  var OVERNIGHT = { no: 'Not allowed', family: 'Family only', yes: 'Allowed' };
+  var ONSITE = { keeper: 'The Keeper lives here', caretaker: 'A caretaker lives here', no: 'No one lives in the house' };
+  var FLOOD = { no: 'No', street: 'Yes, the street only', inside: 'Yes, water came inside' };
+  var PART = { room: 'Room', bed: 'Bed', cr: 'CR', kitchen: 'Kitchen', common: 'Common area', outside: 'Outside and gate', street: 'Street' };
   function esc(s) { return H.esc(s); }
   function day(d) { return d ? new Date(d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : ''; }
   function tab() { var x = new URLSearchParams(location.search).get('tab'); return /^(today|review|checks|leads|listings|people|messages|insights)$/.test(x) ? x : 'today'; }
@@ -70,7 +78,7 @@
         }).join('') + '</nav>' +
         '<p class="kh-nav-foot"><a href="/host" data-link>' + esc(t('My own Keeper home')) + '</a><span>' + esc(ECS.who(ECS.user)) + '</span></p></aside>' +
       '<div class="adm-page"><header class="adm-head"><div><h1>' + esc(t(TITLE[cur])) + '</h1><p class="adm-sub">' + esc(t(SUB[cur])) + '</p></div>' + tools + '</header>' +
-        '<div class="adm-body">' + (cur === 'today' ? todayTab(d, listById, profById, nList) : cur === 'review' ? review(d, profById) : cur === 'checks' ? checksTab(d, listById, profById) : cur === 'insights' ? insights(d) : cur === 'leads' ? leads(d, listById, profById) : cur === 'listings' ? listings(d, profById) : cur === 'people' ? people(d, nList, nLead) : messages(d)) + '</div>' +
+        '<div class="adm-body">' + (cur === 'today' ? todayTab(d, listById, profById, nList) : cur === 'review' ? review(d, profById) : cur === 'checks' ? checksTab(d, listById, profById) : cur === 'insights' ? insights(d) : cur === 'leads' ? leads(d, listById, profById) : cur === 'listings' ? listings(d, profById) + ratingComments(d, listById) : cur === 'people' ? people(d, nList, nLead) : messages(d)) + '</div>' +
       '</div></div>';
     var hdr = document.querySelector('.site-header'); if (hdr) host.querySelector('.adm').style.setProperty('--kh-top', hdr.offsetHeight + 'px');
     if (!host._admBound) { host._admBound = true; bind(host); }
@@ -199,23 +207,33 @@
       var mobile = l.contact_mobile || k.mobile || '';
       var fact = function (label, value) { return value ? '<div><dt>' + esc(t(label)) + '</dt><dd>' + value + '</dd></div>' : ''; };
       var RULE = { allowed: 'Allowed', daytime: 'Daytime only', none: 'Not allowed', yes: 'Allowed', no: 'Not allowed', outside: 'Outside only' };
-      var ruleTxt = [['visitors', 'Visitors'], ['cooking', 'Cooking'], ['pets', 'Pets'], ['smoking', 'Smoking']].map(function (r) { return rules[r[0]] ? t(r[1]) + ': ' + t(RULE[rules[r[0]]] || rules[r[0]]) : ''; }).filter(Boolean).concat(rules.curfew ? [t('Curfew') + ': ' + rules.curfew] : []).join(' · ');
+      var ruleTxt = [['visitors', 'Visitors'], ['cooking', 'Cooking'], ['pets', 'Pets'], ['smoking', 'Smoking']].map(function (r) { return rules[r[0]] ? t(r[1]) + ': ' + t(RULE[rules[r[0]]] || rules[r[0]]) + (r[0] === 'visitors' && rules.visitors_until ? ' (' + t('until {time}', { time: rules.visitors_until }) + ')' : '') : ''; }).filter(Boolean)
+        .concat(rules.curfew ? [t('Curfew') + ': ' + rules.curfew + (rules.gate_open ? ', ' + t('Gate opens') + ' ' + rules.gate_open : '')] : [])
+        .concat([t('Overnight guests') + ': ' + (rules.overnight ? t(OVERNIGHT[rules.overnight] || rules.overnight) : t('Not answered'))]).join(' · ');
+      var said = function (map, v) { return v ? esc(t(map[v] || v)) : '<span class="rvc-none">' + esc(t('Not answered')) + '</span>'; };
+      var billTxt = [['Electricity', bills.electric, BILL], ['Water', bills.water, BILL], ['Wi-Fi', bills.wifi, WIFI]].map(function (x) {
+        return esc(t(x[0])) + ': ' + said(x[2], x[1]) + (x[0] === 'Electricity' && x[1] === 'shared' && Number(bills.electric_amount) > 0 ? ' ' + esc('(' + t('about {p}', { p: H.peso(bills.electric_amount) }) + ')') : '');
+      }).join(' · ');
       return '<article class="rvc" data-id="' + esc(l.id) + '">' +
         '<header class="rvc-h"><div><p class="rvc-n">' + esc(t('{n} of {m}', { n: i + 1, m: q.length })) + '</p><h2>' + esc(l.name || t('Untitled listing')) + '</h2>' +
           '<p class="rvc-meta">' + esc([l.place_type ? t(l.place_type) : '', l.gender ? H.genderLabel(l.gender) : '', l.area].filter(Boolean).join(' · ')) + '</p></div>' +
           '<span class="aq-flag' + (late ? ' late' : '') + '">' + esc(late ? t('Waiting {time}: over 1 day', { time: since(at) }) : t('Waiting {time}', { time: since(at) })) + '</span></header>' +
         '<div class="rvc-photos n' + Math.min(ph.length, 5) + '">' + ph.slice(0, 5).map(function (x, j) {
-          return '<a href="' + esc(x.url || x) + '" target="_blank" rel="noopener" aria-label="' + esc(t('Photo {n}', { n: j + 1 })) + '"><img src="' + esc(x.url || x) + '" alt="" loading="lazy">' + (j === 4 && ph.length > 5 ? '<i>+' + (ph.length - 5) + '</i>' : '') + '</a>';
+          return '<a href="' + esc(x.url || x) + '" target="_blank" rel="noopener" aria-label="' + esc(t('Photo {n}', { n: j + 1 })) + '"><img src="' + esc(x.url || x) + '" alt="" loading="lazy">' + (j === 4 && ph.length > 5 ? '<i>+' + (ph.length - 5) + '</i>' : '') +
+            '<span class="rvc-part' + (x.part ? '' : ' none') + '">' + esc(x.part ? t(PART[x.part] || x.part) : t('Not said')) + '</span></a>';
         }).join('') + '</div>' +
         '<div class="rvc-cols"><div class="rvc-main">' +
-          '<h3>' + esc(t('Rooms and prices')) + '</h3><ul class="rvc-rooms">' + (l.rooms || []).map(function (x) { return '<li><span>' + esc(t(x.type)) + '</span><b>' + esc(H.peso(x.price)) + '</b><small>' + esc(t('{n} available', { n: x.count })) + '</small></li>'; }).join('') + '</ul>' +
+          '<h3>' + esc(t('Rooms and prices')) + '</h3><ul class="rvc-rooms">' + (l.rooms || []).map(function (x) { return '<li><span>' + esc(t(x.type)) + '</span><b>' + esc(H.peso(x.price)) + '</b><small>' + esc([t('{n} available', { n: x.count }), x.per_room >= 2 ? t('{n} in one room', { n: x.per_room }) : '',
+            x.cr === 'own' ? t('Own CR') : x.cr === 'shared' && x.per_cr >= 2 ? t('{n} people per CR', { n: x.per_cr }) : t('CR: not said')].filter(Boolean).join(' · ')) + '</small></li>'; }).join('') + '</ul>' +
           '<h3>' + esc(t('Description')) + '</h3><p class="rvc-desc">' + esc(l.description || '') + '</p>' +
           '<dl class="rvc-facts">' +
             fact('Address', esc(l.address || '') + ' <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=' + l.lat + '&mlon=' + l.lng + '#map=18/' + l.lat + '/' + l.lng + '">' + esc(t('Check the pin')) + '</a>') +
             fact('Move-in cost', esc(t('{a} advance, {d} deposit', { a: l.advance_months == null ? '?' : l.advance_months, d: l.deposit_months == null ? '?' : l.deposit_months }))) +
-            fact('Bills', esc([bills.electric ? t('Electricity') + ': ' + bills.electric : '', bills.water ? t('Water') + ': ' + bills.water : ''].filter(Boolean).join(' · '))) +
+            fact('Bills', billTxt) +
             fact('Amenities', esc((l.amenities || []).map(function (a) { return (window.HAVN_AMENITIES && HAVN_AMENITIES[a] && t(HAVN_AMENITIES[a].label)) || a; }).join(', '))) +
             fact('Rules', esc(ruleTxt)) +
+            fact('Who lives in the house?', said(ONSITE, rules.onsite)) +
+            fact('Has the street flooded in the last 2 years?', said(FLOOD, rules.flood)) +
           '</dl></div>' +
         '<aside class="rvc-side"><div class="rvc-keeper"><h3>' + esc(t('Keeper')) + '</h3><b>' + esc(k.full_name || t('(no name yet)')) + '</b>' +
             (mobile ? '<a href="tel:' + esc(mobile) + '">' + H.icon('phone') + '<span>' + esc(ECS.showMobile(mobile)) + '</span></a>' : '') +
@@ -341,6 +359,29 @@
 
   /* ---- Listings: the ones that matter first; half-started drafts sit behind their own filter ---- */
   var listFilter = 'active';
+  // A live place made before the concept-round questions: what it has not answered yet (its Keeper sees the same on
+  // their Keeper home, with a button to answer)
+  function missingLine(l) {
+    var m = ECS.missingAnswers(l);
+    return m.length ? '<small class="tbl-miss">' + esc(t('Not answered yet: {list}.', { list: m.map(function (x) { return t(x[1]); }).join(', ') })) + '</small>' : '';
+  }
+
+  /* ---- Rating comments (only once the ratings are on): newest first, with the stars, the place and the date, never the
+   * renter's name. Hide one that breaks the rules (a name, a phone number, abuse); its stars still count. ---- */
+  function ratingComments(d, listById) {
+    if (!ECS.ratingsOn) return '';
+    var rs = d.ratings || [];
+    var row = function (r) {
+      var l = listById[r.listing_id] || {};
+      return '<li class="rc' + (r.hidden ? ' is-hidden' : '') + '" data-rating="' + esc(r.id) + '"><div class="rc-top"><span class="rc-stars" role="img" aria-label="' + esc(t('{n} out of 5', { n: r.overall })) + '">' +
+        [1, 2, 3, 4, 5].map(function (i) { return '<i' + (i <= r.overall ? ' class="on"' : '') + '></i>'; }).join('') + '</span><b>' + esc(l.name || t('Untitled listing')) + '</b><small>' + esc(day(r.created_at)) + '</small>' +
+        (r.hidden ? '<span class="pill st-paused">' + esc(t('Hidden')) + '</span>' : '') + '</div><p>' + esc(r.comment) + '</p>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-rating-hide="' + (r.hidden ? '0' : '1') + '">' + esc(t(r.hidden ? 'Show the comment again' : 'Hide the comment')) + '</button></li>';
+    };
+    return '<section class="adm-rc"><h2>' + esc(t('Rating comments')) + '</h2><p class="adm-sub">' + esc(t('Hide a comment that names someone, gives a phone number or is abusive. Its stars still count.')) + '</p>' +
+      (rs.length ? '<ul class="rc-list">' + rs.map(row).join('') + '</ul>' : '<p class="host-empty-line">' + esc(t('No comments yet.')) + '</p>') + '</section>';
+  }
+
   function listings(d, profById) {
     if (!d.listings.length) return '<p class="host-empty-line">' + esc(t('No listings yet. When a Keeper starts one, it appears here.')) + '</p>';
     var views = {}; ((d.insights || {}).listings || []).forEach(function (x) { views[x.listing_id] = x; });
@@ -363,7 +404,8 @@
         return '<tr data-id="' + esc(l.id) + '"><td class="tbl-main">' + (cover ? '<img src="' + esc(cover.url || cover) + '" alt="" loading="lazy">' : '<span class="tbl-noimg">' + H.icon('home') + '</span>') +
           '<span><b>' + esc(l.name || t('Untitled listing')) + '</b><small>' + esc([l.area, price ? t('from {p} a month', { p: H.peso(price) }) : '', (l.photos || []).length + ' ' + t('photos')].filter(Boolean).join(' · ')) + '</small></span></td>' +
           '<td><b>' + esc(k.full_name || k.email || '') + '</b><small>' + esc(ECS.showMobile(l.contact_mobile || k.mobile || '')) + '</small></td>' +
-          '<td><span class="pill st-' + l.status + '">' + esc(t(LSTATUS[l.status])) + '</span>' + (l.status === 'draft' ? '<small>' + esc(t('{n} of 6 steps done', { n: ECS.stepsDone(l) })) + '</small>' : '<small>' + esc(day(l.updated_at)) + '</small>') + '</td>' +
+          '<td><span class="pill st-' + l.status + '">' + esc(t(LSTATUS[l.status])) + '</span>' + (l.status === 'draft' ? '<small>' + esc(t('{n} of 6 steps done', { n: ECS.stepsDone(l) })) + '</small>' : '<small>' + esc(day(l.updated_at)) + '</small>') +
+            (l.status === 'live' || l.status === 'paused' ? missingLine(l) : '') + '</td>' +
           '<td class="tbl-num">' + (l.status === 'live' || l.status === 'paused' ? '<b>' + ((v && v.views) || 0) + '</b><small>' + esc(t('{n} saves', { n: (v && v.saves) || 0 })) + '</small>' : '<span class="tbl-none">–</span>') + '</td>' +
           '<td class="tbl-plan">' + planCell(l, !!idOk[l.owner_id]) + '</td>' +
           '<td class="tbl-act">' + (l.status === 'review' ? '<a class="btn btn-primary btn-sm" href="' + esc(location.pathname) + '?tab=review" data-adm-go data-link>' + esc(t('Review')) + '</a>' :
@@ -551,6 +593,10 @@
       else if ((b = e.target.closest('[data-msg-done]'))) {
         var li = b.closest('.msg');
         ECS.setContact(li.getAttribute('data-id'), { status: li.classList.contains('is-done') ? 'new' : 'done' }).then(function () { return reload(host); }).catch(function (x) { H.toast(x.message); });
+      } else if ((b = e.target.closest('[data-rating-hide]'))) {
+        var hide = b.getAttribute('data-rating-hide') === '1'; b.disabled = true; rev++;
+        ECS.hideRating(b.closest('[data-rating]').getAttribute('data-rating'), hide).then(function () { H.toast(t(hide ? 'Comment hidden' : 'Comment shown again')); return reload(host); })
+          .catch(function (x) { b.disabled = false; H.toast(x.message); });
       } else if ((b = e.target.closest('[data-unpublish]'))) {
         if (!window.confirm(t('Take this listing down? Renters will no longer see it.'))) return;
         ECS.review(b.closest('tr').getAttribute('data-id'), 'removed', null).then(function () { H.toast(t('Listing taken down')); return reload(host); }).catch(function (x) { H.toast(x.message); });

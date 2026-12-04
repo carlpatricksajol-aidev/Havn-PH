@@ -675,16 +675,7 @@
   }
   function liveSeen(id) { var s = H.store.get('ecs-live-seen', {}) || {}; s[id] = 1; H.store.set('ecs-live-seen', s); }
   // The renter questions a listing has not answered, in form order: [the form step, what is missing].
-  function missingAnswers(l) {
-    var r = l.rules || {}, b = l.bills || {}, out = [];
-    if (!r.flood) out.push(['location', 'flooding on the street']);
-    if ((l.rooms || []).some(function (x) { return !ECS.roomShareDone(x); })) out.push(['rooms', 'how many share a room and a CR']);
-    if (!b.electric || !b.water || !b.wifi) out.push(['rooms', 'how bills are paid']);
-    if (!r.overnight) out.push(['amenities', 'overnight guests']);
-    if (!r.onsite) out.push(['amenities', 'who lives in the house']);
-    if ((l.photos || []).some(function (p) { return p && !p.part; })) out.push(['photos', 'what each photo shows']);
-    return out;
-  }
+  function missingAnswers(l) { return ECS.missingAnswers(l); }
   function numf(n) { return Number(n || 0).toLocaleString('en-PH'); }
   function emptyListings() {
     return '<p class="kx-card kx-none"><span>' + esc(t('You have no listing yet.')) + ' <a href="/host/new" data-link>' + esc(t('Add a listing')) + '</a></span></p>';

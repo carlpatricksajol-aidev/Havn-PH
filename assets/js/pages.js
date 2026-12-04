@@ -21,7 +21,7 @@ window.ECS_PAGES = {
 <ol class="ab-steps">
 <li><span><b>Search near where you need to be.</b> A school (AdDU, UM, USeP, SPC, HCDC, DDC or UP Mindanao) or a place like Gmall, SM Lanang, Abreeza or SPMC.</span></li>
 <li><span><b>Narrow it down.</b> By budget, room type, who can stay, and what the room has: aircon, own CR, Wi-Fi.</span></li>
-<li><span><b>Open a room.</b> Its photos, monthly price, what it costs to move in, the house rules and its pin on the map. Sign in to save the ones you like.</span></li>
+<li><span><b>Open a room.</b> Its photos, monthly price, what it costs to move in, the house rules and its pin on the map. Tap the heart to save the ones you like. No account needed.</span></li>
 <li><span><b>Ask the Keeper.</b> Send a message through ECStay and arrange a visit.</span></li>
 <li><span><b>See the room, then pay the Keeper directly.</b> ECStay is free for renters.</span></li>
 </ol>
@@ -48,7 +48,7 @@ window.ECS_PAGES = {
 </dl>
 
 <h2>Meet Kapi</h2>
-<p>Kapi the capybara, in his evergreen bandana, is our concierge. He waves you in at the bottom of the home page.</p>
+<p>Kapi the capybara, in his evergreen bandana, is our concierge. On your first visit he waves you in from the river on the home page, and he naps at the foot of the pages.</p>
 <p>Questions? See <a href="/help">Help</a> or <a href="/contact">write to us</a>.</p>
 `,
   },
@@ -120,14 +120,13 @@ window.ECS_PAGES = {
 
 <section id="stay-safe">
 <h2>Stay safe</h2>
-<ul>
-<li><strong>Always see the room before you pay.</strong> Check the room, the CR, the water and the locks.</li>
-<li><strong>Never pay a reservation fee to someone you have not met</strong>, however much they rush you.</li>
-<li><strong>Check the exact address.</strong> The place you visit should match the pin and the photos.</li>
-<li><strong>Bring a friend</strong> when you visit, and tell someone where you are going.</li>
-<li><strong>Get it in writing</strong>, with a receipt for every payment.</li>
-<li><strong>Report a suspicious listing</strong>, or anyone asking you to pay ECStay, through the <a href="/contact">contact form</a>.</li>
-</ul>
+<p>The usual scam is a reservation fee for a room that is not real. Three steps, in the order they happen, keep you clear of it.</p>
+<ol class="ab-steps ss-steps">
+<li><span><b>We check the listing.</b> Before a place goes live, we check its photos, its price with the upfront costs, and its pin on the map, against our <a href="/listing-standards">listing standards</a>. Our check is not a visit.</span></li>
+<li><span><b>You visit first.</b> Ask the Keeper for a time. Check the room, the CR, the water and the locks, and that the place matches the pin and the photos. Bring a friend, and tell someone where you are going.</span></li>
+<li><span><b>Then you pay.</b> Pay the Keeper directly, only after your visit. Never pay a reservation fee to someone you have not met, however much they rush you. Get the rent, advance, deposit and bills in writing, with a receipt for every payment.</span></li>
+</ol>
+<p class="ss-report"><strong>Something feels wrong?</strong> Report the listing, or anyone asking you to pay ECStay, through the <a href="/contact">contact form</a>. ECStay never takes payments.</p>
 </section>
 `,
   },

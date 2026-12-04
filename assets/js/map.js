@@ -226,7 +226,8 @@
           el.addEventListener('mouseenter', function () { opts.onHover && opts.onHover(p.id, true); });
           el.addEventListener('mouseleave', function () { opts.onHover && opts.onHover(p.id, false); });
         }
-        return new ml.Marker({ element: el, anchor: el.classList.contains('pin') ? 'bottom' : 'center' }).setLngLat(f.geometry.coordinates);
+        // a price tag is a leaf tag: its sharp bottom-left corner stands on the room's spot
+        return new ml.Marker({ element: el, anchor: el.classList.contains('pin') ? 'bottom-left' : 'center' }).setLngLat(f.geometry.coordinates);
       }
 
       function sync() {
@@ -323,9 +324,10 @@
         paintStates();
         var html = opts.cardHtml(l);
         if (window.matchMedia('(min-width: 1024px)').matches) {
-          // Pins stand on the exact spot (tail tip = location), so a popup above clears the pin.
-          var off = { center: [0, 0], top: [0, 10], bottom: [0, -40], left: [34, -17], right: [-34, -17],
-            'top-left': [12, 10], 'top-right': [-12, 10], 'bottom-left': [12, -40], 'bottom-right': [-12, -40] };
+          // A tag's sharp corner is the exact spot and the tag reaches up and to the right of it (about 32 by 90px
+          // at most), so a popup above, or to its right, clears the tag.
+          var off = { center: [0, 0], top: [0, 10], bottom: [0, -42], left: [100, -17], right: [-12, -17],
+            'top-left': [12, 10], 'top-right': [-12, 10], 'bottom-left': [12, -42], 'bottom-right': [-12, -42] };
           popup = new ml.Popup({ offset: off, closeButton: true, maxWidth: '280px', className: 'room-popup', focusAfterOpen: false })
             .setLngLat([l.lng, l.lat]).setHTML(html).addTo(map);
           popup.on('close', function () { if (selectedId === id) { selectedId = null; paintStates(); } popup = null; });

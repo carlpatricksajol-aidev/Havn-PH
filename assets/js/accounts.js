@@ -65,6 +65,18 @@
   // Concept round (Carl, 4 Dec): who shares a room and a CR. Bedspaces and shared rooms say how many sleep in one room;
   // every kind of room says whether its CR is its own or shared, and by how many people.
   ECS.SHARED_TYPES = ['Bedspace', 'Shared room'];
+  // The concept-round questions a listing has not answered yet, as [editor step, words], in the editor's order. The
+  // Keeper home names them on a live place made before the questions; the admin's listings table shows the same.
+  ECS.missingAnswers = function (l) {
+    var r = l.rules || {}, b = l.bills || {}, out = [];
+    if (!r.flood) out.push(['location', 'flooding on the street']);
+    if ((l.rooms || []).some(function (x) { return !ECS.roomShareDone(x); })) out.push(['rooms', 'how many share a room and a CR']);
+    if (!b.electric || !b.water || !b.wifi) out.push(['rooms', 'how bills are paid']);
+    if (!r.overnight) out.push(['amenities', 'overnight guests']);
+    if (!r.onsite) out.push(['amenities', 'who lives in the house']);
+    if ((l.photos || []).some(function (p) { return p && !p.part; })) out.push(['photos', 'what each photo shows']);
+    return out;
+  };
   ECS.roomShareDone = function (x) { return (ECS.SHARED_TYPES.indexOf(x.type) < 0 || x.per_room >= 2) && (x.cr === 'own' || (x.cr === 'shared' && x.per_cr >= 2)); };
   ECS.stepsDone = function (l) { return ECS.STEPS.filter(function (s) { return s.done(l); }).length; };
   ECS.ready = function (l) { return ECS.stepsDone(l) === ECS.STEPS.length; };
@@ -448,6 +460,7 @@
       adminInsights: function () { return fail(t('The admin workspace works with real accounts only.')); },
       countSite: function () { return Promise.resolve(); },
       adminData: function () { return fail(t('The admin workspace works with real accounts only.')); },
+      hideRating: function () { return fail(t('The admin workspace works with real accounts only.')); },
       setLead: function () { return fail(t('The admin workspace works with real accounts only.')); },
       setContact: function () { return fail(t('The admin workspace works with real accounts only.')); },
       liveListings: function () {
@@ -698,9 +711,13 @@
             c.from('profiles').select('*').order('created_at', { ascending: false }).limit(1000).then(check),
             c.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(300).then(check),
             c.from('keeper_checks').select('*').order('sent_at', { ascending: false }).limit(200).then(check).catch(function () { return []; }),
+            // Rating comments, for hiding one that breaks the rules (only once the ratings are on; never the renter's name)
+            ECS.ratingsOn ? c.from('ratings').select('id,listing_id,overall,comment,hidden,created_at').not('comment', 'is', null).order('created_at', { ascending: false }).limit(300).then(check).catch(function () { return []; }) : [],
           ]);
-        }).then(function (r) { return { inquiries: r[0], listings: r[1], profiles: r[2], contacts: r[3], checks: r[4] || [] }; });
+        }).then(function (r) { return { inquiries: r[0], listings: r[1], profiles: r[2], contacts: r[3], checks: r[4] || [], ratings: r[5] || [] }; });
       },
+      // Admins: hide a rating's comment, or show it again (the stars stay either way). supabase/pending/ratings.sql
+      hideRating: function (id, hide) { return client().then(function (c) { return c.rpc('hide_rating', { rating: id, hide: !!hide }); }).then(check); },
       setLead: function (id, patch) {
         var row = { updated_at: new Date().toISOString() }; ['status', 'admin_note'].forEach(function (k) { if (k in patch) row[k] = patch[k]; });
         return client().then(function (c) { return c.from('inquiries').update(row).eq('id', id).select().single(); }).then(check);

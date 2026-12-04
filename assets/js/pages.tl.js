@@ -29,7 +29,7 @@
 <ol class="ab-steps">
 <li><span><b>Maghanap malapit sa lugar na kailangan mong puntahan.</b> Isang school (AdDU, UM, USeP, SPC, HCDC, DDC o UP Mindanao) o lugar tulad ng Gmall, SM Lanang, Abreeza o SPMC.</span></li>
 <li><span><b>Paliitin ang pagpipilian.</b> Ayon sa budget, uri ng kwarto, sino ang puwedeng tumira, at kung ano ang mayroon sa kwarto: aircon, sariling CR, Wi-Fi.</span></li>
-<li><span><b>Buksan ang isang kwarto.</b> Makikita ang mga litrato, buwanang presyo, magkano ang kailangan para makalipat, ang patakaran sa bahay at ang pin nito sa mapa. Mag-sign in para ma-save ang mga gusto mo.</span></li>
+<li><span><b>Buksan ang isang kwarto.</b> Makikita ang mga litrato, buwanang presyo, magkano ang kailangan para makalipat, ang patakaran sa bahay at ang pin nito sa mapa. I-tap ang puso para ma-save ang mga gusto mo. Hindi kailangan ng account.</span></li>
 <li><span><b>Tanungin ang Keeper.</b> Magpadala ng mensahe sa ECStay at pag-usapan kung kailan ka bibisita.</span></li>
 <li><span><b>Tingnan muna ang kwarto, saka magbayad nang direkta sa Keeper.</b> Libre ang ECStay para sa mga renter.</span></li>
 </ol>
@@ -56,7 +56,7 @@
 </dl>
 
 <h2>Kilalanin si Kapi</h2>
-<p>Si Kapi ang kapibara, suot ang evergreen niyang bandana, ang concierge namin. Kinakawayan ka niya sa ibaba ng home page para pumasok.</p>
+<p>Si Kapi ang kapibara, suot ang evergreen niyang bandana, ang concierge namin. Sa una mong pagbisita, kinakawayan ka niya mula sa ilog sa home page, at natutulog siya sa ibaba ng mga page.</p>
 <p>May tanong? Tingnan ang <a href="/help">Tulong</a> o <a href="/contact">sumulat sa amin</a>.</p>
 `,
     },
@@ -127,14 +127,13 @@
 
 <section id="stay-safe">
 <h2>Mag-ingat</h2>
-<ul>
-<li><strong>Laging tingnan muna ang kwarto bago magbayad.</strong> I-check ang kwarto, ang CR, ang tubig at ang mga kandado.</li>
-<li><strong>Huwag kailanman magbayad ng reservation fee sa taong hindi mo pa nakakaharap nang personal</strong>, kahit gaano ka pa nila madaliin.</li>
-<li><strong>I-check ang eksaktong address.</strong> Dapat tugma sa pin at sa mga litrato ang lugar na pupuntahan mo.</li>
-<li><strong>Magsama ng kaibigan</strong> pagbisita mo, at sabihin sa iba kung saan ka pupunta.</li>
-<li><strong>Ipasulat ang napagkasunduan</strong>, at humingi ng resibo sa bawat bayad.</li>
-<li><strong>I-report ang kahina-hinalang listing</strong>, o sinumang nagsasabing magbayad ka sa ECStay, sa <a href="/contact">contact form</a>.</li>
-</ul>
+<p>Ang karaniwang scam ay reservation fee para sa kwartong hindi totoo. Tatlong hakbang, sa pagkakasunod na nangyayari ang mga ito, ang naglalayo sa iyo rito.</p>
+<ol class="ab-steps ss-steps">
+<li><span><b>Sinusuri namin ang listing.</b> Bago lumabas ang isang lugar, tinitingnan namin ang mga litrato nito, ang presyo kasama ang babayaran sa paglipat, at ang pin nito sa mapa, ayon sa aming <a href="/listing-standards">pamantayan sa listing</a>. Hindi pagbisita ang pagsusuri namin.</span></li>
+<li><span><b>Bumisita ka muna.</b> Magtanong sa Keeper kung kailan ka puwedeng pumunta. I-check ang kwarto, ang CR, ang tubig at ang mga kandado, at kung tugma ang lugar sa pin at sa mga litrato. Magsama ng kaibigan, at sabihin sa iba kung saan ka pupunta.</span></li>
+<li><span><b>Saka ka magbayad.</b> Direktang magbayad sa Keeper, pagkatapos lang ng pagbisita mo. Huwag kailanman magbayad ng reservation fee sa taong hindi mo pa nakakaharap nang personal, kahit gaano ka pa nila madaliin. Ipasulat ang upa, advance, deposit at bayarin, at humingi ng resibo sa bawat bayad.</span></li>
+</ol>
+<p class="ss-report"><strong>May kakaiba ba?</strong> I-report ang listing, o sinumang nagsasabing magbayad ka sa ECStay, sa <a href="/contact">contact form</a>. Hindi kailanman tumatanggap ng bayad ang ECStay.</p>
 </section>
 `,
     },

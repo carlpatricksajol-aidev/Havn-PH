@@ -1107,6 +1107,18 @@
       'Saved. Your saved rooms wait under Saved, in this browser. No account needed.': 'Na-save na. Nasa Saved ang mga na-save mong kwarto, sa browser na ito. Hindi kailangan ng account.',
       '{name} is live': 'Live na ang {name}',
       'Renters can find it in search now. See it the way they do, or send the link to people looking for a room.': 'Makikita na ito ng mga umuupa sa paghahanap. Tingnan ito gaya ng nakikita nila, o ipadala ang link sa mga naghahanap ng kwarto.',
+      'Not said': 'Hindi sinabi',
+      'CR: not said': 'CR: hindi sinabi',
+      'Not answered': 'Hindi pa nasasagot',
+      'Hidden': 'Nakatago',
+      '{n} out of 5': '{n} sa 5',
+      'Rating comments': 'Mga komento sa rating',
+      'Hide a comment that names someone, gives a phone number or is abusive. Its stars still count.': 'Itago ang komentong may pangalan ng tao, may numero ng telepono o mapang-abuso. Bilang pa rin ang mga bituin nito.',
+      'No comments yet.': 'Wala pang komento.',
+      'Hide the comment': 'Itago ang komento',
+      'Show the comment again': 'Ipakita ulit ang komento',
+      'Comment hidden': 'Naitago ang komento',
+      'Comment shown again': 'Ipinakita ulit ang komento',
       /* end of round 9 (lead) */
     },
   };
