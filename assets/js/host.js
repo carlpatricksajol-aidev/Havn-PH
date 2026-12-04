@@ -1158,7 +1158,7 @@
   function openEditor(host, l, prefill) {
     var steps = ECS.STEPS, cur = 0, saveT = 0, pending = {}, picker = null, saving = null, seen = {}, visited = {}, leaveStep = null;
     var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    var navHtml = null, liveHtml = null, lastDone = null, houseKey = null, building = false, flashT = 0, savedTxt = null, opened = false;
+    var navHtml = null, lastDone = null, kvs = [], cardT = 0, savedTxt = null;
     // Each room type has its own advance, deposit and move-in month (since 19 Nov 2026). Older listings had one set
     // for the whole place: it is copied into each room here, and saved the next time the rooms change.
     l.rooms = (l.rooms || []).map(function (r) {
@@ -1167,7 +1167,7 @@
     var want = new URLSearchParams(location.search).get('step');
     steps.forEach(function (s, i) { if (s.id === want) cur = i; });
     if (!want) { for (var i = 0; i < steps.length; i++) { if (!steps[i].done(l)) { cur = i; break; } } }
-    editor = { destroy: function () { clearTimeout(saveT); clearTimeout(flashT); if (leaveStep) { leaveStep(); leaveStep = null; } if (picker) picker.destroy(); flush(); } };
+    editor = { destroy: function () { clearTimeout(saveT); clearTimeout(cardT); if (leaveStep) { leaveStep(); leaveStep = null; } if (picker) picker.destroy(); flush(); } };
 
     function flush() {
       clearTimeout(saveT);
@@ -1212,14 +1212,18 @@
           '<div class="e9-cols">' +
             '<aside class="ex-side e9-side" aria-label="' + esc(t('Your listing')) + '"><div class="e9-side-in">' +
               '<div class="e9-sum">' +
-                '<div class="hx-house e9-house" data-step="0" aria-hidden="true"></div>' +
+                '<div class="e9-kv" aria-hidden="true"></div>' +
                 '<div class="e9-sum-t"><p class="e9-count"><span>' + esc(t('Your listing')) + '</span><b class="tnum"></b></p><span class="e9-bar" aria-hidden="true"><i></i></span></div>' +
                 '<button type="button" class="e9-sum-btn" data-steps aria-expanded="false" aria-controls="ex-steps" aria-label="' + esc(t('The six steps')) + '">' + H.duo('caret-down') + '</button>' +
               '</div>' +
               '<ol class="ex-steps e9-steps" id="ex-steps" aria-label="' + esc(t('The six steps')) + '"></ol>' +
             '</div></aside>' +
             '<div class="ex-main e9-main"><form class="ed-form" novalidate></form></div>' +
-            '<aside class="ex-live e9-live" aria-label="' + esc(t('How renters will see it')) + '"><div class="e9-live-in"></div></aside>' +
+            '<aside class="ex-live e9-live" aria-label="' + esc(t('How renters will see it')) + '"><div class="e9-live-in">' +
+              '<p class="e9-live-h">' + H.duo('eye') + '<span>' + esc(t('How renters will see it')) + '</span></p>' +
+              '<div class="e9-live-kv" aria-hidden="true"></div>' +
+              '<p class="e9-live-n">' + esc(t('This fills in as you go. Renters see it only after we approve the listing.')) + '</p>' +
+            '</div></aside>' +
           '</div>' +
           '<div class="e9-foot"><div class="e9-foot-in">' +
             '<button type="button" class="xb xb-line e9-back" data-prev>' + H.duo('arrow-left') + '<span>' + esc(t('Back')) + '</span></button>' +
@@ -1240,45 +1244,29 @@
       setSaved('saved');
     }
 
-    /* The boarding house in the column: its windows are the listing's first five photos and its tag the lowest price.
-     * It stands as far as the steps done (0 an outline, 1 walls, 2 roof and windows, 3 the price tag) and is lit, with
-     * the door open, once the listing was sent. When the editor opens it builds itself up to there. */
-    function houseStep(n) { return l.status === 'review' || l.status === 'live' || l.status === 'paused' ? 4 : Math.min(3, n); }
-    function paintHouse(n) {
-      var box = $('.e9-house', host); if (!box || !window.Scene) return;
-      var ph = (l.photos || []).slice(0, 5).map(photoUrl), p = ECS.priceFrom(l), key = ph.join('|') + '#' + p;
-      if (key !== houseKey) { houseKey = key; box.innerHTML = Scene.house({ night: true, photos: ph, price: p ? H.peso(p) : false, bubbles: false, kapi: false }); }
-      if (building) return;
-      var to = houseStep(n);
-      if (!opened) {
-        opened = true;
-        if (to > 0 && !RM) { building = true; setTimeout(function () { Scene.build(box, to, 260, function () { building = false; paintHouse(ECS.stepsDone(l)); }); }, 250); return; }
-      }
-      box.setAttribute('data-step', to);
+    /* The Keeper's own card (Scene.listing, Carl 4 Dec: in place of the house in a green box): what they have filled
+     * in lands on it a piece at a time (their name and who can stay, their photos, where it is, their price), and what
+     * is missing is an empty place on it. It squares up to them as the steps get done and carries the seal once it was
+     * sent (In review) or is live (Checked). One card on the screen: the preview column's on a wide screen, the
+     * evergreen column's below that. It changes after a pause in typing, as the save does. */
+    function cardData() {
+      var p = ECS.priceFrom(l), pinned = typeof l.lat === 'number';
+      var near = [l.area || '', pinned ? H.nearText(l) : ''].filter(Boolean).join(' · ');
+      return { name: (l.name || '').trim(), photos: (l.photos || []).slice(0, 3).map(photoUrl),
+        chips: [l.place_type ? [TYPE_ICON[l.place_type] || 'buildings', t(l.place_type)] : null, l.gender ? [GENDER_ICON[l.gender] || 'users-three', H.genderLabel(l.gender)] : null],
+        near: near ? [pinned ? 'person-simple-walk' : 'map-pin', near] : '', price: p ? H.priceText(l) : '', per: t('/ month'),
+        seal: l.status === 'live' ? ['shield-check', t('Checked')] : l.status === 'review' ? ['clock-countdown', t('In review')] : null };
     }
-    // The listing as renters will see it (wide screens): it fills in as the Keeper goes, and gives a small bump when
-    // it changed (once typing pauses, not on every key).
-    function paintLive() {
-      var box = $('.e9-live-in', host); if (!box) return;
-      var cover = l.photos && l.photos[0], price = ECS.priceFrom(l), nph = (l.photos || []).length, pinned = typeof l.lat === 'number';
-      var tags = [l.place_type ? t(l.place_type) : '', l.gender ? H.genderLabel(l.gender) : ''].filter(Boolean);
-      var where = [l.area || '', pinned ? H.nearText(l) : ''].filter(Boolean).join(' · ');
-      var html = '<p class="e9-live-h">' + H.duo('eye') + '<span>' + esc(t('How renters will see it')) + '</span></p>' +
-        '<div class="e9-card">' +
-          '<div class="e9-card-ph' + (cover ? '' : ' none') + '">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="">' : H.duo('image-square') + '<small>' + esc(t('Your cover photo')) + '</small>') +
-            (nph > 1 ? '<i>' + esc(t('{n} photos', { n: nph })) + '</i>' : '') + '</div>' +
-          '<div class="e9-card-b">' +
-            '<b class="e9-card-n' + (l.name ? '' : ' ghost') + '">' + esc(l.name || t('The name of your place')) + '</b>' +
-            (tags.length ? '<span class="e9-tags">' + tags.map(function (x) { return '<span class="xt">' + esc(x) + '</span>'; }).join('') + '</span>' : '<span class="ghost">' + esc(t('Type of place · who can stay')) + '</span>') +
-            (where ? '<span class="e9-card-near">' + H.duo(pinned ? 'person-simple-walk' : 'map-pin') + '<span>' + esc(where) + '</span></span>' : '') +
-            '<p class="e9-card-p' + (price ? '' : ' ghost') + '">' + (price ? t('From {p} a month', { p: '<b class="tnum">' + esc(H.peso(price)) + '</b>' }) : esc(t('Your monthly price'))) + '</p>' +
-          '</div></div>' +
-        '<p class="e9-live-n">' + esc(t('This fills in as you go. Renters see it only after we approve the listing.')) + '</p>';
-      if (html === liveHtml) return;
-      var first = liveHtml === null; liveHtml = html; box.innerHTML = html;
-      if (first || RM) return;
-      clearTimeout(flashT);
-      flashT = setTimeout(function () { var c = $('.e9-card', host); if (c) { c.classList.remove('e9-flash'); void c.offsetWidth; c.classList.add('e9-flash'); } }, 380);
+    function cardTurn() { var n = ECS.stepsDone(l); return l.status === 'live' || l.status === 'review' ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : 1; }
+    function paintCard() {
+      if (!window.Scene || !Scene.listingFill) return;
+      if (!kvs.length) {
+        var d = cardData(); d.ed = true;
+        d.fit = .96; kvs.push(Scene.listingMount($('.e9-kv', host), d));
+        d.fit = 1.08; d.lite = true; kvs.push(Scene.listingMount($('.e9-live-kv', host), d));
+      }
+      clearTimeout(cardT);
+      cardT = setTimeout(function () { var d = cardData(), n = cardTurn(); kvs.forEach(function (kv) { Scene.listingFill(kv, d, n); }); }, 420);
     }
     function paintNav() {
       var nav = $('.ex-steps', host); if (!nav) return;
@@ -1300,8 +1288,7 @@
       var ed = $('.ex', host);
       ed.style.setProperty('--p', (n / steps.length).toFixed(3));
       $('.e9-count b', host).textContent = t('{n} of {m}', { n: n, m: steps.length });
-      paintHouse(n);
-      paintLive();
+      paintCard();
       $$('.e9-dots i', host).forEach(function (d, i) { d.className = i === cur ? 'on' : done[i] ? 'done' : ''; });
       var nx = $('[data-next]', host), last = cur === steps.length - 1, edit = l.status === 'live' || l.status === 'paused' || l.status === 'review';
       if (!nx.disabled) {
@@ -1948,13 +1935,13 @@
       }).catch(function (x) { busy(btn, false); var e = $('.ed-form .field-err', host); if (e) err(e, x.message); });
     }
 
-    /* A new listing was sent: the one big moment. A dark card with Davao at night, where the boarding house builds
-     * itself with the listing's own photos and price until its lights come on and the door opens, one burst of
-     * paper, then what happens next (we check it within 1 day and email them) and how to reach us. With "reduce
-     * motion" the house stands finished and there is no paper. */
+    /* A new listing was sent: the one big moment. A dark card with Davao at night, where the Keeper's own card builds
+     * itself from what they sent (name, who can stay, photos, where it is, price) and is stamped In review (not
+     * Checked: we have not checked it yet), one burst of paper, then what happens next (we check it within 1 day and
+     * email them) and how to reach us. With "reduce motion" the card stands finished and there is no paper. */
     function thanks() {
       var C = window.HAVN_CONFIG || {}, tel = (C.phone || '').replace(/[^\d+]/g, '');
-      var mail = (ECS.user && ECS.user.email) || '', p = ECS.priceFrom(l), dest = '/host?tab=listings', stops = [];
+      var mail = (ECS.user && ECS.user.email) || '', dest = '/host?tab=listings', stops = [];
       var ways =
         (tel ? '<a class="e9-way" href="tel:' + esc(tel) + '">' + H.duo('phone') + '<span>' + esc(t('Call')) + ' ' + esc(C.phone) + '</span></a>' +
                '<a class="e9-way" href="sms:' + esc(tel) + '">' + H.duo('chat-circle-text') + '<span>' + esc(t('Text us')) + '</span></a>' : '') +
@@ -1964,8 +1951,7 @@
       var dlg = H.dialog({
         className: 'cele e9-cele',
         title: t('Sent! Your door is almost open.'),
-        body: '<div class="e9-cele-scene"><div class="hx-house e9-cele-house" data-step="0" aria-hidden="true">' +
-            (window.Scene ? Scene.house({ night: true, photos: (l.photos || []).slice(0, 5).map(photoUrl), price: p ? H.peso(p) + t('/mo') : false, ask: t('Hi po! Is a room still free?'), reply: t('Yes po! You can visit anytime.') }) : '') + '</div></div>' +
+        body: '<div class="e9-cele-scene"><div class="e9-cele-kv" aria-hidden="true"></div></div>' +
           '<div class="cele-body e9-cele-tx">' +
             '<p>' + (mail ? t('{name} is with our team. We check it within 1 day and email you at {email}.', { name: name, email: '<b>' + esc(mail) + '</b>' }) : t('{name} is with our team. We check it within 1 day; you will see the answer on your Keeper home.', { name: name })) + '</p>' +
             '<div class="cele-ask"><p>' + esc(t('Any question while you wait?')) + '</p><div class="cele-ways">' + ways + '</div></div></div>',
@@ -1975,12 +1961,15 @@
       });
       // Where the card leads: Go to Keeper home, or (Close, Escape, outside) the listings, where it shows "In review".
       dlg.el.addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) dest = b.getAttribute('data-go'); }, true);
-      var sc = dlg.el.querySelector('.e9-cele-scene'), hb = dlg.el.querySelector('.e9-cele-house');
-      if (window.Scene && sc) {
+      var sc = dlg.el.querySelector('.e9-cele-scene'), kb = dlg.el.querySelector('.e9-cele-kv');
+      if (window.Scene && sc && Scene.listingMount) {
         var m = Scene.mount(sc, { mode: 'night', seed: 41, land: .4, landMax: 110, houses: [], palms: [.08, .22, .8, .93], parallax: false });
         stops.push(function () { m.destroy(); });
+        var cd = cardData(); cd.seal = ['clock-countdown', t('In review')]; cd.fit = .9;
+        if (!cd.near) delete cd.near;
+        var ck = Scene.listingMount(kb, cd);
         setTimeout(function () {
-          Scene.build(hb, 4, 380, function () { if (document.body.contains(dlg.el)) Scene.confetti(dlg.el.querySelector('.dlg')); });
+          Scene.listingBuild(ck, 380, function () { if (document.body.contains(dlg.el)) Scene.confetti(dlg.el.querySelector('.dlg')); });
         }, RM ? 0 : 420);
       }
     }

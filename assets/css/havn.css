@@ -4838,32 +4838,6 @@ body { font-family: var(--f-text); }
 .sc-pin:focus-visible { outline: none; }
 .sc-pin:focus-visible .sc-tag { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--b400); }
 
-/* ---------- the boarding house that builds itself (Scene.house) ---------- */
-.hx-house svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.hx-house .hx { transition: opacity 500ms ease, transform 700ms var(--ease-out); transform-box: fill-box; }
-.hx-house .hx-frame { fill: none; stroke: #CFE0D7; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1600; stroke-dashoffset: 1600; transition: stroke-dashoffset 1400ms var(--ease-io), opacity 400ms ease; }
-.hx-house .hx-walls { transform-origin: 50% 100%; transform: scaleY(0); }
-.hx-house .hx-roof { transform: translateY(-60px); opacity: 0; }
-.hx-house .hx-win { opacity: 0; transform: scale(.6); transform-origin: center; }
-.hx-house .hx-tag { opacity: 0; transform: rotate(-24deg) translateY(-20px); transform-origin: 50% 0; }
-.hx-house .hx-door { transform-origin: 0 50%; }
-.hx-house .hx-light { opacity: 0; }
-.hx-house .hx-bub { opacity: 0; transform: translateY(10px) scale(.85); transform-origin: 0 100%; }
-.hx-house .hx-kapi { opacity: 0; transform: translateY(16px); }
-.hx-house[data-step="0"] .hx-frame { opacity: .5; }
-.hx-house[data-step="0"] .hx-dframe, .hx-house[data-step="0"] .hx-door { opacity: 0; }   /* the door comes with the walls */
-.hx-house:not([data-step="0"]) .hx-frame { stroke-dashoffset: 0; }
-.hx-house[data-step="2"] .hx-frame, .hx-house[data-step="3"] .hx-frame, .hx-house[data-step="4"] .hx-frame { opacity: 0; transition-delay: 300ms; }
-.hx-house[data-step="1"] .hx-walls, .hx-house[data-step="2"] .hx-walls, .hx-house[data-step="3"] .hx-walls, .hx-house[data-step="4"] .hx-walls { transform: scaleY(1); }
-.hx-house[data-step="2"] .hx-roof, .hx-house[data-step="3"] .hx-roof, .hx-house[data-step="4"] .hx-roof { transform: none; opacity: 1; transition-timing-function: var(--pop); }
-.hx-house[data-step="2"] .hx-win, .hx-house[data-step="3"] .hx-win, .hx-house[data-step="4"] .hx-win { opacity: 1; transform: none; }
-.hx-house[data-step="3"] .hx-tag, .hx-house[data-step="4"] .hx-tag { opacity: 1; transform: none; transition-timing-function: var(--pop); transition-duration: 800ms; }
-.hx-house[data-step="4"] .hx-door { transform: scaleX(.18); }
-.hx-house[data-step="4"] .hx-light { opacity: 1; }
-.hx-house[data-step="4"] .hx-bub { opacity: 1; transform: none; transition-timing-function: var(--pop); }
-.hx-house[data-step="4"] .hx-kapi { opacity: 1; transform: none; }
-.hx-house .hx-win:nth-of-type(2) { transition-delay: 80ms; } .hx-house .hx-win:nth-of-type(3) { transition-delay: 160ms; } .hx-house .hx-win:nth-of-type(4) { transition-delay: 240ms; } .hx-house .hx-win:nth-of-type(5) { transition-delay: 320ms; } .hx-house .hx-win:nth-of-type(6) { transition-delay: 400ms; }
-.hx-house .hx-bub.b2 { transition-delay: 500ms; }
 .kapi-wave { animation: kapi-wave 2.6s var(--ease-io) infinite; }
 @keyframes kapi-wave { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(-26deg); } 70% { transform: rotate(6deg); } 78% { transform: rotate(-22deg); } 86% { transform: rotate(2deg); } }
 .kapi-flat { display: block; width: 100%; height: 100%; }
@@ -4882,7 +4856,6 @@ body { font-family: var(--f-text); }
 @media (prefers-reduced-motion: reduce) {
   .sc-cloud, .sc-star, .sc-fly, .sc-tag, .kapi-wave { animation: none !important; }
   .sc-art .sc-night { transition: none; }
-  .hx-house .hx, .hx-house .hx-frame { transition: none !important; }
   .xb, .xc { transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
   .xb:active, .xc:active { transform: none; }
   .xb-shine::after { display: none; }
@@ -5125,8 +5098,6 @@ body.is-kz #view-page { background: var(--e900); }
 .kz-story .x-h2 { max-width: 17ch; }
 .kz-storyin { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: start; margin-top: 28px; }
 .kz-art { position: sticky; top: 120px; aspect-ratio: 1 / .95; border-radius: 34px; background: radial-gradient(120% 90% at 70% 10%, #24493D 0%, #173329 55%, #11281F 100%); overflow: hidden; }
-.kz-art .hx-house { position: absolute; inset: 10% 8% 2%; }
-.kz-art .hx-house[data-step="0"] .hx-frame { stroke-dashoffset: 0; opacity: .35; }   /* before the first step: the outline of what will be built */
 .kz-beat { min-height: 72vh; display: grid; align-content: center; gap: 14px; opacity: .35; transition: opacity 400ms ease; }
 .kz-beat.on { opacity: 1; }
 .kz-n { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(206,162,101,.16); color: var(--b300); font: 800 18px/1 var(--f-disp); }
@@ -5392,8 +5363,6 @@ body:has(.e9) .site-header { display: none; }
   border: 0; background: var(--e800); color: var(--e100); }
 .e9-side-in { position: sticky; top: calc(var(--e9-top) + 22px); display: grid; gap: 18px; }
 .e9-sum { position: relative; display: grid; gap: 14px; }
-.e9-house { position: relative; height: 190px; border-radius: 24px; background: radial-gradient(120% 100% at 60% 0%, #2E594A 0%, #1A382F 70%); overflow: hidden; }
-.e9-house svg { position: absolute; left: 7%; top: 7%; width: 86%; height: 93%; }
 .e9-sum-t { display: grid; gap: 12px; padding-inline: 6px; }
 .e9-count { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font: 700 14px/1 var(--f-text); color: var(--e200); }
 .e9-count b { font-weight: 800; color: #F6EFE2; }
@@ -5688,24 +5657,6 @@ body:has(.e9) .site-header { display: none; }
 .e9-live-in { position: sticky; top: calc(var(--e9-top) + 40px); display: grid; gap: 14px; }
 .e9-live-h { display: flex; align-items: center; gap: 8px; margin: 0; font: 700 14px/1.2 var(--f-text); color: var(--ink2); }
 .e9-live-h .di { width: 20px; height: 20px; --duo: var(--b500); --duo-o: .45; }
-.e9-card { border-radius: 24px; background: #fff; box-shadow: var(--sh2); overflow: hidden; }
-.e9-card.e9-flash { animation: e9-flash 520ms var(--ease-out); }
-@keyframes e9-flash { 30% { transform: scale(1.025); } }
-.e9-card-ph { position: relative; aspect-ratio: 4 / 3; display: grid; place-content: center; justify-items: center; gap: 8px; background: linear-gradient(135deg, var(--e100), var(--b100)); color: var(--e600); }
-.e9-card-ph .di { width: 46px; height: 46px; --duo: var(--b500); --duo-o: .5; }
-.e9-card-ph small { font: 600 14px/1.2 var(--f-text); color: var(--e700); }
-.e9-card-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.e9-card-ph i { position: absolute; right: 10px; bottom: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(13, 33, 27, .72); font: 700 12px/1.3 var(--f-text); font-style: normal; color: #fff; }
-.e9-card-b { display: grid; gap: 8px; padding: 16px 18px 18px; }
-.e9-card-n { font: 800 18px/1.25 var(--f-text); color: var(--ink); overflow-wrap: anywhere; }
-.e9-card-b .ghost { font-weight: 600; color: var(--ink3); }
-.e9-card-b > span.ghost { font: 600 14px/1.3 var(--f-text); }
-.e9-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.e9-tags .xt { height: 28px; font-size: 12px; background: var(--e50); color: var(--e800); }
-.e9-card-near { display: flex; align-items: center; gap: 6px; font: 600 14px/1.35 var(--f-text); color: var(--ink2); }
-.e9-card-near .di { flex: none; width: 18px; height: 18px; color: var(--e700); --duo: var(--b500); --duo-o: .5; }
-.e9-card-p { margin: 0; font: 600 16px/1.3 var(--f-text); color: var(--ink2); }
-.e9-card-p b { font: 800 18px/1 var(--f-disp); color: var(--ink); }
 .e9-live-n { margin: 0; font: 500 14px/1.5 var(--f-text); color: var(--ink2); }
 
 /* ---------- the bar at the bottom ---------- */
@@ -5733,8 +5684,6 @@ body:has(.e9) .site-header { display: none; }
 .dlg-wrap.e9-cele.open .dlg { transform: none; opacity: 1; }
 .dlg-wrap.e9-cele .dlg-body { display: contents; }
 .e9-cele-scene { grid-area: scene; position: relative; height: 300px; overflow: hidden; border-radius: 34px 34px 0 0; }
-.e9-cele-house { position: absolute; left: 60px; right: 60px; top: 16px; bottom: -6px; z-index: 5; }
-.e9-cele-house svg { position: absolute; inset: 0; }
 .dlg-wrap.e9-cele .dlg-head { grid-area: head; position: static; display: block; padding: 26px 30px 0; border: 0; text-align: center; }
 .dlg-wrap.e9-cele .dlg-head h2 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; margin: 0; font: 800 40px/1.02 var(--f-disp); letter-spacing: -.03em; color: #F6EFE2; text-wrap: balance; }
 .dlg-wrap.e9-cele .dlg-head .icon-btn { display: none; }
@@ -5779,8 +5728,6 @@ body:has(.e9) .site-header { display: none; }
   .ex.e9 .e9-side { padding: 12px max(16px, env(safe-area-inset-left, 0px)) 12px; }
   .e9-side-in { position: static; gap: 0; }
   .e9-sum { grid-template-columns: 96px minmax(0, 1fr) 24px; align-items: center; gap: 14px; }
-  .e9-house { height: 84px; border-radius: 18px; }
-  .e9-house svg { left: 6%; top: 8%; width: 88%; height: 92%; }
   .e9-sum-t { padding: 0; }
   .e9-sum-btn { position: absolute; inset: -6px -8px; display: flex; align-items: center; justify-content: flex-end; padding: 0 4px; border: 0; border-radius: 18px; background: transparent; color: var(--e200); cursor: pointer; }
   .e9-sum-btn .di { width: 22px; height: 22px; --duo: transparent; transition: transform 300ms var(--ease-out); }
@@ -5816,7 +5763,6 @@ body:has(.e9) .site-header { display: none; }
   .e9 .e9-next { margin-left: auto; }
   .dlg-wrap.e9-cele .dlg { border-radius: 30px; }
   .e9-cele-scene { height: 270px; border-radius: 30px 30px 0 0; }
-  .e9-cele-house { left: 8%; right: 8%; }
   .dlg-wrap.e9-cele .dlg-head { padding: 22px 22px 0; }
   .dlg-wrap.e9-cele .dlg-head h2 { font-size: 28px; }
   .e9-cele-tx { padding: 10px 22px 2px; }
@@ -5826,9 +5772,9 @@ body:has(.e9) .site-header { display: none; }
 /* the short "Next" on narrow phones, "Next: Location" where it fits */
 @media (max-width: 480px) { .e9 .e9-next .e9-nx-w { display: none; } .e9 .e9-next .e9-nx-s { display: inline; } }
 
-/* ---------- reduced motion: the house stands, nothing shakes or slides ---------- */
+/* ---------- reduced motion: the card is filled in at once, nothing shakes or slides ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .e9 .ed-form.e9-in, .e9 .ed-form.e9-in-back, .e9 .e9-room.e9-new, .e9 .ed-form .e9-photos li, .e9 .ed-map .pick-pin > span, .e9-ring.e9-pop, .e9-card.e9-flash,
+  .e9 .ed-form.e9-in, .e9 .ed-form.e9-in-back, .e9 .e9-room.e9-new, .e9 .ed-form .e9-photos li, .e9 .ed-map .pick-pin > span, .e9-ring.e9-pop,
   .e9 .e9-num input.e9-up, .e9 .e9-num input.e9-down, .e9 .e9-saved .di, .e9 .ed-form .f-msg, .e9 .e9-idea .e9-i-on, .ex.e9.steps-open .e9-steps { animation: none !important; }
   .e9 .e9-tile, .e9 .e9-ti, .e9 .e9-chk, .e9 .e9-chip, .e9 .e9-chip .di, .e9 .e9-walk, .e9 .e9-bar i, .e9 .ed-form .e9-drop-ic, .e9 .e9-sb, .e9 .e9-idea, .dlg-wrap.e9-cele .dlg { transition: opacity 160ms ease, background-color 160ms ease, box-shadow 160ms ease, color 160ms ease !important; }
   .e9 .e9-tile:has(> input:checked) .e9-ti, .e9 .e9-tile:active, .e9 .e9-chip:active, .e9 .e9-chip:has(> input:checked) .di, .e9 .e9-walk, .e9 .e9-sb:active, .e9 .e9-idea:active, .dlg-wrap.e9-cele .dlg { transform: none !important; }
@@ -7511,7 +7457,9 @@ html.mo-on .foot-sound { display: inline-flex; }
    "something that will make it look luxury with a motion maybe something that floats and every scroll it completes a
    component". The Keeper's own card floats in warm light on the evergreen, no box; its pieces float around it and each
    step brings its own in. Sizes are in u (Scene.listingFit sets --u so the card fits its stage). Motion is transform,
-   opacity and colour only; with reduced motion the card is simply built. Written by tools/r28_kv.src.css (Nu = N*--u). */
+   opacity and colour only; with reduced motion the card is simply built. A piece comes home with class "on" (all of a
+   step's at once on the pages, one by one as the Keeper fills them in in the editor). Written by tools/r28_kv.src.css
+   (Nu = N*--u). */
 @property --amp { syntax: '<length>'; inherits: true; initial-value: 0px; }
 .kv { --u: 1px; --peb: calc(26 * var(--u)) calc(20 * var(--u)) calc(28 * var(--u)) calc(18 * var(--u)) / calc(22 * var(--u)) calc(28 * var(--u)) calc(20 * var(--u)) calc(24 * var(--u)); position: absolute; inset: 0; }
 
@@ -7543,7 +7491,7 @@ html.mo-on .foot-sound { display: inline-flex; }
 .kv-slot-ph { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; color: rgba(249,246,240,.4); transition: opacity 500ms ease, color 900ms ease; }
 .kv-slot-ph .di { width: calc(40 * var(--u)); height: calc(40 * var(--u)); --duo: currentColor; --duo-o: .2; }
 .kv.s1 .kv-slot-ph { color: #B5A98F; }
-.kv.s2 .kv-slot-ph { opacity: 0; }
+.kv-media.on .kv-slot-ph { opacity: 0; }
 .kv-body { display: grid; gap: calc(8 * var(--u)); padding: calc(14 * var(--u)) calc(6 * var(--u)) calc(8 * var(--u)); transform-style: preserve-3d; }
 .kv-row { position: relative; display: flex; align-items: center; gap: calc(6 * var(--u)); min-height: calc(26 * var(--u)); transform-style: preserve-3d; }
 .kv-slot { position: absolute; left: 0; top: 50%; translate: 0 -50%; width: 74%; height: calc(13 * var(--u)); border-radius: 99px; background-color: rgba(249,246,240,.1); transition: opacity 500ms ease, background-color 900ms ease; }
@@ -7552,12 +7500,13 @@ html.mo-on .foot-sound { display: inline-flex; }
 .kv-r-price { min-height: calc(32 * var(--u)); margin-top: calc(3 * var(--u)); }
 .kv-r-price .kv-slot { width: 46%; height: calc(20 * var(--u)); }
 .kv-r-terms .kv-slot { width: 40%; height: calc(11 * var(--u)); }
-.kv.s1 :is(.kv-r-name, .kv-r-chips) .kv-slot, .kv.s3 :is(.kv-r-price, .kv-r-terms) .kv-slot { opacity: 0; }
+.kv-r-near .kv-slot { width: 62%; height: calc(11 * var(--u)); }
+.kv-row.on .kv-slot { opacity: 0; }
 
 /* a piece: out in the air (its own turn, size, depth and slow bob), then home on the card */
 .kv-p { position: relative; display: inline-flex; --amp: calc(10 * var(--u)); translate: var(--dx, 0px) var(--dy, 0px) calc(var(--z, 0) * var(--u)); rotate: var(--r, 0deg); scale: var(--s, 1);
-  transition: translate 1050ms var(--ease-out) var(--dl, 0ms), rotate 1050ms var(--ease-out) var(--dl, 0ms), scale 1050ms var(--ease-out) var(--dl, 0ms), --amp 800ms ease var(--dl, 0ms); }
-.kv.s1 .g1, .kv.s2 .g2, .kv.s3 .g3, .kv.s4 .g4 { translate: 0px 0px 0px; rotate: 0deg; scale: 1; --amp: 0px; }
+  transition: translate 1050ms var(--ease-out) var(--dl, 0ms), rotate 1050ms var(--ease-out) var(--dl, 0ms), scale 1050ms var(--ease-out) var(--dl, 0ms), --amp 800ms ease var(--dl, 0ms), opacity 600ms ease var(--dl, 0ms); }
+.kv-p.on { translate: 0px 0px 0px; rotate: 0deg; scale: 1; --amp: 0px; }
 .kv-b { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); white-space: nowrap; font-style: normal; animation: kv-bob var(--bt, 5.6s) ease-in-out var(--bd, 0s) infinite alternate;
   transition: background-color 700ms ease var(--dl, 0ms), color 700ms ease var(--dl, 0ms), box-shadow 700ms ease var(--dl, 0ms), border-radius 1050ms var(--ease-out) var(--dl, 0ms); }
 @keyframes kv-bob { from { translate: 0 calc(var(--amp) * .5); } to { translate: 0 calc(var(--amp) * -.5); } }
@@ -7565,27 +7514,33 @@ html.mo-on .foot-sound { display: inline-flex; }
 
 /* step 1: the name and who can stay */
 .kv-name .kv-b { font: 700 calc(17 * var(--u))/1.2 var(--f-disp); letter-spacing: -.01em; color: var(--ink); padding: calc(9 * var(--u)) calc(14 * var(--u)); margin-left: calc(-14 * var(--u)); border-radius: calc(14 * var(--u)); background-color: #FBF8F2; box-shadow: 0 calc(22 * var(--u)) calc(40 * var(--u)) calc(-18 * var(--u)) rgba(0,0,0,.65); }
-.kv.s1 .kv-name .kv-b { background-color: rgba(251,248,242,0); box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+.kv-name.on .kv-b { background-color: rgba(251,248,242,0); box-shadow: 0 0 0 0 rgba(0,0,0,0); }
 .kv-chip .kv-b { font: 700 calc(12.5 * var(--u))/1 var(--f-text); color: var(--ink); padding: calc(7 * var(--u)) calc(11 * var(--u)) calc(7 * var(--u)) calc(9 * var(--u)); border-radius: 99px; background-color: #FBF8F2; box-shadow: 0 calc(18 * var(--u)) calc(34 * var(--u)) calc(-14 * var(--u)) rgba(0,0,0,.65); }
-.kv.s1 .kv-chip .kv-b { background-color: #EEE6D6; box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+.kv-chip.on .kv-b { background-color: #EEE6D6; box-shadow: 0 0 0 0 rgba(0,0,0,0); }
 
 /* step 2: three prints in the air become the card's photo */
 .kv-ph { position: absolute; inset: 0; display: block; }
 .kv-ph .kv-b { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: calc(12 * var(--u)); box-shadow: 0 0 0 calc(7 * var(--u)) #FBF8F2, 0 calc(34 * var(--u)) calc(56 * var(--u)) calc(-24 * var(--u)) rgba(0,0,0,.7); }
-.kv.s2 .kv-ph .kv-b { border-radius: var(--peb); box-shadow: 0 0 0 0 rgba(251,248,242,0), 0 0 0 0 rgba(0,0,0,0); }
+.kv-ph.on .kv-b { border-radius: var(--peb); box-shadow: 0 0 0 0 rgba(251,248,242,0), 0 0 0 0 rgba(0,0,0,0); }
 .kv-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* step 3: the price and the advance */
 .kv-price .kv-b { align-items: baseline; gap: calc(5 * var(--u)); font: 600 calc(13 * var(--u))/1 var(--f-text); color: rgba(251,248,242,.85); padding: calc(9 * var(--u)) calc(14 * var(--u)); margin-left: calc(-14 * var(--u)); border-radius: 99px; background-color: var(--b500); box-shadow: 0 calc(20 * var(--u)) calc(36 * var(--u)) calc(-16 * var(--u)) rgba(0,0,0,.65); }
 .kv-price b { font: 800 calc(23 * var(--u))/1 var(--f-disp); letter-spacing: -.02em; color: #FBF8F2; transition: color 700ms ease var(--dl, 0ms); }
-.kv.s3 .kv-price .kv-b { background-color: rgba(185,139,78,0); color: var(--ink3); box-shadow: 0 0 0 0 rgba(0,0,0,0); }
-.kv.s3 .kv-price b { color: var(--ink); }
+.kv-price.on .kv-b { background-color: rgba(185,139,78,0); color: var(--ink3); box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+.kv-price.on b { color: var(--ink); }
 .kv-terms .kv-b { font: 600 calc(12.5 * var(--u))/1 var(--f-text); color: var(--ink); padding: calc(7 * var(--u)) calc(11 * var(--u)) calc(7 * var(--u)) calc(9 * var(--u)); margin-left: calc(-9 * var(--u)); border-radius: 99px; background-color: #FBF8F2; box-shadow: 0 calc(18 * var(--u)) calc(34 * var(--u)) calc(-14 * var(--u)) rgba(0,0,0,.65); }
-.kv.s3 .kv-terms .kv-b { background-color: rgba(251,248,242,0); color: var(--ink3); box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+.kv-terms.on .kv-b { background-color: rgba(251,248,242,0); color: var(--ink3); box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+
+/* where it is (the editor and Sent!): one line, cut short with ... when it is long */
+.kv-near .kv-b > span { min-width: 0; max-width: calc(236 * var(--u)); overflow: hidden; text-overflow: ellipsis; }
+.kv-near.on .kv-b .di { color: var(--e700); --duo: var(--b500); --duo-o: .5; }
+/* a piece with nothing in it yet is not shown */
+.kv .kv-b:empty { display: none; }
 
 /* step 4: the seal is stamped on the photo, then a renter saves it and writes */
 .kv-seal { position: absolute; left: calc(10 * var(--u)); top: calc(10 * var(--u)); }
-.kv.s4 .kv-seal { transition: translate 900ms var(--ease-out), rotate 900ms var(--ease-out), scale 560ms cubic-bezier(.34, 1.56, .64, 1) 300ms, --amp 600ms ease; }
+.kv-seal.on { transition: translate 900ms var(--ease-out), rotate 900ms var(--ease-out), scale 560ms cubic-bezier(.34, 1.56, .64, 1) 300ms, --amp 600ms ease, opacity 400ms ease; }
 .kv-seal .kv-b { font: 800 calc(12.5 * var(--u))/1 var(--f-text); color: #FBF8F2; padding: calc(7 * var(--u)) calc(11 * var(--u)) calc(7 * var(--u)) calc(8 * var(--u)); border-radius: 99px; background-color: var(--b500); box-shadow: 0 0 0 calc(4 * var(--u)) rgba(185,139,78,.3), 0 calc(16 * var(--u)) calc(30 * var(--u)) calc(-12 * var(--u)) rgba(0,0,0,.6); }
 .kv-seal .di { color: #FBF8F2; --duo: #FBF8F2; --duo-o: .3; }
 .kv-x { position: absolute; opacity: 0; translate: 0 calc(16 * var(--u)) calc(30 * var(--u)); transition: opacity 450ms ease, translate 900ms var(--ease-out); pointer-events: none; }
@@ -7606,6 +7561,14 @@ html.mo-on .foot-sound { display: inline-flex; }
 .kv-m .kv-card { translate: none !important; }
 .kv-m .kv-p { translate: none !important; rotate: none !important; scale: none !important; }
 .kv-still, .kv-still * { transition: none !important; }
+/* the editor: a piece not filled in yet is out of sight, and the card holds still while a form is filled in */
+.kv-ed .kv-p:not(.on) { opacity: 0; }
+.kv-ed .kv-float { animation: none; }
+/* on a light page (the editor's preview column): a white card with a soft green shadow, no glow */
+.kv-lite .kv-glow { display: none; }
+.kv-lite .kv-floor { background: radial-gradient(closest-side, rgba(29,63,53,.2), rgba(29,63,53,0)); }
+.kv-lite.s1 .kv-card { background-color: #fff; box-shadow: inset 0 0 0 1px rgba(29,63,53,.06), 0 calc(44 * var(--u)) calc(70 * var(--u)) calc(-36 * var(--u)) rgba(29,63,53,.42), 0 calc(12 * var(--u)) calc(24 * var(--u)) calc(-14 * var(--u)) rgba(29,63,53,.22); }
+.kv-lite.s1 .kv-media, .kv-lite.s1 .kv-slot { background-color: #F1ECE2; }
 @media (prefers-reduced-motion: reduce) {
   .kv-float, .kv-b, .kv.s4 .kv-msg { animation: none; }
   .kv, .kv * { transition: none !important; }
@@ -7629,3 +7592,25 @@ html.mo-on .foot-sound { display: inline-flex; }
   .kz-stage .kv-save { display: inline-flex; }
   .kz-stage .kv-msg { display: grid; }
 }
+
+/* ================= The listing editor and the "Sent!" card: the Keeper's own card (Scene.listing) =================
+   Carl, 4 Dec ("yes swap those too"): the house in a green box goes from the editor and from "Sent!". In the editor the
+   Keeper's own card fills in as they go: their name and who can stay, their photos, where it is, their price; each lands
+   on the card when it is filled in, and what is missing shows as an empty place on the card. One card on the screen at
+   a time: in the preview column on a wide screen, in the evergreen column below that (a small one in the phone's bar).
+   The card does not hover here (a form is being filled in); it squares up to the Keeper as the steps get done. */
+.e9-kv { position: relative; height: 252px; margin: 2px -4px 0; }
+.e9-live-kv { position: relative; height: 440px; margin: 6px 0 2px; }
+.e9-kv .kv-glow { opacity: .35; }
+@media (min-width: 1181px) { .e9-sum .e9-kv { display: none; } }
+@media (max-width: 760px) {
+  .e9-kv { height: 84px; margin: 0; }
+  .e9-kv .kv-glow, .e9-kv .kv-floor { display: none; }
+}
+/* "Sent!": the Keeper's card builds itself over Davao at night and is stamped In review. The scene is a little taller
+   than the house needed (the card stands upright), less on a short screen; the stamp is the moment, so it is larger. */
+.e9-cele-scene { height: clamp(272px, 40vh, 340px); }
+.e9-cele-kv { position: absolute; inset: 24px 12px 6px; z-index: 5; }
+.e9-cele-kv .kv-seal .kv-b { font-size: calc(15 * var(--u)); padding: calc(8 * var(--u)) calc(13 * var(--u)) calc(8 * var(--u)) calc(10 * var(--u)); }
+.e9-cele-kv .kv-seal .di { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
+@media (max-width: 760px) { .e9-cele-scene { height: clamp(236px, 36vh, 300px); } }

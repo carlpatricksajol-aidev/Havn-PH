@@ -1,12 +1,11 @@
-/* ECStay: the painted Davao scene, the boarding house that builds itself, and Kapi drawn flat (redesign, Dec 2026).
+/* ECStay: the painted Davao scene, the listing card that builds itself, and Kapi drawn flat (redesign, Dec 2026).
  *
  *   Scene.mount(el, opts)  paints Davao into `el`: sky, sun or moon, Mt Apo, the city, hills, palms and houses. It is
  *                          drawn in code for the box's own size, in the brand's greens and brass, by day or by night
  *                          (night after 6 pm Davao time, or as asked). Price pins can stand on the houses. Returns
  *                          { set(night), night(), rebuild(), destroy() }.
- *   Scene.house(opts)      the boarding house as an SVG string; CSS builds it by data-step 0-4 on its box
- *   Scene.listingMount(el, o) the Keeper's listing card that builds itself (Become a Keeper, the home page's Keeper band)
- *                          (frame, walls, roof and windows with room photos, price tag, lights on and door open).
+ *   Scene.listingMount(el, o) the Keeper's listing card that builds itself: its pieces float around it and land step
+ *                          by step (Become a Keeper, the home page's Keeper band, the listing editor, "Sent!").
  *   Scene.kapi(wave)       Kapi the capybara, flat, in the scene's style.
  *   Scene.reveal(root)     items marked data-rv below the first screen rise in as they come into view.
  * Nothing here is needed to use the site: without it the pages still read and work. */
@@ -387,17 +386,24 @@
   /* ================= A listing that builds itself =================
    * Carl, 4 Dec, about the boarding house with room photos in its windows: "what the heck is a house with a window of
    * images of the rooms?", "think of something that will make it look luxury with a motion maybe something that floats
-   * and every scroll it completes a component". What a Keeper's four steps make is the card renters see, so that is
-   * what builds: its pieces float around an empty glass card (the name and who can stay, three photos, the price and
-   * the advance, the Checked seal) and each step brings its own pieces in. At step 4 the card straightens and lifts, and
-   * a renter saves it and writes.
+   * and every scroll it completes a component". What a Keeper's steps make is the card renters see, so that is what
+   * builds: its pieces float around an empty glass card (the name and who can stay, three photos, the price and the
+   * advance, the seal) and each step brings its own pieces in. Used on Become a Keeper, the home page's Keeper band, the
+   * listing editor (the Keeper's own card, filling in as they go) and the "Sent!" card.
    *   var kv = Scene.listingMount(el, o)  el: a positioned box (the stage); o: Scene.listingDefaults(photos) or the same shape
-   *   Scene.listingStep(kv, n)            0 (every piece floating) to 4 (built, checked, a renter writes)
-   *   Scene.listingBuild(kv, ms)          steps 1 to 4 by themselves, ms apart (the home page and the top of /list)
+   *   Scene.listingStep(kv, n)            0 (every piece floating) to 4 (built, sealed; a renter saves it and writes)
+   *   Scene.listingBuild(kv, ms, done)    steps 1 to 4 by themselves, ms apart, then done
+   *   Scene.listingFill(kv, o, n)         the editor: each piece with something in it comes home (a moment apart, in the
+   *                                       order of the steps); n (1-4) turns the card square to you as it nears done
+   * o: { name, chips: [[icon, words], [icon, words]], photos: [up to 3 URLs, the cover first], near: [icon, words],
+   *      price, per, terms: [icon, words], seal: [icon, words], save: [icon, words], msg: { av, name, when, text },
+   *      fit (how much of the stage the card takes), ed (class kv-ed: a piece away from the card is out of sight),
+   *      lite (class kv-lite: on a light page) }. The near and terms rows show only when their key is given; a piece with
+   *      nothing in it stays empty and unseen.
    * Each piece is laid out in the card by the page (so it lands exactly where it belongs), then pushed out by --dx/--dy
-   * to its spot in the stage (data-at, in % of the stage), with its own turn, size and depth; its step brings it home.
+   * to its spot in the stage (data-at, in % of the stage), with its own turn, size and depth; class "on" brings it home.
    * Sizes are in --u, set by Scene.listingFit so the card fits its stage. CSS: .kv in havn.css. */
-  var LAT = { name: '57,7', c1: '87,25', c2: '89,38', p0: '13,24', p1: '9,52', p2: '18,79', price: '88,60', terms: '86,73', seal: '80,90' };
+  var LAT = { name: '57,7', c1: '87,25', c2: '89,38', p0: '13,24', p1: '9,52', p2: '18,79', near: '30,95', price: '88,60', terms: '86,73', seal: '80,90' };
   S.listingDefaults = function (photos) {
     var T = window.t || function (s, v) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? v[k] : m; }); };
     var ph = (photos || []).filter(Boolean);
@@ -406,70 +412,124 @@
       price: H.peso(3500), per: T('/ month'), terms: ['receipt', T('1 month advance')], seal: ['shield-check', T('Checked')],
       save: ['heart', T('{n} saves', { n: 12 })], msg: { av: 'JD', name: 'Jessa', when: T('Just now'), text: T('Hi po! Is the bedspace still available?') } };
   };
+  // what each piece holds ('' when there is nothing to show yet)
+  S.listingParts = function (o) {
+    var E = H.esc, ph = o.photos || [], cs = o.chips || [];
+    var chip = function (c) { return c && c[1] ? H.duo(c[0]) + '<span>' + E(c[1]) + '</span>' : ''; };
+    var img = function (u) { return u ? '<img src="' + E(u) + '" alt="" decoding="async">' : ''; };
+    return { name: o.name ? '<span>' + E(o.name) + '</span>' : '', c1: chip(cs[0]), c2: chip(cs[1]), p0: img(ph[2]), p1: img(ph[1]), p2: img(ph[0]),
+      seal: chip(o.seal), near: chip(o.near), price: o.price ? '<b>' + E(o.price) + '</b><span>' + E(o.per || '') + '</span>' : '', terms: chip(o.terms) };
+  };
   S.listing = function (o) {
-    var E = H.esc;
+    var E = H.esc, P = S.listingParts(o);
     // g: the step that brings it in; r, s, z: its turn, size and depth while it floats; dl: its delay landing; bt: its bob
-    var piece = function (g, cls, at, r, s, z, dl, bt, inner) {
-      return '<span class="kv-p g' + g + ' ' + cls + '" data-at="' + at + '" style="--r:' + r + 'deg;--s:' + s + ';--z:' + z + ';--dl:' + dl + 'ms;--bt:' + bt + 's;--bd:-' + (bt * .6).toFixed(1) + 's"><i class="kv-b">' + inner + '</i></span>';
+    var piece = function (k, g, cls, r, s, z, dl, bt) {
+      return '<span class="kv-p ' + cls + '" data-k="' + k + '" data-g="' + g + '" data-at="' + LAT[k] + '" style="--r:' + r + 'deg;--s:' + s + ';--z:' + z + ';--dl:' + dl + 'ms;--bt:' + bt + 's;--bd:-' + (bt * .6).toFixed(1) + 's"><i class="kv-b">' + P[k] + '</i></span>';
     };
+    var row = function (cls, inner) { return '<div class="kv-row ' + cls + '"><span class="kv-slot"></span>' + inner + '</div>'; };
     var chip = function (c) { return H.duo(c[0]) + '<span>' + E(c[1]) + '</span>'; };
     return '<div class="kv" data-step="0" aria-hidden="true"><span class="kv-glow"></span><span class="kv-floor"></span>' +
       '<div class="kv-float"><div class="kv-tilt"><div class="kv-card">' +
         '<div class="kv-media"><span class="kv-slot-ph">' + H.duo('camera') + '</span>' +
-          piece(2, 'kv-ph', LAT.p0, -9, .5, 90, 160, 6.2, '<img src="' + E(o.photos[2]) + '" alt="" decoding="async">') +
-          piece(2, 'kv-ph', LAT.p1, 7, .46, 60, 80, 5.4, '<img src="' + E(o.photos[1]) + '" alt="" decoding="async">') +
-          piece(2, 'kv-ph', LAT.p2, -4, .5, 110, 0, 5.9, '<img src="' + E(o.photos[0]) + '" alt="" decoding="async">') +
-          piece(4, 'kv-seal', LAT.seal, -11, 1.35, 140, 0, 5.1, chip(o.seal)) +
-          '<span class="kv-x kv-save">' + chip(o.save) + '</span>' +
+          piece('p0', 2, 'kv-ph', -9, .5, 90, 160, 6.2) + piece('p1', 2, 'kv-ph', 7, .46, 60, 80, 5.4) + piece('p2', 2, 'kv-ph', -4, .5, 110, 0, 5.9) +
+          piece('seal', 4, 'kv-seal', -11, 1.35, 140, 0, 5.1) +
+          (o.save ? '<span class="kv-x kv-save">' + chip(o.save) + '</span>' : '') +
         '</div>' +
         '<div class="kv-body">' +
-          '<div class="kv-row kv-r-name"><span class="kv-slot"></span>' + piece(1, 'kv-name', LAT.name, 3, 1, 70, 0, 5.7, '<span>' + E(o.name) + '</span>') + '</div>' +
-          '<div class="kv-row kv-r-chips"><span class="kv-slot"></span>' + piece(1, 'kv-chip', LAT.c1, 6, 1, 90, 90, 5.2, chip(o.chips[0])) + piece(1, 'kv-chip', LAT.c2, -5, 1, 50, 170, 6.4, chip(o.chips[1])) + '</div>' +
-          '<div class="kv-row kv-r-price"><span class="kv-slot"></span>' + piece(3, 'kv-price', LAT.price, -4, 1, 100, 0, 5.5, '<b>' + E(o.price) + '</b><span>' + E(o.per) + '</span>') + '</div>' +
-          '<div class="kv-row kv-r-terms"><span class="kv-slot"></span>' + piece(3, 'kv-terms', LAT.terms, 5, 1, 60, 110, 6.1, chip(o.terms)) + '</div>' +
+          row('kv-r-name', piece('name', 1, 'kv-name', 3, 1, 70, 0, 5.7)) +
+          row('kv-r-chips', piece('c1', 1, 'kv-chip', 6, 1, 90, 90, 5.2) + piece('c2', 1, 'kv-chip', -5, 1, 50, 170, 6.4)) +
+          (o.near !== undefined ? row('kv-r-near', piece('near', 3, 'kv-terms kv-near', 4, 1, 80, 60, 5.8)) : '') +
+          row('kv-r-price', piece('price', 3, 'kv-price', -4, 1, 100, 0, 5.5)) +
+          (o.terms !== undefined ? row('kv-r-terms', piece('terms', 3, 'kv-terms', 5, 1, 60, 110, 6.1)) : '') +
         '</div>' +
-        '<div class="kv-x kv-msg"><span class="kv-av">' + E(o.msg.av) + '</span><div><b>' + E(o.msg.name) + '<em>' + E(o.msg.when) + '</em></b><span>' + E(o.msg.text) + '</span></div></div>' +
+        (o.msg ? '<div class="kv-x kv-msg"><span class="kv-av">' + E(o.msg.av) + '</span><div><b>' + E(o.msg.name) + '<em>' + E(o.msg.when) + '</em></b><span>' + E(o.msg.text) + '</span></div></div>' : '') +
       '</div></div></div></div>';
   };
+  // a row (or the photo) with a piece home loses its empty place
+  function kvRows(kv) {
+    [].forEach.call(kv.querySelectorAll('.kv-row'), function (r) { r.classList.toggle('on', !!r.querySelector('.kv-p.on')); });
+    var m = kv.querySelector('.kv-media'); if (m) m.classList.toggle('on', !!m.querySelector('.kv-ph.on'));
+  }
+  function kvTurn(kv, n) { kv.setAttribute('data-step', n); for (var i = 1; i <= 4; i++) kv.classList.toggle('s' + i, i <= n); }
   S.listingStep = function (kv, n) {
     if (!kv) return;
-    kv.setAttribute('data-step', n);
-    for (var i = 1; i <= 4; i++) kv.classList.toggle('s' + i, i <= n);
+    kvTurn(kv, n);
+    [].forEach.call(kv.querySelectorAll('.kv-p'), function (p) { p.classList.toggle('on', +p.getAttribute('data-g') <= n); });
+    kvRows(kv);
   };
-  S.listingBuild = function (kv, ms) {
-    if (RM) { S.listingStep(kv, 4); return; }
+  S.listingBuild = function (kv, ms, done) {
+    if (!kv) return;
+    if (RM) { S.listingStep(kv, 4); if (done) done(); return; }
     var n = +kv.getAttribute('data-step') || 0;
-    (function next() { if (!kv.isConnected || n >= 4) return; S.listingStep(kv, ++n); setTimeout(next, ms || 380); })();
+    (function next() {
+      if (!kv.isConnected) return;
+      if (n >= 4) { if (done) setTimeout(function () { if (kv.isConnected) done(); }, 650); return; }   // once the seal has landed
+      S.listingStep(kv, ++n); setTimeout(next, ms || 380);
+    })();
   };
-  // size the card to its stage, then measure where each piece lands and send it out to its spot
-  S.listingFit = function (kv) {
+  S.listingFill = function (kv, o, n) {
     if (!kv || !kv.isConnected) return;
-    var st = kv.getBoundingClientRect();
-    if (!st.width || !st.height) return;
+    var P = S.listingParts(o), changed = false;
+    [].forEach.call(kv.querySelectorAll('.kv-p'), function (p) {
+      var b = p.firstElementChild, h = P[p.getAttribute('data-k')] || '';
+      if (b._h !== h) { b._h = h; b.innerHTML = h; changed = true; }
+    });
+    var land = function () {
+      kvTurn(kv, n);
+      var come = [];
+      [].forEach.call(kv.querySelectorAll('.kv-p'), function (p) {
+        if (!p.firstElementChild._h) p.classList.remove('on');
+        else if (!p.classList.contains('on')) come.push(p);
+      });
+      kvRows(kv);
+      // what just came in lands in the order of the steps (the name first), a moment apart
+      var gs = [];
+      come.forEach(function (p) { var g = +p.getAttribute('data-g'); if (gs.indexOf(g) < 0) gs.push(g); });
+      gs.sort().forEach(function (g, i) {
+        setTimeout(function () {
+          come.forEach(function (p) { if (+p.getAttribute('data-g') === g && p.firstElementChild._h) p.classList.add('on'); });
+          kvRows(kv);
+        }, RM ? 0 : i * 280);
+      });
+    };
+    // new words change where the pieces sit: measure again first (nothing moves while it does)
+    if (changed) S.listingFit(kv, land); else land();
+  };
+  // size the card to its stage, then measure where each piece lands and send it out to its spot. Sizes are CSS pixels;
+  // k turns screen pixels back into them (a dialog still scaling in).
+  S.listingFit = function (kv, then) {
+    if (!kv || !kv.isConnected) return;
+    var W = kv.offsetWidth, Hh = kv.offsetHeight;
+    if (!W || !Hh) { if (then) then(); return; }   // not shown yet: measured once it has a size
+    var st = kv.getBoundingClientRect(), k = st.width / W || 1;
     var fit = +kv.getAttribute('data-fit') || .7, card = kv.querySelector('.kv-card');
     kv.classList.add('kv-m', 'kv-still');
     kv.style.setProperty('--u', '1px');
-    var u = Math.min(st.width * fit * (st.width < 480 ? .92 : .8) / card.offsetWidth, st.height * fit / card.offsetHeight, 1.15);
+    var u = Math.min(W * fit * (W < 480 ? .92 : .8) / card.offsetWidth, Hh * fit / card.offsetHeight, 1.15);
     kv.style.setProperty('--u', u.toFixed(3) + 'px');
     // the spots are in % of a square around the card, 1.6 card-heights wide, cut to the stage: close to the card on a
     // wide short stage (a tablet), the whole stage on a tall one
-    var ch = card.getBoundingClientRect().height, vw = Math.min(st.width, ch * 1.6), vh = Math.min(st.height, ch * 1.6);
+    var ch = card.offsetHeight, vw = Math.min(W, ch * 1.6), vh = Math.min(Hh, ch * 1.6);
     var cx = st.left + st.width / 2, cy = st.top + st.height / 2;
     [].forEach.call(kv.querySelectorAll('.kv-p'), function (p) {
-      var r = p.firstElementChild.getBoundingClientRect(), at = p.getAttribute('data-at').split(',');
-      p.style.setProperty('--dx', Math.round(cx + (at[0] / 100 - .5) * vw - r.left - r.width / 2) + 'px');
-      p.style.setProperty('--dy', Math.round(cy + (at[1] / 100 - .5) * vh - r.top - r.height / 2) + 'px');
+      // a piece with nothing in it yet is not shown (no box of its own): it is measured where it stands in its row
+      var b = p.firstElementChild, r = (b.firstChild ? b : p).getBoundingClientRect(), at = p.getAttribute('data-at').split(',');
+      p.style.setProperty('--dx', Math.round((at[0] / 100 - .5) * vw - (r.left + r.width / 2 - cx) / k) + 'px');
+      p.style.setProperty('--dy', Math.round((at[1] / 100 - .5) * vh - (r.top + r.height / 2 - cy) / k) + 'px');
     });
     kv.classList.remove('kv-m');
     void kv.offsetWidth;
-    requestAnimationFrame(function () { requestAnimationFrame(function () { kv.classList.remove('kv-still'); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { kv.classList.remove('kv-still'); if (then) then(); }); });
   };
   S.listingMount = function (el, o) {
     if (!el) return null;
     el.innerHTML = S.listing(o);
-    var kv = el.firstElementChild, w = 0, h = 0, tm;
+    var kv = el.firstElementChild, w = 0, h = 0, tm, P = S.listingParts(o);
+    [].forEach.call(kv.querySelectorAll('.kv-p'), function (p) { p.firstElementChild._h = P[p.getAttribute('data-k')] || ''; });
     if (o.fit) kv.setAttribute('data-fit', o.fit);
-    if (RM) S.listingStep(kv, 4);
+    if (o.ed) kv.classList.add('kv-ed');
+    if (o.lite) kv.classList.add('kv-lite');
+    if (RM && !o.ed) S.listingStep(kv, 4);
     // fit now, again once the stage has a size (a page shown later) or changes size, and once the fonts are in
     var refit = function () { clearTimeout(tm); tm = setTimeout(function () { S.listingFit(kv); }, 90); };
     if ('ResizeObserver' in window) {
@@ -500,67 +560,6 @@
         '<path d="M22 44 C34 40 44 46 44 54 C32 58 24 52 22 44Z" fill="' + KW.e600 + '"/>');
     }
     return svg('0 0 48 30', '<path d="M2 20 C10 4 34 2 46 10 C34 22 12 28 2 20Z" fill="' + KW.e500 + '"/><path d="M4 19 C16 14 30 10 44 10" stroke="' + KW.e700 + '" stroke-width="2" fill="none" stroke-linecap="round"/>');
-  };
-
-  /* ================= the boarding house that builds itself =================
-   * opts: night (default true), photos (up to 5 image URLs for the windows), price (text on the tag), bubbles
-   * (false: no speech bubbles), ask / reply (the bubbles' words), kapi (false: no Kapi by the door).
-   * Put the string in an element with class "hx-house" and set its data-step: 0 an outline, 1 walls, 2 roof and
-   * windows, 3 the price tag, 4 lights on, door open, Kapi waves. */
-  function bubble(x, y, text, fill, ink, tail) {
-    var w = Math.round(36 + String(text).length * 7.7);
-    var tx = tail === 'right' ? x + w - 38 : x + 40;
-    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="46" rx="18" fill="' + fill + '"/>' +
-      (tail === 'right' ? '<path d="M' + (tx) + ' ' + (y + 44) + ' L' + (tx + 10) + ' ' + (y + 58) + ' L' + (tx - 16) + ' ' + (y + 44) + 'Z" fill="' + fill + '"/>'
-        : '<path d="M' + tx + ' ' + (y + 44) + ' L' + (tx - 6) + ' ' + (y + 60) + ' L' + (tx + 18) + ' ' + (y + 44) + 'Z" fill="' + fill + '"/>') +
-      '<text x="' + (x + 18) + '" y="' + (y + 29) + '" font-family="Figtree, system-ui, sans-serif" font-weight="700" font-size="15" fill="' + ink + '">' + esc(text) + '</text>';
-  }
-  S.house = function (o) {
-    o = o || {};
-    var id = 'h' + (++UID), night = o.night !== false, ph = o.photos || [], s = [];
-    var wall = night ? '#2C4B3F' : '#FBF6EC', side = night ? '#22402F' : '#EADFCB', glass = night ? '#132A23' : '#2E5547';
-    s.push('<svg viewBox="0 0 400 400" aria-hidden="true" focusable="false"><defs>');
-    s.push('<radialGradient id="' + id + 'g"><stop offset="0" stop-color="rgba(242,203,126,.75)"/><stop offset="1" stop-color="rgba(242,203,126,0)"/></radialGradient>');
-    s.push('<radialGradient id="' + id + 'gr" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="' + (night ? '#0C2119' : '#3F7360') + '"/><stop offset=".72" stop-color="' + (night ? '#0C2119' : '#3F7360') + '" stop-opacity=".85"/><stop offset="1" stop-color="' + (night ? '#0C2119' : '#3F7360') + '" stop-opacity="0"/></radialGradient>');
-    var W = [[92, 206], [171, 206], [250, 206], [92, 290], [271, 290]];
-    W.forEach(function (p, i) { s.push('<clipPath id="' + id + 'c' + i + '"><rect x="' + p[0] + '" y="' + p[1] + '" width="58" height="46" rx="7"/></clipPath>'); });
-    s.push('</defs>');
-    s.push('<g class="hx-ground"><ellipse cx="200" cy="366" rx="212" ry="34" fill="url(#' + id + 'gr)"/></g>');
-    s.push('<g class="hx hx-light"><ellipse cx="200" cy="372" rx="120" ry="16" fill="url(#' + id + 'g)"/></g>');
-    s.push('<path class="hx-frame" d="M70 360 V190 L200 110 L330 190 V360 Z M70 276 H330"/>');
-    s.push('<g class="hx hx-walls">' + rect(70, 190, 260, 170, wall) + rect(258, 190, 72, 170, side) + rect(64, 272, 272, 9, night ? '#1C362C' : '#E2D3BA', 2) + rect(64, 352, 272, 10, night ? '#1C362C' : '#E2D3BA', 2) + '</g>');
-    W.forEach(function (p, i) {
-      var inner = ph[i] ? '<image href="' + esc(ph[i]) + '" x="' + p[0] + '" y="' + p[1] + '" width="58" height="46" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + id + 'c' + i + ')"/>' : rect(p[0], p[1], 58, 46, glass, 7);
-      s.push('<g class="hx hx-win"><circle class="hx hx-light" cx="' + (p[0] + 29) + '" cy="' + (p[1] + 23) + '" r="54" fill="url(#' + id + 'g)"/>' + rect(p[0] - 4, p[1] - 4, 66, 54, night ? '#3E5E51' : '#FFFFFF', 9) + inner +
-        rect(p[0], p[1], 58, 46, 'rgba(242,203,126,.22)', 7, ' class="hx hx-light"') + '<path d="M' + (p[0] + 29) + ' ' + p[1] + 'v46" stroke="' + (night ? '#3E5E51' : '#FFFFFF') + '" stroke-width="3"/></g>');
-    });
-    s.push(rect(172, 296, 56, 64, night ? '#0E211B' : '#1D3F35', 6, ' class="hx hx-dframe"'));
-    s.push('<g class="hx hx-light">' + rect(176, 300, 48, 60, '#F2CB7E', 4) + '</g>');
-    s.push('<g class="hx hx-door"><rect x="176" y="300" width="48" height="60" rx="4" fill="' + (night ? '#C99A55' : '#B98B4E') + '"/><circle cx="214" cy="332" r="3.2" fill="#6E4C22"/></g>');
-    s.push('<g class="hx hx-roof"><polygon points="46,194 200,104 354,194" fill="#B98B4E"/><polygon points="46,194 200,104 354,194 354,202 46,202" fill="#8A6431" opacity=".55"/><circle cx="200" cy="160" r="13" fill="' + (night ? '#F2CB7E' : '#2E5547') + '"/><path d="M200 147v26M187 160h26" stroke="#8A6431" stroke-width="3"/></g>');
-    if (o.price !== false) {
-      var price = o.price || '₱3,500', pw = Math.max(96, Math.round(34 + String(price).length * 10.4));
-      s.push('<g class="hx hx-tag"><path d="M338 196 L344 222" stroke="#F6EFE2" stroke-width="2.5"/><rect x="' + (346 - pw / 2) + '" y="218" width="' + pw + '" height="40" rx="13" fill="#F6EFE2"/><text x="346" y="244" text-anchor="middle" font-family="Bricolage Grotesque, Figtree, sans-serif" font-weight="800" font-size="18" fill="#14302A">' + esc(price) + '</text></g>');
-    }
-    if (o.bubbles !== false) {
-      s.push('<g class="hx hx-bub">' + bubble(0, 4, o.ask || tr('Is the bedspace still available?'), '#F6EFE2', '#14241E') + '</g>');
-      var rep = o.reply || tr('Yes po! Visit anytime.'), rw = Math.round(36 + String(rep).length * 7.7);
-      s.push('<g class="hx hx-bub b2">' + bubble(Math.max(150, 396 - rw), 58, rep, '#B98B4E', '#0D211B', 'right') + '</g>');
-    }
-    if (o.kapi !== false) s.push('<g class="hx hx-kapi"><svg x="226" y="296" width="54" height="64" viewBox="0 0 120 140" overflow="visible">' + kapiInner(true) + '</svg></g>');
-    s.push('</svg>');
-    return s.join('');
-  };
-  /* Build a house step by step (each `ms` apart), then call done. Under "reduce motion" it shows the finished house. */
-  S.build = function (box, to, ms, done) {
-    if (!box) return;
-    if (RM) { box.setAttribute('data-step', to); if (done) done(); return; }
-    var n = +box.getAttribute('data-step') || 0;
-    (function next() {
-      if (!box.isConnected) return;
-      n++; box.setAttribute('data-step', n);
-      if (n < to) setTimeout(next, ms || 420); else if (done) done();
-    })();
   };
 
   /* ================= small helpers for the pages ================= */
