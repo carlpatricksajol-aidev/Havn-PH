@@ -7449,6 +7449,10 @@ html.mo-on .foot-sound { display: inline-flex; }
 #main .foot-edge::before { content: ""; position: absolute; inset: 0; background-color: var(--evergreen);
   background-image: radial-gradient(rgba(246,239,226,.08) 1px, transparent 1.4px); background-size: 6px 6px;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C330 2 1110 2 1440 40Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C330 2 1110 2 1440 40Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+/* the footer brings its own room for Kapi (its top margin is his height), so the page above it keeps only a small
+   bottom padding, as the home page does; the old 56-128px paddings were for the footer before him */
+#main .room.rp, #main .page-in:has(+ .foot) > :last-child { padding-bottom: 8px; }
+#main .browse.is-saved .results-foot { padding-top: 0; }
 #main .foot-edge .kapi-flat { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; max-width: none; max-height: none; overflow: visible; }
 /* beside the map on wide screens the footer is a quiet hairline part of the column: no hill, no Kapi, no dots */
 @media (min-width: 1024px) {
