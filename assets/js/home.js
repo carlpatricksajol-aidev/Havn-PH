@@ -193,10 +193,11 @@
     var b = side ? { l: right + 28, r: W, t: 18 } : { l: 0, r: W, t: bottom + 10 };
     b.h = ry - b.t; b.w = b.r - b.l;
     if (b.h < 90) { el.classList.remove('is-set'); return; }
-    var kh = Math.min(420, b.h * (side ? .86 : 1.1), b.w * .95 * 140 / 120), kw = kh * 120 / 140, sink = kh * .16;
-    var kx = b.l + (b.w - kw) / 2;
+    // he is side-on (206 x 130): wider than tall; the water hides his feet
+    var KA = 206 / 130, kh = Math.min(240, b.h * (side ? .68 : .9), b.w * (side ? .84 : .72) / KA), kw = kh * KA, sink = kh * .14;
+    var kx = b.l + (b.w - kw) * (side ? .5 : .3);   // on a phone left of centre, clear of the day/night switch
     // at rest: on the bank between the first two houses, about a fifth of the picture tall
-    var pins = info.pins || [], restH = Math.max(64, Math.min(118, info.h * (side ? .19 : .17)));
+    var pins = info.pins || [], restH = Math.max(46, Math.min(84, info.h * (side ? .14 : .11)));
     var cx = pins.length > 1 ? (pins[0].x + pins[1].x) / 2 : b.l + b.w * .3;
     cx = Math.max(b.l + restH * .5, Math.min(b.r - restH * .5, cx));
     var box = $('.hk-box', el), k = $('.hk-kapi', el);

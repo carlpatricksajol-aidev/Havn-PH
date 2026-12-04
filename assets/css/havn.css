@@ -4839,7 +4839,7 @@ body { font-family: var(--f-text); }
 .sc-pin:focus-visible .sc-tag { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--b400); }
 
 .kapi-wave { animation: kapi-wave 2.6s var(--ease-io) infinite; }
-@keyframes kapi-wave { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(-26deg); } 70% { transform: rotate(6deg); } 78% { transform: rotate(-22deg); } 86% { transform: rotate(2deg); } }
+@keyframes kapi-wave { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(22deg); } 70% { transform: rotate(-6deg); } 78% { transform: rotate(18deg); } 86% { transform: rotate(-2deg); } }
 .kapi-flat { display: block; width: 100%; height: 100%; }
 
 /* reveal on scroll (only below the first screen; set by Scene.reveal): a short rise, never hidden */
@@ -6332,7 +6332,7 @@ html.mo-on .foot-sound { display: inline-flex; }
 }
 
 /* ---------- not found, still loading ---------- */
-.rp-missing .rp-kapi { display: block; width: 132px; height: 154px; margin: 0 auto 14px; }
+.rp-missing .rp-kapi { display: block; width: 190px; height: 120px; margin: 0 auto 14px; }
 .rp-missing h1 { font: 800 clamp(30px, 4vw, 40px)/1.05 var(--f-disp); letter-spacing: -.03em; color: var(--ink); }
 .rp-missing .nf-btns { gap: 10px; }
 .room.rp .rp-skel { aspect-ratio: 16 / 7; margin-top: 20px; border-radius: 30px; background: var(--linen2); }
@@ -6444,9 +6444,9 @@ html.mo-on .foot-sound { display: inline-flex; }
 #main .msg-empty { display: grid; justify-items: center; gap: 10px; text-align: center; }
 #main .msg-empty h2 { margin: 4px 0 0; font: 750 24px/1.15 var(--f-disp); letter-spacing: -.015em; color: var(--ink); }
 #main .msg-empty p { margin: 0; color: var(--ink2); max-width: 34ch; }
-#main .msg-kapi { display: block; width: 112px; height: 130px; }
+#main .msg-kapi { display: block; width: 150px; height: 95px; }
 #main .msg-empty-k { display: flex; justify-items: start; text-align: left; align-items: center; gap: 18px; padding: 20px; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
-#main .msg-empty-k .msg-kapi { flex: none; width: 72px; height: 84px; }
+#main .msg-empty-k .msg-kapi { flex: none; width: 96px; height: 61px; }
 /* the open conversation */
 #main .msg-main, #main .msg-head, #main .msg-flow, #main .msg-box { background: #fff; }
 #main .msg-head { gap: 12px; }
@@ -6696,7 +6696,7 @@ html.mo-on .foot-sound { display: inline-flex; }
 @media (hover: hover) and (pointer: fine) { #main .doc .contact-form button[type=submit]:hover { background: var(--e700); } }
 #main .doc .doc-form { border: 0; border-radius: 28px; box-shadow: inset 0 0 0 1px var(--line), var(--sh1); }
 /* page not found: the flat Kapi, waving */
-#main .nf-kapi { display: block; width: 150px; height: 175px; margin: 0 auto 10px; }
+#main .nf-kapi { display: block; width: 210px; height: 133px; margin: 0 auto 10px; }
 #main .nf h1 { font: 800 clamp(30px, 3.4vw, 42px)/1.05 var(--f-disp); letter-spacing: -.025em; color: var(--ink); }
 #main .nf .btn { border-radius: 999px; height: 50px; padding: 0 24px; font-family: var(--f-text); font-weight: 700; }
 #main .nf .btn-primary { background: var(--e800); border-color: var(--e800); }
@@ -6818,7 +6818,7 @@ html.mo-on .foot-sound { display: inline-flex; }
 .kapi-flat .kp-z .kp-z2 { animation-delay: 1s; }
 @keyframes kp-z { 0% { transform: translate(0, 6px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(6px, -10px); opacity: 0; } }
 .kapi-flat .kp-bird { animation: kp-bird 2.6s ease-in-out infinite alternate; }
-@keyframes kp-bird { to { transform: translate(66px, -10px); } }
+@keyframes kp-bird { to { transform: translateY(-2px); } }
 .kpl { display: block; }
 
 /* ---------- the renter's page ---------- */
@@ -6841,8 +6841,8 @@ html.mo-on .foot-sound { display: inline-flex; }
 /* Become a Keeper: Kapi peeks over the band */
 #main .rh-kwrap { position: relative; margin-top: 60px; }
 #main .rh-kwrap .rh-keeper { margin-top: 0; position: relative; z-index: 1; }
-#main .rh-kpeek { position: absolute; z-index: 2; right: 232px; top: -44px; width: 86px; pointer-events: none; }
-@media (max-width: 640px) { #main .rh-kpeek { right: 22px; width: 72px; top: -37px; } }
+#main .rh-kpeek { position: absolute; z-index: 2; right: 232px; top: -55px; width: 82px; pointer-events: none; }
+@media (max-width: 640px) { #main .rh-kpeek { right: 22px; width: 66px; top: -45px; } }
 
 /* ---------- /rooms, Saved, nothing yet ---------- */
 #main .browse .empty-saved .rx-art { display: block; width: 150px; margin-bottom: 6px; }
@@ -6850,7 +6850,6 @@ html.mo-on .foot-sound { display: inline-flex; }
 /* ---------- the footer: Kapi naps on its edge ---------- */
 #main .foot { position: relative; margin-top: 92px; }
 #main .foot-kapi { position: absolute; right: max(24px, 8vw); top: -71px; display: flex; align-items: flex-end; gap: 0; pointer-events: none; }
-#main .foot-kapi .kp-nap { width: 86px; }
 #main .foot-kapi .fk-sprig { width: 38px; margin-right: -6px; transform: rotate(-8deg); }
 #main .foot-kapi .fk-leaf { width: 32px; margin-left: -4px; transform: rotate(-24deg) translateY(-2px); }
 /* the light footer beside the map on wide screens has no ledge to nap on */
@@ -6938,7 +6937,7 @@ html.mo-on .foot-sound { display: inline-flex; }
 .hk-box { position: absolute; overflow: hidden; }   /* its bottom is the water: below it, Kapi is under the river */
 .hk-kapi { position: absolute; transform-origin: 50% 100%; will-change: transform; }
 .hk-kapi svg { display: block; width: 100%; height: 100%; }
-.hk .ks-arm { transform-box: view-box; transform-origin: 93px 72px; }
+.hk .ks-arm { transform-box: view-box; transform-origin: 56px 119px; }
 .hk .ks-bird { opacity: 0; }
 .hk.done .ks-bird { opacity: 1; }
 .hk-ring { position: absolute; left: var(--cx); top: var(--cy); width: var(--rw); aspect-ratio: 6 / 1; border: 3px solid rgba(255,255,255,.85); border-radius: 50%;
@@ -6951,7 +6950,7 @@ html.mo-on .foot-sound { display: inline-flex; }
 .hk.play .hk-drop { animation: hk-drop .8s .8s cubic-bezier(.23, 1, .32, 1) both; }
 @keyframes hk-drop { 0% { opacity: 1; transform: translate(0, 0); } 55% { opacity: 1; transform: translate(calc(var(--dx) * var(--u) * .6), calc(var(--u) * -7)); } 100% { opacity: 0; transform: translate(calc(var(--dx) * var(--u) * .9), calc(var(--u) * -1)); } }
 .hk.play .ks-arm { animation: hk-wave .35s 1.05s 4 alternate ease-in-out both; }
-@keyframes hk-wave { from { transform: rotate(0); } to { transform: rotate(-22deg); } }
+@keyframes hk-wave { from { transform: rotate(-4deg); } to { transform: rotate(22deg); } }
 .hk.play .ks-bird { animation: hk-bird .8s 1.55s cubic-bezier(.23, 1, .32, 1) both; }
 @keyframes hk-bird { from { transform: translate(150px, -170px) rotate(-14deg); opacity: 0; } 30% { opacity: 1; } to { transform: none; opacity: 1; } }
 
@@ -7356,17 +7355,17 @@ html.mo-on .foot-sound { display: inline-flex; }
 
 /* no match on /rooms: Kapi over the note's top edge */
 #main .browse .empty-none { position: relative; margin-top: 34px; }
-#main .browse .empty .rx-art.rx-peek { position: absolute; top: -37px; left: 26px; width: 76px; margin: 0; }
+#main .browse .empty .rx-art.rx-peek { position: absolute; top: -39px; left: 26px; width: 58px; margin: 0; }
 #main .browse .empty .rx-art.rx-peek svg { display: block; width: 100%; height: auto; }
 
 /* message sent: Kapi and his bird beside the sent message */
 .iq-sent { position: relative; }
-.iq-sent .iq-kapi { position: absolute; left: 4px; top: 0; width: 62px; }
+.iq-sent .iq-kapi { position: absolute; left: 0; top: 4px; width: 72px; }
 .iq-sent .iq-kapi svg { display: block; width: 100%; height: auto; }
 .iq-sent .iq-thread { padding-left: 76px; min-height: 78px; align-content: start; }
 
 /* the listing is live (Keeper home, once per place) */
-#main .kx .kx-live { position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 4px 18px; margin: 4px 0 8px; padding: 18px 52px 18px 18px;
+#main .kx .kx-live { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 4px 18px; margin: 4px 0 8px; padding: 18px 52px 18px 18px;
   border-radius: 28px 22px 30px 20px; background: var(--e50); box-shadow: inset 0 0 0 1px var(--e100); }
 #main .kx .kx-live-k svg { display: block; width: 100%; height: auto; }
 #main .kx .kx-live h2 { margin: 0; font: 750 19px/1.25 var(--f-disp); letter-spacing: -.01em; color: var(--ink); }

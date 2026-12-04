@@ -160,7 +160,7 @@
       var cx = w * fx, by = nearY(cx) + 6 * hs, hh = sceneHouse(id, cx, by, hs, k + (o.houseShift || 0), P, night, R);
       g += hh.svg; pins.push({ x: cx, y: hh.top - 6 * hs });
     });
-    if (o.kapi && !narrow) g += '<svg x="' + f1(w * o.kapi - 30 * hs) + '" y="' + f1(nearY(w * o.kapi) - 64 * hs) + '" width="' + f1(56 * hs) + '" height="' + f1(66 * hs) + '" viewBox="0 0 120 140" overflow="visible">' + kapiInner(true) + '</svg>';
+    if (o.kapi && !narrow) g += '<svg x="' + f1(w * o.kapi - 40 * hs) + '" y="' + f1(nearY(w * o.kapi) - 48 * hs) + '" width="' + f1(80 * hs) + '" height="' + f1(50.5 * hs) + '" viewBox="' + KVB + '" overflow="visible">' + kapiInner(true) + '</svg>';
     out.push('<g class="sc-l" data-d=".03">' + g + '</g>');
     // bushes, and fireflies at night
     var bushY = yy(.1), bdd = '', riverY = null;
@@ -285,34 +285,25 @@
     return api;
   };
 
-  /* ================= Kapi, drawn flat in the scene's style ================= */
-  function kapiInner(wave) {
-    return '<ellipse cx="60" cy="135" rx="34" ry="5" fill="rgba(0,0,0,.2)"/>' +
-      '<rect x="37" y="110" width="17" height="25" rx="8" fill="#8A5A33"/><rect x="66" y="110" width="17" height="25" rx="8" fill="#8A5A33"/>' +
-      '<path d="M60 50c-27 0-39 21-39 46 0 21 15 31 39 31s39-10 39-31c0-25-12-46-39-46z" fill="#C98B4D"/>' +
-      '<ellipse cx="60" cy="98" rx="22" ry="25" fill="#E3B47F"/>' +
-      '<rect x="17" y="68" width="15" height="36" rx="7.5" fill="#B0763F" transform="rotate(16 24 72)"/>' +
-      (wave ? '<g class="kapi-wave" style="transform-box:view-box;transform-origin:93px 72px"><rect x="86" y="36" width="15" height="40" rx="7.5" fill="#B0763F" transform="rotate(-30 93 72)"/></g>'
-        : '<rect x="88" y="68" width="15" height="36" rx="7.5" fill="#B0763F" transform="rotate(-16 96 72)"/>') +
-      '<path d="M32 57 Q60 73 88 57 L84 67 Q60 82 36 67Z" fill="#1D3F35"/><path d="M51 67 L60 88 L69 67Z" fill="#1D3F35"/>' +
-      '<circle cx="33" cy="12" r="7.5" fill="#B0763F"/><circle cx="87" cy="12" r="7.5" fill="#B0763F"/>' +
-      '<circle cx="33" cy="12" r="3.6" fill="#7A4A26"/><circle cx="87" cy="12" r="3.6" fill="#7A4A26"/>' +
-      '<rect x="24" y="6" width="72" height="58" rx="27" fill="#C98B4D"/>' +
-      '<rect x="41" y="29" width="38" height="29" rx="14.5" fill="#8A5A33"/>' +
-      '<ellipse cx="53" cy="37" rx="2.8" ry="2.1" fill="#3B2414"/><ellipse cx="67" cy="37" rx="2.8" ry="2.1" fill="#3B2414"/>' +
-      '<path d="M54 48 Q60 53 66 48" stroke="#3B2414" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="37" cy="25" r="3.8" fill="#1B120B"/><circle cx="83" cy="25" r="3.8" fill="#1B120B"/>' +
-      '<circle cx="38.3" cy="23.7" r="1.2" fill="#fff"/><circle cx="84.3" cy="23.7" r="1.2" fill="#fff"/>' +
-      '<ellipse cx="32" cy="40" rx="5" ry="3" fill="#E89A7C" opacity=".45"/><ellipse cx="88" cy="40" rx="5" ry="3" fill="#E89A7C" opacity=".45"/>';
-  }
-  S.kapi = function (wave) { return '<svg class="kapi-flat" viewBox="0 0 120 140" aria-hidden="true" focusable="false" overflow="visible">' + kapiInner(wave) + '</svg>'; };
-  /* Kapi for the home page's first-visit entrance (home.js): his raised arm waves only when told to (.ks-arm), and a
-     maya bird lands on his head (.ks-bird). */
+  /* ================= Kapi, drawn flat in the scene's style =================
+   * Side-on like the ECStay mark and the sleeping Kapi on the footer (Carl, 4 Dec: the round front face read as a
+   * dog; "yes redraw the standing Kapi side-on too"): a long head with a flat top and no step to the nose, a deep
+   * blunt snout with the nostril high at the front, the eye high and set back, a small round ear far back, a loaf body
+   * with a high round rump and no tail, four short legs, the evergreen bandana knotted on his neck. He faces left. To
+   * wave he holds up his near front paw, pad to you (class kapi-wave turns the forearm about the elbow, 56 119).
+   * Grid: 206 x 130 from (0, 12), the ground at y=136. Made by tools/c30_kapi.js in the redesign scratchpad. */
+  var KVB = '0 12 206 130';
+  var KAPI = { stand: '<ellipse cx="108" cy="136" rx="92" ry="5" fill="rgba(0,0,0,.18)"/><ellipse cx="91" cy="28" rx="9.5" ry="8.5" fill="#B0763F" transform="rotate(-14 91 28)"/><ellipse cx="90" cy="29" rx="4.6" ry="3.8" fill="#7A4A26" transform="rotate(-14 91 28)"/><rect x="78" y="100" width="15" height="36" rx="7.5" fill="#8A5A33"/><rect x="152" y="104" width="15" height="32" rx="7.5" fill="#8A5A33"/><path d="M30 97C25.8 93.3 19.5 87.5 17 81C14.5 74.5 14.2 64.7 15 58C15.8 51.3 17.5 45.3 22 41C26.5 36.7 34 34 42 32C50 30 61.3 29.2 70 29C78.7 28.8 86.3 29.2 94 31C101.7 32.8 107.3 38.8 116 40C124.7 41.2 136.5 37.8 146 38C155.5 38.2 165.3 38.3 173 41C180.7 43.7 187.5 48 192 54C196.5 60 199.3 69.3 200 77C200.7 84.7 199.2 93.8 196 100C192.8 106.2 189.3 110.8 181 114C172.7 117.2 158.2 118.3 146 119C133.8 119.7 119 119.2 108 118C97 116.8 88.3 114.2 80 112C71.7 109.8 64.3 106.5 58 105C51.7 103.5 46.7 104.3 42 103C37.3 101.7 34.2 100.7 30 97Z" fill="#C98B4D"/><path d="M158 112C154 106.7 157 91.7 160 84C163 76.3 170.3 67.3 176 66C181.7 64.7 190.5 70.3 194 76C197.5 81.7 198.7 93.3 197 100C195.3 106.7 190.5 114 184 116C177.5 118 162 117.3 158 112Z" fill="#B47A41"/><path d="M104 44C108.3 44 121.3 44.2 130 44C138.7 43.8 148 42.2 156 43C164 43.8 174.3 48 178 49" stroke="#D69C5E" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/><rect x="172" y="100" width="17" height="36" rx="8.5" fill="#B0763F"/><rect x="169" y="128" width="22" height="8" rx="4" fill="#7A4A26"/><rect x="94" y="102" width="17" height="34" rx="8.5" fill="#B0763F"/><rect x="90" y="128" width="22" height="8" rx="4" fill="#7A4A26"/><path d="M42 103C37.3 101.7 34.2 100.7 30 97C25.8 93.3 19.5 87.5 17 81C14.5 74.5 14.2 64.7 15 58C15.8 51.3 17.5 45.3 22 41C26.5 36.7 34 34 42 32C54 46 56 86 42 103Z" fill="#B67C43"/><circle cx="57" cy="49" r="4.6" fill="#1B120B"/><circle cx="58.6" cy="47.4" r="1.5" fill="#fff"/><ellipse cx="22" cy="47" rx="2.9" ry="1.9" fill="#3B2414" transform="rotate(-24 22 47)"/><path d="M20 86 Q26 91 34 87" stroke="#3B2414" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="55" cy="67" rx="7.5" ry="4.4" fill="#E89A7C" opacity=".45"/><path d="M104 35 C100 58 90 88 74 109 L86 113 C99 92 110 62 115 39 Z" fill="#1D3F35"/><path d="M78 106 L72 127 L92 112 Z" fill="#1D3F35"/><path d="M108 36 L128 26 L126 41 Z" fill="#1D3F35"/><path d="M108 37 L126 45 L118 50 Z" fill="#27503F"/><circle cx="109" cy="37" r="4.6" fill="#27503F"/>',
+    wave: '<ellipse cx="108" cy="136" rx="92" ry="5" fill="rgba(0,0,0,.18)"/><ellipse cx="91" cy="28" rx="9.5" ry="8.5" fill="#B0763F" transform="rotate(-14 91 28)"/><ellipse cx="90" cy="29" rx="4.6" ry="3.8" fill="#7A4A26" transform="rotate(-14 91 28)"/><rect x="78" y="100" width="15" height="36" rx="7.5" fill="#8A5A33"/><rect x="152" y="104" width="15" height="32" rx="7.5" fill="#8A5A33"/><path d="M30 97C25.8 93.3 19.5 87.5 17 81C14.5 74.5 14.2 64.7 15 58C15.8 51.3 17.5 45.3 22 41C26.5 36.7 34 34 42 32C50 30 61.3 29.2 70 29C78.7 28.8 86.3 29.2 94 31C101.7 32.8 107.3 38.8 116 40C124.7 41.2 136.5 37.8 146 38C155.5 38.2 165.3 38.3 173 41C180.7 43.7 187.5 48 192 54C196.5 60 199.3 69.3 200 77C200.7 84.7 199.2 93.8 196 100C192.8 106.2 189.3 110.8 181 114C172.7 117.2 158.2 118.3 146 119C133.8 119.7 119 119.2 108 118C97 116.8 88.3 114.2 80 112C71.7 109.8 64.3 106.5 58 105C51.7 103.5 46.7 104.3 42 103C37.3 101.7 34.2 100.7 30 97Z" fill="#C98B4D"/><path d="M158 112C154 106.7 157 91.7 160 84C163 76.3 170.3 67.3 176 66C181.7 64.7 190.5 70.3 194 76C197.5 81.7 198.7 93.3 197 100C195.3 106.7 190.5 114 184 116C177.5 118 162 117.3 158 112Z" fill="#B47A41"/><path d="M104 44C108.3 44 121.3 44.2 130 44C138.7 43.8 148 42.2 156 43C164 43.8 174.3 48 178 49" stroke="#D69C5E" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/><rect x="172" y="100" width="17" height="36" rx="8.5" fill="#B0763F"/><rect x="169" y="128" width="22" height="8" rx="4" fill="#7A4A26"/><path d="M42 103C37.3 101.7 34.2 100.7 30 97C25.8 93.3 19.5 87.5 17 81C14.5 74.5 14.2 64.7 15 58C15.8 51.3 17.5 45.3 22 41C26.5 36.7 34 34 42 32C54 46 56 86 42 103Z" fill="#B67C43"/><circle cx="57" cy="49" r="4.6" fill="#1B120B"/><circle cx="58.6" cy="47.4" r="1.5" fill="#fff"/><ellipse cx="22" cy="47" rx="2.9" ry="1.9" fill="#3B2414" transform="rotate(-24 22 47)"/><path d="M20 86 Q26 91 34 87" stroke="#3B2414" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="55" cy="67" rx="7.5" ry="4.4" fill="#E89A7C" opacity=".45"/><path d="M104 35 C100 58 90 88 74 109 L86 113 C99 92 110 62 115 39 Z" fill="#1D3F35"/><path d="M78 106 L72 127 L92 112 Z" fill="#1D3F35"/><path d="M108 36 L128 26 L126 41 Z" fill="#1D3F35"/><path d="M108 37 L126 45 L118 50 Z" fill="#27503F"/><circle cx="109" cy="37" r="4.6" fill="#27503F"/><path d="M86 110 L56 119" stroke="#B0763F" stroke-width="16" stroke-linecap="round"/><g class="kapi-wave" style="transform-box:view-box;transform-origin:56px 119px"><path d="M56 119 L40 101" stroke="#B0763F" stroke-width="15" stroke-linecap="round"/><ellipse cx="40" cy="101" rx="8.5" ry="7.5" fill="#7A4A26"/><ellipse cx="40" cy="102" rx="4.6" ry="3.6" fill="#E3B47F" opacity=".35"/></g>' };
+  function kapiInner(wave) { return wave ? KAPI.wave : KAPI.stand; }
+  S.kapi = function (wave) { return '<svg class="kapi-flat" viewBox="' + KVB + '" aria-hidden="true" focusable="false" overflow="visible">' + kapiInner(wave) + '</svg>'; };
+  // the maya bird, facing the way he faces; its feet on the top of his head
+  var BIRD = '<ellipse cx="2" cy="-8" rx="11" ry="8" fill="#CEA265"/><circle cx="-7" cy="-14" r="6" fill="#CEA265"/><path d="M-12 -14 L-18 -12 L-12 -10Z" fill="#27503F"/><circle cx="-8.5" cy="-15" r="1.4" fill="#1B120B"/><path d="M14 -9 Q8 -16 2 -9 Q8 -5 14 -9Z" fill="#B98B4E"/>';
+  /* Kapi for the home page's first-visit entrance (home.js): his paw waves only when told to (.ks-arm), and a maya
+     bird lands on his head (.ks-bird). */
   S.kapiStage = function () {
-    return '<svg class="kapi-flat" viewBox="0 0 120 140" aria-hidden="true" focusable="false" overflow="visible">' +
-      kapiInner(true).replace('class="kapi-wave"', 'class="ks-arm"') +
-      '<g transform="translate(66 -8)"><g class="ks-bird"><ellipse cx="10" cy="10" rx="11" ry="8" fill="#CEA265"/><circle cx="19" cy="4" r="6" fill="#CEA265"/>' +
-      '<path d="M24 4 L30 6 L24 8Z" fill="#27503F"/><circle cx="20.5" cy="3" r="1.4" fill="#1B120B"/><path d="M2 9 Q8 2 14 9 Q8 13 2 9Z" fill="#B98B4E"/></g></g></svg>';
+    return '<svg class="kapi-flat" viewBox="' + KVB + '" aria-hidden="true" focusable="false" overflow="visible">' +
+      kapiInner(true).replace('class="kapi-wave"', 'class="ks-arm"') + '<g transform="translate(66 30)"><g class="ks-bird">' + BIRD + '</g></g></svg>';
   };
 
   /* ================= Kapi's world =================
@@ -320,56 +311,24 @@
    * "I don't see the comfortness it gives". What a capybara loves, drawn in the scene's flat style and the brand's
    * colours: a warm bath (in Japan they soak with a citrus on their head; here it is a calamansi), grass and leaves,
    * naps, and the birds that sit on them. Decoration only: every piece is aria-hidden.
-   *   Scene.kapiPose('bath' | 'nap' | 'peek' | 'bird')
+   *   Scene.kapiPose('bath' | 'peek' | 'bird')
    *   Scene.leaf('leaf' | 'sprig' | 'banana' | 'calamansi', cls) */
   var KW = { e800: '#1D3F35', e700: '#27503F', e600: '#33624F', e500: '#4C7F69', e400: '#73A08B', e200: '#C6DBD0', e100: '#E2EEE7', b500: '#B98B4E', b400: '#CEA265', b300: '#E1BD86' };
-  // Kapi's head (ears, face, eyes open or shut), on the same 120-wide grid as the standing Kapi
-  function kapiHead(shut) {
-    return '<circle cx="33" cy="12" r="7.5" fill="#B0763F"/><circle cx="87" cy="12" r="7.5" fill="#B0763F"/>' +
-      '<circle cx="33" cy="12" r="3.6" fill="#7A4A26"/><circle cx="87" cy="12" r="3.6" fill="#7A4A26"/>' +
-      '<rect x="24" y="6" width="72" height="58" rx="27" fill="#C98B4D"/>' +
-      '<rect x="41" y="29" width="38" height="29" rx="14.5" fill="#8A5A33"/>' +
-      '<ellipse cx="53" cy="37" rx="2.8" ry="2.1" fill="#3B2414"/><ellipse cx="67" cy="37" rx="2.8" ry="2.1" fill="#3B2414"/>' +
-      '<path d="M54 48 Q60 53 66 48" stroke="#3B2414" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
-      (shut ? '<path d="M32 25 Q37 29 42 25" stroke="#1B120B" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M78 25 Q83 29 88 25" stroke="#1B120B" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
-        : '<circle cx="37" cy="25" r="3.8" fill="#1B120B"/><circle cx="83" cy="25" r="3.8" fill="#1B120B"/><circle cx="38.3" cy="23.7" r="1.2" fill="#fff"/><circle cx="84.3" cy="23.7" r="1.2" fill="#fff"/>') +
-      '<ellipse cx="32" cy="40" rx="5" ry="3" fill="#E89A7C" opacity=".45"/><ellipse cx="88" cy="40" rx="5" ry="3" fill="#E89A7C" opacity=".45"/>';
-  }
   // a calamansi with its leaf, centred on (x, y)
   function calamansi(x, y, r) {
     return '<g transform="translate(' + x + ' ' + y + ')"><circle r="' + r + '" fill="' + KW.b400 + '"/><circle cx="' + (-r * .35) + '" cy="' + (-r * .35) + '" r="' + (r * .32) + '" fill="#fff" opacity=".35"/>' +
       '<path d="M0 ' + (-r) + ' C' + (r * .6) + ' ' + (-r * 2) + ' ' + (r * 1.7) + ' ' + (-r * 1.9) + ' ' + (r * 1.9) + ' ' + (-r * 1.4) + ' C' + (r * 1.2) + ' ' + (-r * .9) + ' ' + (r * .5) + ' ' + (-r * .9) + ' 0 ' + (-r) + 'Z" fill="' + KW.e600 + '"/></g>';
   }
   S.kapiPose = function (pose) {
-    var svg = function (vb, inner, cls) { return '<svg class="kapi-flat kp-' + pose + (cls ? ' ' + cls : '') + '" viewBox="' + vb + '" aria-hidden="true" focusable="false" overflow="visible">' + inner + '</svg>'; };
-    if (pose === 'bath') {
-      // the hot spring: Kapi up to his shoulders, a calamansi on his head, steam and two rings on the water
-      return svg('0 0 160 150',
-        '<g class="kp-steam"><path d="M22 74 q-6 -10 0 -20 q6 -10 0 -20" stroke="' + KW.e200 + '" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>' +
-          '<path d="M138 70 q-6 -10 0 -20 q6 -10 0 -20" stroke="' + KW.e200 + '" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/></g>' +
-        // the far half of the pool, Kapi (a short body: only his shoulders are above the water), the near half of the pool
-        '<ellipse cx="80" cy="118" rx="76" ry="24" fill="' + KW.e200 + '"/>' +
-        '<g transform="translate(20 28)"><ellipse cx="60" cy="86" rx="38" ry="26" fill="#C98B4D"/>' +
-          '<path d="M32 57 Q60 73 88 57 L84 67 Q60 82 36 67Z" fill="' + KW.e800 + '"/>' + kapiHead(true) + calamansi(60, 2, 8) + '</g>' +
-        '<path d="M4 118 Q80 100 156 118 A76 24 0 0 1 4 118Z" fill="' + KW.e200 + '"/>' +
-        '<path d="M4 118 Q80 100 156 118" stroke="' + KW.e100 + '" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".9"/>' +
-        '<g class="kp-ring"><ellipse cx="80" cy="113" rx="46" ry="7" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/></g>' +
-        '<g class="kp-ring kp-ring2"><ellipse cx="80" cy="113" rx="46" ry="7" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/></g>' +
-        '<ellipse cx="80" cy="145" rx="62" ry="4" fill="rgba(0,0,0,.1)"/>');
-    }
-    if (pose === 'peek') {
-      // just his head and two paws over an edge
-      return svg('0 0 120 74', kapiHead(false) + '<rect x="30" y="58" width="20" height="16" rx="8" fill="#B0763F"/><rect x="70" y="58" width="20" height="16" rx="8" fill="#B0763F"/>');
-    }
-    if (pose === 'nap') {
-      return svg('0 0 150 140', '<g transform="translate(0 0)">' + kapiInner(false).replace(/<circle cx="37" cy="25"[^>]*\/><circle cx="83" cy="25"[^>]*\/><circle cx="38.3"[^>]*\/><circle cx="84.3"[^>]*\/>/,
-          '<path d="M32 25 Q37 29 42 25" stroke="#1B120B" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M78 25 Q83 29 88 25" stroke="#1B120B" stroke-width="2.4" fill="none" stroke-linecap="round"/>') + '</g>' +
-        '<g class="kp-z" fill="' + KW.e500 + '" font-family="Bricolage Grotesque, Figtree, sans-serif" font-weight="800"><text x="104" y="22" font-size="16">z</text><text x="118" y="8" font-size="12" class="kp-z2">z</text></g>');
-    }
-    // 'bird': a little bird resting on his head
-    return svg('0 0 120 140', kapiInner(false) +
-      '<g class="kp-bird" transform="translate(66 -8)"><ellipse cx="10" cy="10" rx="11" ry="8" fill="' + KW.b400 + '"/><circle cx="19" cy="4" r="6" fill="' + KW.b400 + '"/>' +
-        '<path d="M24 4 L30 6 L24 8Z" fill="' + KW.e700 + '"/><circle cx="20.5" cy="3" r="1.4" fill="#1B120B"/><path d="M2 9 Q8 2 14 9 Q8 13 2 9Z" fill="' + KW.b500 + '"/></g>');
+    var svg = function (vb, inner) { return '<svg class="kapi-flat kp-' + pose + '" viewBox="' + vb + '" aria-hidden="true" focusable="false" overflow="visible">' + inner + '</svg>'; };
+    // the hot spring: he swims low (nose, eye, ear and the top of his back out of the water), eyes shut, a calamansi on
+    // his head, steam, and rings where he meets the water
+    if (pose === 'bath') return svg('0 70 232 106', '<g class="kp-steam"><path d="M22 120 q-6 -10 0 -20 q6 -10 0 -20" stroke="#C6DBD0" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/><path d="M212 116 q-6 -10 0 -20 q6 -10 0 -20" stroke="#C6DBD0" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/></g><ellipse cx="116" cy="138" rx="108" ry="30" fill="#C6DBD0"/><g transform="translate(28 62) scale(.82)"><ellipse cx="91" cy="28" rx="9.5" ry="8.5" fill="#B0763F" transform="rotate(-14 91 28)"/><ellipse cx="90" cy="29" rx="4.6" ry="3.8" fill="#7A4A26" transform="rotate(-14 91 28)"/><path d="M30 97C25.8 93.3 19.5 87.5 17 81C14.5 74.5 14.2 64.7 15 58C15.8 51.3 17.5 45.3 22 41C26.5 36.7 34 34 42 32C50 30 61.3 29.2 70 29C78.7 28.8 86.3 29.2 94 31C101.7 32.8 107.3 38.8 116 40C124.7 41.2 136.5 37.8 146 38C155.5 38.2 165.3 38.3 173 41C180.7 43.7 187.5 48 192 54C196.5 60 199.3 69.3 200 77C200.7 84.7 199.2 93.8 196 100C192.8 106.2 189.3 110.8 181 114C172.7 117.2 158.2 118.3 146 119C133.8 119.7 119 119.2 108 118C97 116.8 88.3 114.2 80 112C71.7 109.8 64.3 106.5 58 105C51.7 103.5 46.7 104.3 42 103C37.3 101.7 34.2 100.7 30 97Z" fill="#C98B4D"/><path d="M158 112C154 106.7 157 91.7 160 84C163 76.3 170.3 67.3 176 66C181.7 64.7 190.5 70.3 194 76C197.5 81.7 198.7 93.3 197 100C195.3 106.7 190.5 114 184 116C177.5 118 162 117.3 158 112Z" fill="#B47A41"/><path d="M104 44C108.3 44 121.3 44.2 130 44C138.7 43.8 148 42.2 156 43C164 43.8 174.3 48 178 49" stroke="#D69C5E" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/><path d="M42 103C37.3 101.7 34.2 100.7 30 97C25.8 93.3 19.5 87.5 17 81C14.5 74.5 14.2 64.7 15 58C15.8 51.3 17.5 45.3 22 41C26.5 36.7 34 34 42 32C54 46 56 86 42 103Z" fill="#B67C43"/><path d="M51 49 Q57 54 63 49" stroke="#1B120B" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="47" rx="2.9" ry="1.9" fill="#3B2414" transform="rotate(-24 22 47)"/><path d="M20 86 Q26 91 34 87" stroke="#3B2414" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="55" cy="67" rx="7.5" ry="4.4" fill="#E89A7C" opacity=".45"/><path d="M104 35 C100 58 90 88 74 109 L86 113 C99 92 110 62 115 39 Z" fill="#1D3F35"/><path d="M78 106 L72 127 L92 112 Z" fill="#1D3F35"/><path d="M108 36 L128 26 L126 41 Z" fill="#1D3F35"/><path d="M108 37 L126 45 L118 50 Z" fill="#27503F"/><circle cx="109" cy="37" r="4.6" fill="#27503F"/><g transform="translate(64 20)"><circle r="8" fill="#CEA265"/><circle cx="-2.8" cy="-2.8" r="2.6" fill="#fff" opacity=".35"/><path d="M0 -8 C4.8 -16 13.6 -15.2 15.2 -11.2 C9.6 -7.2 4 -7.2 0 -8Z" fill="#33624F"/></g></g><path d="M8 138 Q116 112 224 138 A108 30 0 0 1 8 138Z" fill="#C6DBD0"/><path d="M8 138 Q116 112 224 138" stroke="#E2EEE7" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".9"/><g class="kp-ring"><ellipse cx="50" cy="133" rx="24" ry="4.5" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/></g><g class="kp-ring kp-ring2"><ellipse cx="50" cy="133" rx="24" ry="4.5" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/></g><ellipse cx="116" cy="171" rx="88" ry="4" fill="rgba(0,0,0,.1)"/>');
+    // his head over an edge (the bottom of the box), chin and a front paw on it; turned to face right, toward what he
+    // peeks at
+    if (pose === 'peek') return svg('12 16 124 90', '<g transform="matrix(-1 0 0 1 148 0)"><ellipse cx="91" cy="28" rx="9.5" ry="8.5" fill="#B0763F" transform="rotate(-14 91 28)"/><ellipse cx="90" cy="29" rx="4.6" ry="3.8" fill="#7A4A26" transform="rotate(-14 91 28)"/><path d="M42 103C37.3 101.7 34.2 100.7 30 97C25.8 93.3 19.5 87.5 17 81C14.5 74.5 14.2 64.7 15 58C15.8 51.3 17.5 45.3 22 41C26.5 36.7 34 34 42 32C50 30 61.3 29.2 70 29C78.7 28.8 86.3 29.2 94 31C101.7 32.8 107.3 38.8 116 40C124 50 132 76 134 100 L40 100 Z" fill="#C98B4D"/><path d="M42 103C37.3 101.7 34.2 100.7 30 97C25.8 93.3 19.5 87.5 17 81C14.5 74.5 14.2 64.7 15 58C15.8 51.3 17.5 45.3 22 41C26.5 36.7 34 34 42 32C54 46 56 86 42 103 Z" fill="#B67C43"/><circle cx="57" cy="49" r="4.6" fill="#1B120B"/><circle cx="58.6" cy="47.4" r="1.5" fill="#fff"/><ellipse cx="22" cy="47" rx="2.9" ry="1.9" fill="#3B2414" transform="rotate(-24 22 47)"/><path d="M20 86 Q26 91 34 87" stroke="#3B2414" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="55" cy="67" rx="7.5" ry="4.4" fill="#E89A7C" opacity=".45"/><path d="M104 35 C102 56 100 80 100 100 L112 100 C112 78 113 58 115 39 Z" fill="#1D3F35"/><path d="M108 36 L128 26 L126 41 Z" fill="#1D3F35"/><path d="M108 37 L126 45 L118 50 Z" fill="#27503F"/><circle cx="109" cy="37" r="4.6" fill="#27503F"/><rect x="60" y="90" width="26" height="14" rx="7" fill="#B0763F"/><path d="M66 92 v8 M73 92 v8 M80 92 v8" stroke="#7A4A26" stroke-width="1.8" stroke-linecap="round" opacity=".55"/></g>');
+    // 'bird': a maya bird resting on his head
+    return svg(KVB, KAPI.stand + '<g transform="translate(66 30)"><g class="kp-bird">' + BIRD + '</g></g>');
   };
   /* Kapi asleep on the footer's hill (Carl, 4 Dec: "Kapi is on there sleeping big enough to cover ... 80%", from 10%
    * to 90% of the line; then "it doesn't even look like a capybara... it looks like a dog"). Drawn side-on like the
