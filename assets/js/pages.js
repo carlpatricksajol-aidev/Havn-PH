@@ -42,13 +42,13 @@ window.ECS_PAGES = {
 
 <h2>What we promise</h2>
 <dl class="ab-pledge">
-<div><dt>Real photos and exact locations</dt><dd>Once real listings are live, each one shows the actual rooms and the true spot on the map.</dd></div>
-<div><dt>We review every listing</dt><dd>Each one is checked against our <a href="/listing-standards">listing standards</a> before it goes live.</dd></div>
-<div><dt>We never take payments</dt><dd>You pay the Keeper directly, only after you have seen the room. ECStay will never ask you to pay by email or chat.</dd></div>
+<div><dt><i data-duo="map-pin"></i>Real photos and exact locations</dt><dd>Once real listings are live, each one shows the actual rooms and the true spot on the map.</dd></div>
+<div><dt><i data-duo="seal-check"></i>We review every listing</dt><dd>Each one is checked against our <a href="/listing-standards">listing standards</a> before it goes live.</dd></div>
+<div><dt><i data-duo="hand-coins"></i>We never take payments</dt><dd>You pay the Keeper directly, only after you have seen the room. ECStay will never ask you to pay by email or chat.</dd></div>
 </dl>
 
-<h2>Meet Kapi</h2>
-<p>Kapi the capybara, in his evergreen bandana, is our concierge. On your first visit he waves you in from the river on the home page, and he naps at the foot of the pages.</p>
+<div class="ab-meet"><span class="ab-kapi" data-kapi></span><div><h2>Meet Kapi</h2>
+<p>Kapi the capybara, in his evergreen bandana, is our concierge. On your first visit he waves you in from the river on the home page, and he naps at the foot of the pages.</p></div></div>
 <p>Questions? See <a href="/help">Help</a> or <a href="/contact">write to us</a>.</p>
 `,
   },
@@ -360,13 +360,13 @@ window.ECS_PAGES = {
     html: `
 <p>Write to us here about anything to do with ECStay. We read every message and reply by email. Use this form for:</p>
 <ul>
-<li>Questions about a room, a listing or your account</li>
-<li>Reporting a listing that looks wrong or suspicious</li>
-<li>Privacy requests, such as seeing, correcting or deleting your data</li>
-<li>Partnerships</li>
+<li class="ct-t"><i data-duo="chat-circle-dots"></i><span>Questions about a room, a listing or your account</span></li>
+<li class="ct-t"><i data-duo="flag"></i><span>Reporting a listing that looks wrong or suspicious</span></li>
+<li class="ct-t"><i data-duo="lock-key"></i><span>Privacy requests, such as seeing, correcting or deleting your data</span></li>
+<li class="ct-t"><i data-duo="storefront"></i><span>Partnerships</span></li>
 </ul>
-<p>Prefer to talk? Call or text us at <a href="tel:09955104274">0995 510 4274</a>, or message <a href="https://www.facebook.com/profile.php?id=61574262600669" rel="noopener">ECStay on Facebook</a>.</p>
-<p>Please do not send payment details or photos of your ID through this form. ECStay will never ask you for payment.</p>
+<p class="ct-talk">Prefer to talk? Call or text us at <a href="tel:09955104274">0995 510 4274</a>, or message <a href="https://www.facebook.com/profile.php?id=61574262600669" rel="noopener">ECStay on Facebook</a>.</p>
+<p class="ct-safe">Please do not send payment details or photos of your ID through this form. ECStay will never ask you for payment.</p>
 `,
   },
 

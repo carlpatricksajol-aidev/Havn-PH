@@ -50,13 +50,13 @@
 
 <h2>Ang pangako namin</h2>
 <dl class="ab-pledge">
-<div><dt>Totoong litrato at eksaktong lokasyon</dt><dd>Kapag live na ang mga totoong listing, ipapakita ng bawat isa ang mismong mga kwarto at ang totoong lugar sa mapa.</dd></div>
-<div><dt>Sinusuri namin ang bawat listing</dt><dd>Sinusuri ang bawat isa ayon sa aming <a href="/listing-standards">pamantayan sa listing</a> bago ito lumabas.</dd></div>
-<div><dt>Hindi kami tumatanggap ng bayad</dt><dd>Direkta kang magbabayad sa Keeper, at pagkatapos mo lang makita ang kwarto. Hindi kailanman hihingi ng bayad ang ECStay sa email o chat.</dd></div>
+<div><dt><i data-duo="map-pin"></i>Totoong litrato at eksaktong lokasyon</dt><dd>Kapag live na ang mga totoong listing, ipapakita ng bawat isa ang mismong mga kwarto at ang totoong lugar sa mapa.</dd></div>
+<div><dt><i data-duo="seal-check"></i>Sinusuri namin ang bawat listing</dt><dd>Sinusuri ang bawat isa ayon sa aming <a href="/listing-standards">pamantayan sa listing</a> bago ito lumabas.</dd></div>
+<div><dt><i data-duo="hand-coins"></i>Hindi kami tumatanggap ng bayad</dt><dd>Direkta kang magbabayad sa Keeper, at pagkatapos mo lang makita ang kwarto. Hindi kailanman hihingi ng bayad ang ECStay sa email o chat.</dd></div>
 </dl>
 
-<h2>Kilalanin si Kapi</h2>
-<p>Si Kapi ang kapibara, suot ang evergreen niyang bandana, ang concierge namin. Sa una mong pagbisita, kinakawayan ka niya mula sa ilog sa home page, at natutulog siya sa ibaba ng mga page.</p>
+<div class="ab-meet"><span class="ab-kapi" data-kapi></span><div><h2>Kilalanin si Kapi</h2>
+<p>Si Kapi ang kapibara, suot ang evergreen niyang bandana, ang concierge namin. Sa una mong pagbisita, kinakawayan ka niya mula sa ilog sa home page, at natutulog siya sa ibaba ng mga page.</p></div></div>
 <p>May tanong? Tingnan ang <a href="/help">Tulong</a> o <a href="/contact">sumulat sa amin</a>.</p>
 `,
     },
@@ -185,13 +185,13 @@
       html: `
 <p>Sumulat sa amin dito tungkol sa kahit anong may kinalaman sa ECStay. Binabasa namin ang bawat mensahe at sumasagot kami sa email. Gamitin ang form na ito para sa:</p>
 <ul>
-<li>Mga tanong tungkol sa kwarto, listing o account mo</li>
-<li>Pag-report ng listing na mukhang mali o kahina-hinala</li>
-<li>Mga request tungkol sa privacy, tulad ng pagtingin, pagtatama o pagbura ng data mo</li>
-<li>Partnership</li>
+<li class="ct-t"><i data-duo="chat-circle-dots"></i><span>Mga tanong tungkol sa kwarto, listing o account mo</span></li>
+<li class="ct-t"><i data-duo="flag"></i><span>Pag-report ng listing na mukhang mali o kahina-hinala</span></li>
+<li class="ct-t"><i data-duo="lock-key"></i><span>Mga request tungkol sa privacy, tulad ng pagtingin, pagtatama o pagbura ng data mo</span></li>
+<li class="ct-t"><i data-duo="storefront"></i><span>Partnership</span></li>
 </ul>
-<p>Mas gusto mong makipag-usap? Tawagan o i-text kami sa <a href="tel:09955104274">0995 510 4274</a>, o i-message ang <a href="https://www.facebook.com/profile.php?id=61574262600669" rel="noopener">ECStay sa Facebook</a>.</p>
-<p>Pakiusap, huwag magpadala ng detalye ng bayad o litrato ng ID mo sa form na ito. Hindi kailanman hihingi ng bayad sa iyo ang ECStay.</p>
+<p class="ct-talk">Mas gusto mong makipag-usap? Tawagan o i-text kami sa <a href="tel:09955104274">0995 510 4274</a>, o i-message ang <a href="https://www.facebook.com/profile.php?id=61574262600669" rel="noopener">ECStay sa Facebook</a>.</p>
+<p class="ct-safe">Pakiusap, huwag magpadala ng detalye ng bayad o litrato ng ID mo sa form na ito. Hindi kailanman hihingi ng bayad sa iyo ang ECStay.</p>
 `,
     },
 

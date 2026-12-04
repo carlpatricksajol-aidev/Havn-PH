@@ -997,6 +997,8 @@
     host.innerHTML = ''; host.appendChild(inner);
     // Account screens are tools, not pages: no footer there.
     if (!/^(signin|dashboard|editor|profile|review|plans|verify|admin|messages)$/.test(kind)) { var foot = document.createElement('div'); foot.innerHTML = footHtml(); host.appendChild(foot.firstChild); }
+    // Kapi never sleeps under a report (Carl, 4 Dec: never on money, scams or reports): the report form keeps the hill only
+    if (kind === 'doc' && arg === 'contact' && /[?&]topic=report/.test(location.search) && host.lastChild && host.lastChild.classList) host.lastChild.classList.add('foot-quiet');
     if (kind === 'doc') {
       var P = (window.ECS_PAGES || {})[arg];
       if (!P) { kind = 'missing'; }
@@ -1023,6 +1025,9 @@
             heads.forEach(function (h) { docSpy.observe(h); });
           }
         }
+        // the pages' own icons and Kapi (pages.js marks where: <i data-duo="name">, <span data-kapi>)
+        $$('[data-duo]', inner).forEach(function (el) { el.outerHTML = H.duo(el.getAttribute('data-duo')); });
+        $$('[data-kapi]', inner).forEach(function (el) { el.setAttribute('aria-hidden', 'true'); el.innerHTML = window.Scene && Scene.kapi ? Scene.kapi(true) : ''; });
         if (arg === 'contact') HostView.contactForm($('.doc-form', inner));
         var planSlot = $('[data-street-plan]', inner); if (planSlot && window.HomeView && HomeView.streetPlan) planSlot.innerHTML = HomeView.streetPlan();
         meta(P.title, P.description, false);

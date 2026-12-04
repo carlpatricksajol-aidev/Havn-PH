@@ -7760,3 +7760,62 @@ html.mo-on .foot-sound { display: inline-flex; }
 /* the listing editor: the preview card's pieces float in from around it; the column clips them sideways so the page
    never scrolls sideways while they land (c23 caught +55px at 1440 for about 2 seconds) */
 .ex.e9 .e9-live { overflow-x: clip; }
+
+/* ================= c36 (5 Dec): About, Contact, Keeper Standards =================
+   The words stay; each part shows what it is about. About: the big line, renters and Keepers as two cards (the
+   Keepers' card evergreen, as everywhere they are asked in), the three promises with their icons, Kapi beside "Meet
+   Kapi". Contact: the topics with icons, a talk-to-us card, the payment and ID warning as a straight note. Keeper
+   Standards: what must be there with a check, what is not allowed with a cross, in cards. Privacy and Terms stay
+   reading pages. */
+
+/* ---------- About ---------- */
+#main .doc-about .ab-lead .ab-say { font: 750 clamp(24px, 2.6vw, 34px)/1.16 var(--f-disp); letter-spacing: -.02em; font-variation-settings: "opsz" 72; color: var(--ink); max-width: 24ch; }
+#main .doc-about .ab-lead > p { color: var(--ink2); }
+#main .doc-about .ab-lead .ab-now { padding: 14px 16px; border: 0; border-radius: 18px; background: var(--b50); box-shadow: inset 0 0 0 1px var(--b100); color: var(--b800); }
+#main .doc-about .ab-lead .ab-now strong { color: var(--b800); }
+#main .doc-about .ab-map .plan { border-radius: 28px 22px 30px 20px / 24px 30px 22px 28px; overflow: hidden; }
+#main .doc-about .ab-two { gap: 18px; margin-top: 48px; }
+#main .doc-about .ab-two > section { padding: 26px 24px 22px; border-radius: 28px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+#main .doc-about .ab-two > section:nth-child(2) { color: rgba(246,239,226,.86); box-shadow: none;
+  background: var(--e800) radial-gradient(rgba(246,239,226,.08) 1px, transparent 1.4px) 0 0 / 6px 6px; }
+#main .doc-about .ab-two h2 { margin: 0 0 6px; padding: 0; border: 0; }
+#main .doc-about .ab-two > section:nth-child(2) h2, #main .doc-about .ab-two > section:nth-child(2) :is(b, strong) { color: #fff; }
+#main .doc-about .ab-two > section:nth-child(2) a:not(.btn):not(.xb) { color: var(--b300); text-decoration-color: rgba(225,189,134,.5); }
+#main .doc-about .ab-steps { margin: 12px 0 18px; }
+#main .doc-about .ab-steps li { grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+#main .doc-about .ab-two > section:nth-child(2) .ab-steps li { border-bottom-color: rgba(246,239,226,.14); }
+#main .doc-about .ab-steps li::before { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--b100); font: 800 14px/1 var(--f-text); color: var(--b800); }
+#main .doc-about .ab-two > section:nth-child(2) .ab-steps li::before { background: rgba(225,189,134,.18); color: var(--b300); }
+#main .doc-about .ab-steps b { color: var(--ink); font-weight: 700; }
+#main .doc-about .ab-pledge { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; max-width: none; margin-top: 16px; border: 0; }
+#main .doc-about .ab-pledge > div { display: block; padding: 20px; border: 0; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+#main .doc-about .ab-pledge dt { display: grid; gap: 12px; font: 750 17px/1.25 var(--f-text); color: var(--ink); }
+#main .doc-about .ab-pledge dt .di { width: 40px; height: 40px; padding: 9px; border-radius: 14px; background: var(--e50); color: var(--e700); --duo: var(--b500); --duo-o: .5; box-sizing: border-box; }
+#main .doc-about .ab-pledge dd { margin-top: 6px; font-size: 15px; line-height: 1.55; color: var(--ink2); }
+#main .doc-about .ab-meet { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 22px; align-items: center; margin-top: 40px; }
+#main .doc-about .ab-meet h2 { margin-top: 0; }
+#main .doc-about .ab-meet p { margin-bottom: 0; }
+#main .doc-about .ab-kapi svg { display: block; width: 150px; height: auto; max-height: none; }
+@media (max-width: 559px) { #main .doc-about .ab-meet { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; } #main .doc-about .ab-kapi svg { width: 96px; } }
+
+/* ---------- Contact ---------- */
+#main .doc-contact .doc-intro ul { list-style: none; margin: 14px 0 20px; padding: 0; display: grid; gap: 10px; }
+#main .doc-contact .ct-t { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; font: 550 16px/1.4 var(--f-text); color: var(--ink); }
+#main .doc-contact .ct-t .di { flex: none; width: 38px; height: 38px; padding: 8px; box-sizing: border-box; border-radius: 12px; background: var(--b100); color: var(--e700); --duo: var(--b500); --duo-o: .5; }
+#main .doc-contact .ct-talk { margin: 22px 0 0; padding: 16px 18px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink2); }
+#main .doc-contact .ct-talk a { font-weight: 750; }
+/* money and ID: straight */
+#main .doc-contact .ct-safe { margin: 12px 0 0; padding: 12px 14px 12px 16px; border-radius: 8px; background: var(--b50); box-shadow: inset 3px 0 0 var(--b500), inset 0 0 0 1px var(--b100); font-size: 15px; line-height: 1.55; color: var(--b800); }
+/* the report form: the hill, no Kapi on it, and only the hill's room above the footer */
+#main .foot.foot-quiet { margin-top: calc(min(2.8%, 40px) + 40px); }
+#main .foot.foot-quiet .foot-edge .kapi-flat { display: none; }
+
+/* ---------- Keeper Standards: cards, a check for what must be there, a cross for what is not allowed ---------- */
+#main .doc-listing-standards > ul { list-style: none; margin: 14px 0 34px; padding: 6px 20px; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+#main .doc-listing-standards > ul > li { position: relative; margin: 0; padding: 13px 0 13px 36px; border-bottom: 1px solid var(--line); line-height: 1.55; }
+#main .doc-listing-standards > ul > li:last-child { border-bottom: 0; }
+#main .doc-listing-standards > ul > li strong { color: var(--ink); }
+#main .doc-listing-standards > ul > li::before { content: ""; position: absolute; left: 0; top: 14px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--e50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 12.5l3.2 3.2L17 9' fill='none' stroke='%2327503F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 24px no-repeat; }
+#main .doc-listing-standards > ul:nth-of-type(3) > li::before {
+  background: #FBE7E2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.5 8.5l7 7M15.5 8.5l-7 7' fill='none' stroke='%23B9452F' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / 24px no-repeat; }
