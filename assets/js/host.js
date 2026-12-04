@@ -887,6 +887,7 @@
       var d = Object.assign({ site_url: location.origin, name: (ECS.user && ECS.user.name) || 'there', unsubscribe_url: location.origin + '/host/profile' }, m.data || {});
       d.listing_url = d.listing_url || location.origin + '/host'; d.edit_url = d.edit_url || location.origin + '/host';
       html = html.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, function (_, k) { return H.esc(d[k] != null ? d[k] : ''); });
+      html = html.replace(/<img [^>]*src=""[^>]*>/g, '');   // a demo listing sent without a photo: no broken picture
       if (win) { win.document.open(); win.document.write(html); win.document.close(); }
     }).catch(function () { if (win) win.close(); H.toast(t('That email preview is not available.')); });
   };

@@ -9,100 +9,80 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <title>Your listing is almost ready</title>
-<!--[if mso]>
-<noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
-<style>
-  body, table, td, p, a, span { font-family: Arial, Helvetica, sans-serif !important; }
-  .h1, .h2, .num, .box-big, .listing-name, .logo { font-family: Georgia, 'Times New Roman', serif !important; }
-</style>
-<![endif]-->
-<!--[if !mso]><!-->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
-<!--<![endif]-->
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
+<style>body, table, td, p, a, h1, h2 { font-family: Arial, Helvetica, sans-serif !important; }</style><![endif]-->
+<!--[if !mso]><!--><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Figtree:wght@400;700;800&display=swap"><!--<![endif]-->
 <style>
   body { margin: 0 !important; padding: 0 !important; width: 100% !important; }
   a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; }
+  img { -ms-interpolation-mode: bicubic; }
   @media only screen and (max-width: 480px) {
-    .outer { padding: 12px 10px 28px !important; }
-    .px { padding-left: 22px !important; padding-right: 22px !important; }
-    .logo-cell { padding-top: 22px !important; padding-bottom: 20px !important; }
-    .content { padding-top: 28px !important; }
-    .h1 { font-size: 26px !important; line-height: 32px !important; }
-    .plate { padding: 26px 8px 20px !important; }
-    .code { font-size: 36px !important; line-height: 44px !important; letter-spacing: 10px !important; padding-left: 10px !important; }
-    .btn-table { width: 100% !important; }
-    .btn-a { display: block !important; padding-left: 16px !important; padding-right: 16px !important; }
-    .alt-link { text-align: center !important; }
-    .row-l { width: 88px !important; }
-    .listing-img { width: 88px !important; height: 66px !important; }
-    .listing-pic { width: 88px !important; padding: 12px 0 12px 12px !important; }
-    .listing-txt { padding: 12px 14px !important; }
+    .outer { padding: 16px 10px 0 !important; }
+    .px { padding: 28px 22px 30px !important; }
+    .h1 { font-size: 27px !important; line-height: 31px !important; }
+    .brow, .btab { width: 100% !important; }
+    .bwrap, .bgap { display: block !important; width: 100% !important; }
+    .bgap { height: 10px !important; line-height: 10px !important; }
+    .bt, .bt2 { width: 100% !important; }
+    .bta, .bta2 { display: block !important; padding-left: 12px !important; padding-right: 12px !important; }
   }
   @media (prefers-color-scheme: dark) {
-    .bg-page { background-color: #0F1713 !important; }
+    .bg { background-color: #0F1713 !important; }
     .card { background-color: #17211C !important; border-color: #2B3832 !important; }
-    .h1, .h2, .h3, .sign, .plain, .strong, .item-t, .row-v, .listing-name, .listing-price, .quote-text, .box-big { color: #F3EEE5 !important; }
-    .p, .item-p, .box-small { color: #CDC8BE !important; }
-    .small, .row-l, .listing-meta, .foot-note, .foot-links { color: #A5ABA5 !important; }
-    .label, .num { color: #D6B07A !important; }
-    .link { color: #A9CFBE !important; }
-    .foot-brand, .foot-link { color: #E4DED3 !important; }
-    .line { background-color: #2B3832 !important; }
-    .rows, .row-l, .row-v, .listing { border-color: #2B3832 !important; }
-    .quote, .box { background-color: #212D27 !important; border-color: #2F3D36 !important; }
-    .plate { background-color: #1F4539 !important; }
-    .code { color: #F9F6F0 !important; }
-    .code-note { color: #C9D8CF !important; }
-    .btn-td, .btn-a { background-color: #E6EDE8 !important; color: #132C25 !important; }
-    .logo { background-color: #F9F6F0 !important; border-radius: 8px !important; padding: 6px 10px !important; }
+    .h1, .h2, .st, .fv, .who, .nx { color: #F3EEE5 !important; }
+    .p { color: #CDC8BE !important; }
+    .sm { color: #A5ABA5 !important; }
+    .lk { color: #A9CFBE !important; }
+    .bb { background-color: #24302A !important; color: #F3EEE5 !important; }
+    .nt { background-color: #262217 !important; }
+    .nl { color: #E1BD86 !important; }
+    .num, .pill { background-color: #3A3020 !important; color: #E1BD86 !important; }
+    .lc, .sf { border-color: #2B3832 !important; }
+    .ln { background-color: #2B3832 !important; }
+    .bt2 { background-color: #17211C !important; border-color: #3A4A42 !important; }
+    .bta2 { color: #E6EDE8 !important; }
+    .logo-l { display: none !important; }
+    .logo-d { display: block !important; max-height: none !important; overflow: visible !important; }
   }
 </style>
 </head>
-<body class="bg-page" style="background-color:#F9F6F0;margin:0;padding:0;width:100%;word-spacing:normal;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%">
-<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">{{steps_done}} of 6 steps done. Pick up where you left off.</div>
-<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
-<table role="presentation" class="bg-page" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#F9F6F0" style="background-color:#F9F6F0">
-  <tr>
-    <td class="outer" align="center" style="padding:32px 12px 40px;">
-      <!--[if mso]><table role="presentation" width="600" align="center" border="0" cellspacing="0" cellpadding="0"><tr><td><![endif]-->
-      <table role="presentation" class="container" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px;">
-        <tr>
-          <td class="card" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border:1px solid #E2D8C7;border-radius:16px">
-            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
-              <tr>
-                <td class="px logo-cell" align="left" style="padding:28px 40px 24px;">
-                  <a href="{{site_url}}" target="_blank" style="text-decoration:none;"><img class="logo" src="https://www.ecstay.ph/assets/brand/ecstay-email-logo.png" width="132" height="32" alt="ECStay" style="display:block;width:132px;height:32px;border:0;outline:none;text-decoration:none;font-family:'Newsreader', Georgia, 'Times New Roman', serif;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-0.5px;color:#1D3F35"></a>
-                </td>
-              </tr>
-              <tr>
-                <td class="px" style="padding:0 40px;">
-                  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td class="line" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#E2D8C7">&nbsp;</td></tr></table>
-                </td>
-              </tr>
-              <tr>
-                <td class="px content" align="left" style="padding:34px 40px 16px;">
-<h1 class="h1" style="margin:0 0 16px;font-family:'Newsreader', Georgia, 'Times New Roman', serif;font-size:31px;line-height:37px;font-weight:500;letter-spacing:-0.6px;color:#17221D">Your listing is almost&nbsp;ready</h1>
-<p class="p" style="margin:0 0 18px;font-family:'Hanken Grotesk', Helvetica, Arial, sans-serif;font-size:16px;line-height:25px;font-weight:400;color:#3C443F">Hi {{name}}, you started adding your place to ECStay. Your progress is saved, so you can pick up where you left off.</p>
-<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td style="padding:2px 0 24px;"><table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td class="box" bgcolor="#EFE8DC" style="padding:20px 24px;background-color:#EFE8DC;border-radius:12px"><p class="box-big" style="margin:0 0 4px;font-family:'Newsreader', Georgia, 'Times New Roman', serif;font-size:24px;line-height:30px;font-weight:500;letter-spacing:-0.4px;color:#17221D">{{steps_done}} of 6 steps done</p><p class="box-small" style="margin:0;font-family:'Hanken Grotesk', Helvetica, Arial, sans-serif;font-size:14px;line-height:21px;color:#3C443F">Finish the rest, then send it for review.</p></td></tr></table></td></tr></table>
-<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td style="padding:6px 0 26px;"><table role="presentation" class="btn-table" border="0" cellspacing="0" cellpadding="0"><tr><td class="btn-td" align="center" bgcolor="#1D3F35" style="border-radius:999px;background-color:#1D3F35;mso-padding-alt:15px 32px"><a class="btn-a" href="{{edit_url}}" target="_blank" style="display:inline-block;padding:15px 32px;font-family:'Hanken Grotesk', Helvetica, Arial, sans-serif;font-size:16px;line-height:20px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:999px;text-align:center">Continue your listing</a></td></tr></table></td></tr></table>
-<p class="small" style="margin:0 0 14px;font-family:'Hanken Grotesk', Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;font-weight:400;color:#666C66">We review every listing before it goes live, and we’ll email you when yours is up or if we need anything.</p>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <td class="px foot" align="left" style="padding:24px 40px 0;">
-            <p class="foot-brand" style="margin:0 0 8px;font-family:'Hanken Grotesk', Helvetica, Arial, sans-serif;font-size:13px;line-height:20px;font-weight:600;color:#1C2A21">ECStay &middot; Rooms and bedspaces in Davao City</p>
-            <p class="foot-links" style="margin:0 0 12px;font-family:'Hanken Grotesk', Helvetica, Arial, sans-serif;font-size:13px;line-height:20px;color:#666C66"><a class="foot-link" href="{{site_url}}/help" target="_blank" style="color:#1C2A21;text-decoration:underline">Help</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a class="foot-link" href="{{site_url}}/privacy" target="_blank" style="color:#1C2A21;text-decoration:underline">Privacy</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a class="foot-link" href="{{site_url}}/terms" target="_blank" style="color:#1C2A21;text-decoration:underline">Terms</a></p>
-            <p class="foot-note" style="margin:0 0 6px;font-family:'Hanken Grotesk', Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#666C66">You got this email because you started a listing on ECStay.</p><p class="foot-note" style="margin:0 0 6px;font-family:'Hanken Grotesk', Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#666C66">Don’t want tips and reminders from ECStay? <a class="foot-link" href="{{unsubscribe_url}}" target="_blank" style="color:#1C2A21;text-decoration:underline">Unsubscribe</a>.</p>
-          </td>
-        </tr>
-      </table>
-      <!--[if mso]></td></tr></table><![endif]-->
-    </td>
-  </tr>
+<body class="bg" style="margin:0;padding:0;width:100%;background-color:#F9F6F0;word-spacing:normal;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%">
+<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">{{steps_done}} of 6 steps done. It’s saved where you left it.</div><div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="bg" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#F9F6F0" style="background-color:#F9F6F0">
+<tr><td class="outer" align="center" style="padding:28px 12px 0">
+<!--[if mso]><table role="presentation" width="600" align="center" border="0" cellspacing="0" cellpadding="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px">
+  <tr><td style="padding:0 6px 18px">
+    <a href="{{site_url}}" target="_blank" style="text-decoration:none"><img class="logo-l" src="{{site_url}}/assets/email/logo.png" width="140" height="34" alt="ECStay" style="display:block;width:140px;height:34px;border:0;font-family:'Figtree','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:22px;line-height:34px;font-weight:800;color:#1D3F35"><!--[if !mso]><!--><img class="logo-d" src="{{site_url}}/assets/email/logo-light.png" width="140" height="34" alt="ECStay" style="display:none;max-height:0;overflow:hidden;width:140px;height:34px;border:0"><!--<![endif]--></a>
+  </td></tr>
+  <tr><td class="card" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border:1px solid #E7E0D3;border-radius:28px">
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+      <tr><td class="px" align="left" style="padding:36px 40px 36px">
+<img class="bdg" src="{{site_url}}/assets/email/steps-{{steps_done}}.png" width="88" height="88" alt="{{steps_done}} of 6 steps done" style="display:block;width:88px;height:88px;border:0;margin:0 0 22px;font-family:'Figtree','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;color:#6B7973">
+<h1 class="h1" style="margin:0 0 14px;font-family:'Bricolage Grotesque','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:32px;line-height:36px;font-weight:800;letter-spacing:-0.9px;color:#14241E">{{steps_done}} of 6 steps done</h1>
+<p class="p" style="margin:0 0 22px;font-family:'Figtree','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:26px;color:#46564F">Hi {{name}}, your place is saved where you left it. Renters can’t see it until you finish and send it&nbsp;to&nbsp;us.</p>
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" class="brow" style="margin:4px 0 22px"><tr><td class="bwrap"><table role="presentation" border="0" cellspacing="0" cellpadding="0" class="btab"><tr><td class="bt" align="center" bgcolor="#1D3F35" style="border-radius:999px;background-color:#1D3F35;border:1.5px solid #1D3F35;mso-padding-alt:15px 28px"><a class="bta" href="{{edit_url}}" target="_blank" style="display:inline-block;padding:15px 28px;font-family:'Figtree','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;white-space:nowrap">Continue your listing &rarr;</a></td></tr></table></td></tr></table>
+<p class="sm" style="margin:0 0 10px;font-family:'Figtree','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:22px;color:#6B7973">We check every listing within 1 day of getting&nbsp;it.</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
+<tr><td align="center" style="padding:40px 0 0;font-size:0;line-height:0"><img src="{{site_url}}/assets/email/hill.png" width="600" height="17" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>
+<tr><td align="center" bgcolor="#1D3F35" style="background-color:#1D3F35;padding:24px 22px 40px">
+<!--[if mso]><table role="presentation" width="600" align="center" border="0" cellspacing="0" cellpadding="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;max-width:556px">
+  <tr><td align="left">
+    <img src="{{site_url}}/assets/email/logo-light.png" width="120" height="29" alt="ECStay" style="display:block;width:120px;height:29px;border:0;margin:0 0 12px;font-family:'Figtree','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:18px;font-weight:800;color:#F6EFE2">
+    <p style="margin:0 0 8px;font-family:'Figtree','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#B9C9C0;color:#F6EFE2;font-weight:700">Rooms and bedspaces in Davao City</p>
+    <p style="margin:0 0 8px;font-family:'Figtree','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#B9C9C0;margin-bottom:14px"><a href="{{site_url}}/help" target="_blank" style="color:#F6EFE2;text-decoration:underline">Help</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="{{site_url}}/privacy" target="_blank" style="color:#F6EFE2;text-decoration:underline">Privacy</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="{{site_url}}/terms" target="_blank" style="color:#F6EFE2;text-decoration:underline">Terms</a></p>
+    <p style="margin:0 0 8px;font-family:'Figtree','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#B9C9C0;">You got this email because you started a listing on ECStay.</p>
+    <p style="margin:0 0 8px;font-family:'Figtree','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#B9C9C0;">Don’t want tips and reminders? <a href="{{unsubscribe_url}}" target="_blank" style="color:#F6EFE2;text-decoration:underline">Turn them off</a>.</p>
+  </td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
 </table>
 </body>
 </html>

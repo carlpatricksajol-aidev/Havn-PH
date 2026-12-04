@@ -1,15 +1,15 @@
 Your ID check passed
 
-Good news, {{name}}. We checked your ID. {{shows}} {{extra}}
+Good news, {{name}}. {{shows}} {{extra}}
 
 Go to your Keeper home: {{keeper_url}}
 
-You do not need to send your ID again: the mark also shows on places you add later, while they are on the Verified or Premium plan. We deleted the photos you sent and keep only the result: the type of ID and its last 4 characters.
+You don’t need to send it again. We deleted the photos you sent and keep only the type of ID and its last 4 characters.
 
 --
+
 ECStay · Rooms and bedspaces in Davao City
-Help: {{site_url}}/help
-Privacy: {{site_url}}/privacy
-Terms: {{site_url}}/terms
+
+{{site_url}}
 
 You got this email because you sent your ID to ECStay.

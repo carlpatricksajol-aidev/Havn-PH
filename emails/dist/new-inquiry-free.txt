@@ -1,37 +1,20 @@
-New inquiry for {{listing_name}}
+{{renter_name}} wrote to you
 
+About {{listing_name}}.
 
+{{renter_name}} · moving in: {{move_in}}:
+> {{message}}
 
-{{renter_name}} sent you a message through ECStay. Renters often contact a few places at once, so a quick reply helps.
+Answer in your inbox: {{inbox_url}}
 
+Their mobile number shows in your inbox once you answer.
 
-
-Name: {{renter_name}}
-Move-in: {{move_in}}
-
-
-
-Their message:
-"{{message}}"
-
-
-
-Reply in your ECStay inbox: {{inbox_url}}
-
-
-
-Their mobile number shows in your inbox once you reply.
-
-
-
-
-
-A reminder: please don’t ask renters to pay anything before they’ve seen the room, in person or on a video call. They pay you directly, after the viewing.
+Please don’t ask for any payment before they’ve seen the room, in person or on a video call.
 
 --
+
 ECStay · Rooms and bedspaces in Davao City
-Help: {{site_url}}/help
-Privacy: {{site_url}}/privacy
-Terms: {{site_url}}/terms
+
+{{site_url}}
 
 You got this email because you list a place on ECStay.

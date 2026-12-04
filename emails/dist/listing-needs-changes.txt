@@ -1,30 +1,18 @@
-A few changes before {{listing_name}} goes live
+A few changes first
 
+Hi {{name}}, {{listing_name}} is almost ready. Our reviewer left a note:
 
-
-Hi {{name}}, thanks for sending in your listing. We need a few things fixed before we can publish it:
-
-
-
-Note from our reviewer:
-"{{review_note}}"
-
-
-
-Once you’ve updated it, we’ll check it again and email you.
-
-
+From our reviewer:
+{{review_note}}
 
 Update your listing: {{edit_url}}
 
-
-
-Not sure what the note means? See our help page: {{site_url}}/help.
+Send it again and we’ll check it within 1 day.
 
 --
-ECStay · Rooms and bedspaces in Davao City
-Help: {{site_url}}/help
-Privacy: {{site_url}}/privacy
-Terms: {{site_url}}/terms
 
-You got this email because you sent a listing for review on ECStay.
+ECStay · Rooms and bedspaces in Davao City
+
+{{site_url}}
+
+You got this email because you sent a listing to ECStay.

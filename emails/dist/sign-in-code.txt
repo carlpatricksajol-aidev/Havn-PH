@@ -1,15 +1,17 @@
 Your sign-in code
 
-Enter this code on ECStay to finish signing in.
+Type it on ECStay to finish signing in.
 
-{{code}}
+    {{code}}
 
-It works once and expires in 10 minutes.
+It works once and stops working in 10 minutes.
 
-Didn’t ask for it? You can ignore this email. ECStay will never ask you for this code by call, text or chat.
+Didn’t ask for it? You can ignore this email. ECStay never asks for this code by call, text or chat.
 
 --
+
 ECStay · Rooms and bedspaces in Davao City
+
 {{site_url}}
 
-You got this email because this address was entered on the ECStay sign-in page.
+You got this email because this address was typed on the ECStay sign-in page.

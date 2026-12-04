@@ -1,37 +1,21 @@
-Welcome to ECStay, {{name}}
+Welcome, {{name}}
 
+ECStay helps students and young workers find a room near school or work in Davao. Here’s how your place gets on it:
 
-
-Your account is ready. ECStay helps students and young workers find rooms and bedspaces in Davao City, and helps owners like you get found by them.
-
-
-
-How listing works
-
-
-
-1. Add your boarding house
-Upload photos, set the monthly price and pin the exact spot on the map.
-
-2. We review it
-We check every listing before it goes live, and we’ll email you when yours is up.
-
-3. Renters contact you
-Renters message you on ECStay, and we email you each time. You reply from your ECStay inbox. Renters pay you directly, after they’ve seen the room.
-
-
+1. Add your place: Photos, room prices and the pin on your building. About 10 minutes.
+2. We check it: Within 1 day, and we email you when it’s live.
+3. Renters write to you: We email you each time. You answer from your ECStay inbox.
 
 Add your place: {{site_url}}/host/new
 
-
-
-Have a few clear, bright photos of the room ready before you start.
+Listing is free. Renters pay you directly, after they’ve seen the room.
 
 --
-ECStay · Rooms and bedspaces in Davao City
-Help: {{site_url}}/help
-Privacy: {{site_url}}/privacy
-Terms: {{site_url}}/terms
 
-You got this email because you created an ECStay account.
-Don’t want tips and reminders from ECStay? Unsubscribe: {{unsubscribe_url}}
+ECStay · Rooms and bedspaces in Davao City
+
+{{site_url}}
+
+You got this email because you made an ECStay account to list a place.
+
+Don’t want tips and reminders? Turn them off: {{unsubscribe_url}}
