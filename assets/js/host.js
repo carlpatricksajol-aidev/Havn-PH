@@ -717,15 +717,21 @@
     var meta = [l.area, price ? t('{p} a month', { p: H.priceText ? H.priceText(l) : H.peso(price) }) : ''].filter(Boolean).join(' · ');
     var href = '/host/edit/' + l.id + (l.status === 'draft' && ECS.ready(l) ? '?step=contact' : '');
     var done = ECS.stepsDone(l), ring = '<svg class="kh9-ring" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="25" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="6"/><circle cx="32" cy="32" r="25" fill="none" stroke="#CEA265" stroke-width="6" stroke-linecap="round" stroke-dasharray="157.1" stroke-dashoffset="' + (157.1 * (1 - done / 6)).toFixed(1) + '" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="800" fill="#F6EFE2" font-family="Figtree, sans-serif">' + done + '/6</text></svg>';
-    var inner = '<span class="kl-img' + (!cover && l.status === 'draft' ? ' kh9-draft' : '') + '">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : l.status === 'draft' ? ring : H.icon('image')) + '</span>' +
-      '<span class="kl-b"><span class="kl-t"><b>' + esc(name) + '</b><span class="kx-tag ' + st.cls + '">' + H.duo(ST_ICON[l.status] || 'pencil-simple') + '<span>' + esc(t(st.label)) + '</span></span></span>' +
+    var tag = '<span class="kx-tag ' + st.cls + '">' + H.duo(ST_ICON[l.status] || 'pencil-simple') + '<span>' + esc(t(st.label)) + '</span></span>';
+    // On Listings each place is a card the way renters see it: the photo on top with where it stands on it.
+    var inner = '<span class="kl-img' + (!cover && l.status === 'draft' ? ' kh9-draft' : '') + '">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : l.status === 'draft' ? ring : H.icon('image')) + (full ? tag : '') + '</span>' +
+      '<span class="kl-b"><span class="kl-t"><b>' + esc(name) + '</b>' + (full ? '' : tag) + '</span>' +
         (full || !fig ? '<span class="kl-m">' + esc(meta || t('No details yet')) + '</span>' : '') +
         (fig ? '<span class="kl-f">' + esc(fig) + '</span>' : '') + '</span>';
     if (!full) return '<li><a class="kl" href="' + href + '" data-link>' + inner + H.icon('chev-right') + '</a></li>';
     var main = l.status === 'draft' ? (ECS.ready(l) ? 'Send for review' : 'Continue') : l.status === 'changes' ? 'Update listing' : 'Edit';
     var ACT_ICON = { 'See it as a renter': 'eye', 'Copy link': 'copy', 'Pause': 'timer', 'Delete draft': 'x-circle' };
+    // a live place with renter questions not answered: its page says "Ask the Keeper" there, and the filters skip it
+    var miss = l.status === 'live' ? missingAnswers(l) : [];
+    var ask = miss.length ? '<p class="kl-ask">' + H.duo('chat-circle-dots') + '<span>' + esc(t('Not answered yet: {list}.', { list: miss.map(function (x) { return t(x[1]); }).join(', ') })) +
+      ' <a href="/host/edit/' + l.id + '?step=' + miss[0][0] + '" data-link>' + esc(t('Answer them')) + '</a></span></p>' : '';
     var act = function (attr, label) { return '<button type="button" class="kl-do" ' + attr + ' aria-label="' + esc(t(label) + ': ' + name) + '">' + (ACT_ICON[label] ? H.duo(ACT_ICON[label]) : '') + '<span>' + esc(t(label)) + '</span></button>'; };
-    return '<li class="kl-full" data-status="' + esc(l.status || 'draft') + '"><a class="kl" href="' + href + '" data-link>' + inner + '</a>' +
+    return '<li class="kl-full" data-status="' + esc(l.status || 'draft') + '"><a class="kl" href="' + href + '" data-link>' + inner + '</a>' + ask +
       '<div class="kl-act">' +
         (l.status === 'paused' ? '<button type="button" class="btn btn-ghost btn-sm" data-unpause="' + l.id + '">' + esc(t('Show again')) + '</button><a class="kl-do" href="' + href + '" data-link>' + esc(t('Edit')) + '</a>' :
           '<a class="btn ' + (lead ? 'btn-primary' : 'btn-ghost') + ' btn-sm" href="' + href + '" data-link>' + esc(t(main)) + '</a>') +
@@ -743,7 +749,7 @@
     var lead = list.filter(needsKeeper)[0];
     return '<section class="kx-sec">' +
       (chips.length > 2 ? '<div class="kx-chips" role="group" aria-label="' + esc(t('Show')) + '">' + chips.map(function (f) { return '<button type="button" aria-pressed="' + (d.filter === f[0]) + '" data-filter="' + f[0] + '">' + esc(t(f[1])) + ' <span>' + n(f[0]) + '</span></button>'; }).join('') + '</div>' : '') +
-      '<ul class="kx-card kl-list">' + list.map(function (l) { return listingRow(l, true, l === lead); }).join('') + '</ul></section>';
+      '<ul class="kl-list kl-cards">' + list.map(function (l) { return listingRow(l, true, l === lead); }).join('') + '</ul></section>';
   }
 
   /* ---- Messages: the whole inbox, right here (list, conversation, reply) ---- */
@@ -756,7 +762,9 @@
     return '<section class="kx-sec"><h2>' + esc(t('Your plan')) + '</h2><div class="kx-card kx-pad kx-plan"><span class="kx-ic kx-ic-lg">' + H.duo('crown-simple') + '</span>' +
       paid.map(function (l) { return '<p class="kx-plan-row"><b>' + esc(l.name || t('Untitled listing')) + '</b><span>' + esc(t('{plan} plan until {date}', { plan: l.plan.charAt(0).toUpperCase() + l.plan.slice(1), date: new Date(l.plan_until + 'T12:00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) })) + '</span></p>'; }).join('') +
       (d.onFree ? '<p class="kx-plan-name">' + esc(t('Free plan')) + '</p>' +
-        '<div class="kx-meter" role="img" aria-label="' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) + '"><i style="width:' + Math.round(used / d.quota.limit * 100) + '%"></i></div>' +
+        // the Free plan's answers a month as seats, one per renter: filled for the renters already answered
+        '<div class="kx-meter kx-seats" role="img" aria-label="' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) + '">' +
+          Array.apply(null, Array(d.quota.limit)).map(function (x, i) { return '<i class="' + (i < used ? 'on' : '') + '">' + H.duo('user') + '</i>'; }).join('') + '</div>' +
         '<p class="kx-muted">' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) + '. ' + esc(t('Starts again on {date}.', { date: ECS.quotaResets() })) + '</p>' :
         paid.length ? '' : '<p class="kx-plan-name">' + esc(t('Free plan')) + '</p>' +
           '<p class="kx-muted">' + esc(t('One place listed and searchable, 5 photos, and answers to 5 new renters a month. No payment, no time limit.')) + '</p>') +
@@ -788,9 +796,13 @@
     else if (c && c.status === 'failed') body = line('info', t('Your last check did not pass.'), c.reason || '');
     else body = '<p class="kx-muted">' + esc(t('Renters see the mark on places whose Keeper we checked. Send your ID; we answer within 2 days. The mark shows on your places on the Verified or Premium plan.')) + '</p>';
     var can = !ok && !(c && c.status === 'waiting') && places.length > 0;
-    return '<section class="kx-sec"><h2>' + esc(t('Verified Keeper mark')) + '</h2><div class="kx-card kx-pad kx-chk"><span class="kx-ic kx-ic-lg">' + H.duo('seal-check') + '</span>' + body +
+    return '<section class="kx-sec"><h2>' + esc(t('Verified Keeper mark')) + '</h2><div class="kx-card kx-pad kx-chk">' + (places.length ? markSample((places.filter(function (l) { return l.status === 'live'; })[0] || places[0]).name) : '<span class="kx-ic kx-ic-lg">' + H.duo('seal-check') + '</span>') + body +
       (can ? '<a class="btn btn-ghost btn-sm" href="/host/verify" data-link>' + esc(t(c && c.status === 'failed' ? 'Send again' : 'Send your ID')) + '</a>' : '') +
       '</div></section>';
+  }
+  // the mark the way renters see it on a room card: the brass seal right after the place's name
+  function markSample(name) {
+    return '<div class="kx-mark" aria-hidden="true"><p><b>' + esc(name || t('Your place')) + '</b><span class="kx-seal">' + H.duo('seal-check') + '</span></p><small>' + esc(t('How renters see it')) + '</small></div>';
   }
   function tabAccount() {
     return planBlock() + checkBlock() + '<section class="kx-sec"><h2>' + esc(t('Your account')) + '</h2>' + linkRows(true) + '</section>' + (ECS.mode === 'demo' ? outboxHtml(dash.out, true) : '');
@@ -968,9 +980,19 @@
             (welcome ? '' : '<section class="host-sec"><h2>' + esc(t('Account')) + '</h2>' +
               '<button type="button" class="btn btn-ghost" data-signout>' + H.icon('logout') + '<span>' + esc(t('Log out')) + '</span></button>' +
               '<p class="host-muted">' + t('To delete your account and listings, {link}. We\'ll confirm by email.', { link: '<a href="/contact?topic=privacy" data-link>' + esc(t('send us a request')) + '</a>' }) + '</p></section>');
+        // A Keeper sees, beside the form, what renters see of them: the first name only (the listing takes the first word
+        // of the name when it is sent for review), and the number only on a paid plan, through Call and Text.
+        var see = keeper && !welcome ? '<aside class="pf-see" aria-labelledby="pf-see-t"><h2 id="pf-see-t">' + esc(t('What renters see')) + '</h2>' +
+            '<div class="pf-kp" aria-hidden="true"><span class="avatar" data-pf-av>' + esc(initials(nm[0] || t('Keeper'))) + '</span><div><b data-pf-first>' + esc(nm[0] || t('Keeper')) + '</b><span>' + esc(t('On ECStay since {year}', { year: new Date().getFullYear() })) + '</span></div></div>' +
+            '<ul class="pf-who"><li>' + H.duo('user') + '<span>' + esc(t('Your first name, on your listings')) + '</span></li>' +
+              '<li>' + H.duo('phone') + '<span>' + esc(t('Your mobile number, only on a paid plan: the Call and Text buttons, for signed-in renters')) + '</span></li></ul></aside>' : '';
         if (welcome) { host.innerHTML = HV.demoBar() + authShell(keeper, 1, 'auth-details', false); $('.auth-card', host).innerHTML = form; authScene(host); }
-        else host.innerHTML = HV.demoBar() + '<div class="host-wrap host-narrow kx-sub">' + form + '</div>';
+        else host.innerHTML = HV.demoBar() + '<div class="host-wrap host-narrow kx-sub pf' + (see ? ' pf-has-see' : '') + '">' + form.replace('<form class="host-form" novalidate>', '<div class="pf-grid"><form class="host-form pf-form" novalidate>').replace('</form>', '</form>' + see + '</div>') + '</div>';
         var f = $('form', host), e = $('.field-err', f);
+        if (see) f.first_name.addEventListener('input', function () {
+          var v = f.first_name.value.trim().split(/\s+/)[0] || t('Keeper');
+          $('[data-pf-first]', host).textContent = v; $('[data-pf-av]', host).textContent = initials(v);
+        });
         f.addEventListener('submit', function (ev) {
           ev.preventDefault();
           var tidy = function (v) { return v.trim().replace(/\s+/g, ' '); };
@@ -2177,7 +2199,14 @@
               '<span class="vf-pick">' + H.icon('image') + '<b>' + esc(t('Choose a photo')) + '</b><small>' + esc(t('or take one now')) + '</small></span>' +
               '<span class="vf-got" hidden><span class="vf-thumb"></span><span class="vf-name"></span><small>' + esc(t('Change')) + '</small></span></label></div>';
         };
-        paint((failed ? state('is-bad', 'info', t('Your last check did not pass'), last.reason || '', '<p class="vf-again">' + esc(t('Send your ID again below.')) + '</p>') : '') +
+        var fact = function (icon, text) { return '<li>' + H.duo(icon) + '<span>' + esc(text) + '</span></li>'; };
+        var aside = '<aside class="vf-aside">' +
+          '<section class="vf-box"><h2>' + esc(t('How renters see it')) + '</h2><p class="vf-name"><b>' + esc(ls[0].name || t('Your place')) + '</b><span class="kx-seal">' + H.duo('seal-check') + '</span></p>' +
+            '<p class="vf-line">' + H.duo('identification-card') + '<span><b>' + esc(t('Verified Keeper')) + '</b> ' + esc(t('On {date} ECStay checked the Keeper\'s government ID.', { date: longDay(new Date()) })) + '</span></p></section>' +
+          '<section class="vf-box"><h2>' + esc(t('Your ID stays private')) + '</h2><ul class="vf-facts">' +
+            fact('lock-key', t('Only the ECStay team can open your photos')) + fact('timer', t('We delete them once we answer, within 2 days')) +
+            fact('eye', t('Renters see only the mark and the date we checked it')) + '</ul></section></aside>';
+        paint('<div class="vf-grid"><div class="vf-main">' + (failed ? state('is-bad', 'info', t('Your last check did not pass'), last.reason || '', '<p class="vf-again">' + esc(t('Send your ID again below.')) + '</p>') : '') +
           '<form class="host-form vf-form" novalidate>' +
             '<section class="vf-sec"><h2><i>1</i>' + esc(t('Your ID')) + '</h2>' +
               '<label class="field"><span>' + esc(t('Type of ID')) + '<small>' + esc(t('One government ID with your photo, not expired')) + '</small></span><select name="id_type" required><option value="">' + esc(t('Choose one')) + '</option>' +
@@ -2193,7 +2222,7 @@
             '<p class="field-err" role="alert" hidden></p>' +
             '<button type="submit" class="btn btn-primary btn-lg">' + esc(t('Send for checking')) + '</button>' +
             '<p class="vf-fine">' + esc(t('We answer within 2 days, by email to {email}.', { email: email || t('your email') })) + '</p>' +
-          '</form>');
+          '</form></div>' + aside + '</div>');
 
         var f = $('form', host), e = $('.field-err', f), chosen = {};
         // A chosen file shows in its box: a small picture of a photo, the name of a PDF.

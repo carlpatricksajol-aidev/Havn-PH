@@ -996,7 +996,7 @@
     var inner = document.createElement('div'); inner.className = 'page-in';
     host.innerHTML = ''; host.appendChild(inner);
     // Account screens are tools, not pages: no footer there.
-    if (!/^(signin|dashboard|editor|profile|review|plans|admin|messages)$/.test(kind)) { var foot = document.createElement('div'); foot.innerHTML = footHtml(); host.appendChild(foot.firstChild); }
+    if (!/^(signin|dashboard|editor|profile|review|plans|verify|admin|messages)$/.test(kind)) { var foot = document.createElement('div'); foot.innerHTML = footHtml(); host.appendChild(foot.firstChild); }
     if (kind === 'doc') {
       var P = (window.ECS_PAGES || {})[arg];
       if (!P) { kind = 'missing'; }

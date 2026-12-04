@@ -7663,3 +7663,100 @@ html.mo-on .foot-sound { display: inline-flex; }
   .ll-ask-points li { font-size: 15.5px; }
   .ll-ask-btns { margin-top: 30px; }
 }
+
+/* ================= c35 (5 Dec): the Keeper's own pages, round 3 =================
+   Listings: a card per place, the way renters see it (the photo on top, where it stands on the photo), what is left to
+   do under it. Account: the Free plan's answers as renter seats, the Verified Keeper mark the way renters see it, the
+   links as tiles. Your details: what renters see of you. Verify: how the mark looks, and the ID's privacy, beside the
+   form. Straight where it is money or an ID; the photos are the soft part. */
+
+/* ---------- Listings: cards ---------- */
+#main .kx.kx-tab-listings > .kx-main > .kx-sec { max-width: none; }
+#main .kl-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; margin: 18px 0 0; padding: 0; list-style: none; overflow: visible; }
+#main .kl-cards > li + li { border-top: 0; }
+#main .kl-cards > li { display: flex; flex-direction: column; min-width: 0; padding: 10px 10px 16px; border-radius: 26px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+#main .kl-cards .kl { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 0; border-radius: 20px; }
+#main .kl-cards .kl .kl-img { position: relative; width: 100%; height: auto; aspect-ratio: 16 / 11; border-radius: 22px 17px 24px 15px / 19px 24px 17px 21px; background: var(--linen2); }
+#main .kl-cards .kl-img > .i { width: 34px; height: 34px; color: var(--ink3); }
+#main .kl-cards .kl-img.kh9-draft { background: var(--e800) radial-gradient(rgba(246,239,226,.08) 1px, transparent 1.4px) 0 0 / 6px 6px; }
+#main .kl-cards .kl-img.kh9-draft .kh9-ring { width: 104px; height: 104px; }
+#main .kl-cards .kl-img .kx-tag { position: absolute; left: 10px; top: 10px; height: 30px; padding: 0 12px 0 9px; box-shadow: 0 6px 16px -8px rgba(13,33,27,.45); }
+#main .kl-cards .kl-img .kx-tag.st-draft, #main .kl-cards .kl-img .kx-tag.st-paused, #main .kl-cards .kl-img .kx-tag.st-removed { background: #fff; }
+#main .kl-cards .kl-b { gap: 4px; padding: 0 6px; }
+#main .kl-cards .kl-t b { font: 750 18px/1.25 var(--f-text); letter-spacing: -.005em; }
+#main .kl-cards .kl-m { font-size: 14.5px; }
+#main .kl-cards .kl-f { font-size: 14.5px; line-height: 1.45; color: var(--ink2); }
+#main .kl-cards li[data-status="changes"] .kl-f { color: var(--bad); }
+#main .kl-ask { display: flex; gap: 9px; margin: 12px 6px 0; padding: 11px 13px; border-radius: 16px; background: var(--b50); box-shadow: inset 0 0 0 1px var(--b100); font: 500 14px/1.45 var(--f-text); color: var(--b800); }
+#main .kl-ask .di { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--b700); --duo: var(--b400); --duo-o: .45; }
+#main .kl-ask a { font-weight: 750; color: var(--e700); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+#main .kl-cards .kl-act { margin-top: auto; padding: 14px 6px 0; gap: 8px; }
+@media (hover: hover) and (pointer: fine) {
+  #main .kl-cards .kl .kl-img img { transition: transform 420ms var(--ease-out); }
+  #main .kl-cards .kl:hover .kl-img img { transform: scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) { #main .kl-cards .kl .kl-img img { transition: none; } }
+
+/* ---------- Account: renter seats, the mark as renters see it, tiles ---------- */
+#main .kx-meter.kx-seats { display: flex; flex-wrap: wrap; gap: 8px; height: auto; margin: 6px 0 4px; border-radius: 0; background: none; overflow: visible; }
+#main .kx-seats i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--linen2); color: var(--ink3); }
+#main .kx-seats i .di { width: 22px; height: 22px; --duo: currentColor; --duo-o: .14; }
+#main .kx-seats i.on { background: var(--e800); color: #F6EFE2; }
+#main .kx-seats i.on .di { --duo: var(--b300); --duo-o: .9; }
+#main .kx-mark { display: grid; gap: 7px; justify-items: start; width: 100%; margin-bottom: 4px; padding: 14px 16px 12px; border-radius: 18px; background: var(--ivory); box-shadow: inset 0 0 0 1px var(--line); }
+#main .kx-mark p, #main .vf-name { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; font: 750 16.5px/1.25 var(--f-text); color: var(--ink); }
+#main .kx-mark p b, #main .vf-name b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
+#main .kx-seal { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--b600); }
+#main .kx-seal .di { width: 22px; height: 22px; --duo: var(--b400); --duo-o: .5; }
+#main .kx-mark small { font: 650 12.5px/1 var(--f-text); color: var(--ink3); }
+@media (min-width: 760px) {
+  #main .kx-tab-account .kx-links:not(.kx-outbox) { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; background: none; box-shadow: none; overflow: visible; }
+  #main .kx-tab-account .kx-links:not(.kx-outbox) li + li { border-top: 0; }
+  #main .kx-tab-account .kx-links:not(.kx-outbox) li > a { position: relative; height: 100%; flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px 18px 16px; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 180ms ease, transform 140ms var(--ease-out); }
+  #main .kx-tab-account .kx-links:not(.kx-outbox) li > a > .i:last-child { position: absolute; top: 20px; right: 16px; }
+  #main .kx-tab-account .kx-links:not(.kx-outbox) li > a:active { transform: scale(.98); }
+  #main .kx-tab-account .kx-links:not(.kx-outbox) li:has(> button[data-signout]) { grid-column: 1 / -1; }
+  #main .kx-tab-account .kx-links:not(.kx-outbox) li > button[data-signout] { width: auto; padding: 6px 4px; background: none; }
+  #main .kx-tab-account .kx-links:not(.kx-outbox) li > button[data-signout] .kx-ic { width: 36px; height: 36px; border-radius: 12px; }
+}
+@media (min-width: 760px) and (hover: hover) and (pointer: fine) {
+  #main .kx-tab-account .kx-links:not(.kx-outbox) li > a:hover { background: #fff; box-shadow: inset 0 0 0 1.5px var(--e300); }
+}
+
+/* ---------- Your details: what renters see ---------- */
+#main .pf .pf-form { padding: 24px 22px; border-radius: 26px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+#main .pf-see { margin-top: 18px; padding: 22px 20px 20px; border-radius: 26px; color: #F6EFE2;
+  background: var(--e800) radial-gradient(rgba(246,239,226,.08) 1px, transparent 1.4px) 0 0 / 6px 6px; }
+#main .pf-see h2 { font: 750 18px/1.2 var(--f-disp); letter-spacing: -.01em; color: #fff; }
+#main .pf-kp { display: flex; align-items: center; gap: 12px; margin: 14px 0 16px; padding: 14px; border-radius: 18px; background: #fff; color: var(--ink); }
+#main .pf-kp .avatar { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--e800); color: #F6EFE2; font: 800 19px/1 var(--f-disp); }
+#main .pf-kp b { display: block; font: 750 16px/1.25 var(--f-text); }
+#main .pf-kp span:not(.avatar) { display: block; font-size: 13.5px; color: var(--ink3); }
+#main .pf-who { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
+#main .pf-who li { display: flex; gap: 10px; font: 500 14.5px/1.45 var(--f-text); color: rgba(246,239,226,.88); }
+#main .pf-who .di { flex: none; width: 20px; height: 20px; margin-top: 1px; color: #F6EFE2; --duo: var(--b300); --duo-o: .5; }
+@media (min-width: 1024px) {
+  #main .kx-sub.pf-has-see { max-width: 1000px; }
+  #main .pf-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 28px; align-items: start; }
+  #main .pf-see { position: sticky; top: 96px; margin-top: 0; }
+}
+
+/* ---------- Verify: how the mark looks, and the ID's privacy ---------- */
+#main .vf-aside { display: grid; gap: 14px; margin-top: 22px; }
+#main .vf-box { padding: 20px; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+#main .vf .vf-box h2 { margin: 0 0 12px; font: 750 17px/1.2 var(--f-disp); letter-spacing: -.01em; color: var(--ink); }
+#main .vf-name { padding: 12px 14px; border-radius: 16px; background: var(--ivory); box-shadow: inset 0 0 0 1px var(--line); }
+#main .vf-line { display: flex; gap: 10px; margin: 12px 0 0; font: 400 14px/1.5 var(--f-text); color: var(--ink2); }
+#main .vf-line b { color: var(--ink); font-weight: 700; }
+#main .vf-facts { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+#main .vf-facts li { display: flex; gap: 10px; font: 500 14.5px/1.45 var(--f-text); color: var(--ink); }
+#main :is(.vf-facts, .vf-line) .di { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--e700); --duo: var(--b500); --duo-o: .5; }
+@media (min-width: 1024px) {
+  #main .kx-sub.vf:has(.vf-grid) { max-width: 1040px; }
+  #main .vf-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; align-items: start; }
+  #main .vf-aside { position: sticky; top: 96px; margin-top: 8px; }
+}
+
+/* the listing editor: the preview card's pieces float in from around it; the column clips them sideways so the page
+   never scrolls sideways while they land (c23 caught +55px at 1440 for about 2 seconds) */
+.ex.e9 .e9-live { overflow-x: clip; }
