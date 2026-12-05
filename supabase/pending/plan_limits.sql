@@ -9,7 +9,10 @@
 -- Places one Keeper may list, by their best active plan: Free 1, Basic 2, Verified 3, Premium 5
 --   (today: no limit).
 -- A place that already holds more keeps what it has: the photo rule is checked only when photos are added, the place
--- rule only when a new listing is started. Admins are not limited (the sample listings are theirs).
+-- rule only when a new listing is started. Admins (public.is_admin()) are not limited.
+-- Checked 5 Dec (look-only): no real Keeper is over either limit. The one account over the place limit is the one that
+-- holds the 20 sample rooms (a host account, not an admin): it could not start a 21st place or add photos past its
+-- plan's number to a sample, which is fine because the samples are removed before reopening.
 -- The same numbers are in assets/js/accounts.js (ECS.PLAN_LIMITS); change both together.
 
 alter table public.listings drop constraint if exists listings_photos_max;
@@ -28,7 +31,7 @@ declare
   max_places int;
   have int;
 begin
-  if exists (select 1 from profiles where id = auth.uid() and role = 'admin') then
+  if public.is_admin() then
     return new;
   end if;
 
