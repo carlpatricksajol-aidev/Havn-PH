@@ -1,9 +1,7 @@
 -- What each plan holds (Carl, 30 Nov 2026).
 --
--- NOT APPLIED. This file is kept outside supabase/migrations on purpose: it belongs to the redesign (branch
--- unslop-draft) and should go to the database in the same release as those pages. It has not been run against any
--- database yet: read it and try it on a copy first, then move it into supabase/migrations with a dated name.
---
+-- Applied 5 Dec 2026 with "make it live" (Carl's go), in the same step as the redesign (main 7104dd8).
+
 -- Photos for one place, by that place's active plan: Free 5, Basic 10, Verified 15, Premium 20
 --   (today: 10 for everyone, constraint listings_photos_max from 20261115000000_photo_limit.sql).
 -- Places one Keeper may list, by their best active plan: Free 1, Basic 2, Verified 3, Premium 5
