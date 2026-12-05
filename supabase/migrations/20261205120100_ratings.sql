@@ -1,11 +1,12 @@
--- PENDING, NOT APPLIED. Carl sees this before it touches the database.
+-- Applied 5 Dec 2026 on Carl's go (shown to him first). Was supabase/pending/ratings.sql.
 -- Ratings on the room page (Carl, 4 Dec 2026). His rules:
 --   * only confirmed tenants rate: the Keeper marks a renter's conversation "moved in";
 --   * overall stars plus four parts (the Keeper, CR and cleanliness, water and power, safety) and an optional comment;
 --   * a place with no ratings says "No ratings yet" (the page does that; nothing is ever invented).
 -- Our own choices, for Carl to change: a tenant can rate 30 days after the Keeper's mark (they have lived through a
 -- month of water, power and bills by then); the averages show from 3 ratings (one or two would be easy to trace to a
--- person, and swing too much); comments show without a name, with the month the stay began.
+-- person, and swing too much); comments show without a name, with the month the stay began, and (Carl, 5 Dec) only
+-- from 3 ratings too, so a Keeper with one rated tenant cannot tell who wrote it.
 --
 -- What changes:
 --   1. inquiries.moved_in_at (new column) and mark_moved_in(), the only way to set it (the listing's Keeper, for a renter
@@ -119,9 +120,11 @@ create or replace view public.listing_ratings with (security_invoker = false) as
          case when count(*) >= 3 then round(avg(r.cr_clean)::numeric, 1) end as cr_clean,
          case when count(*) >= 3 then round(avg(r.water_power)::numeric, 1) end as water_power,
          case when count(*) >= 3 then round(avg(r.safety)::numeric, 1) end as safety,
-         coalesce(jsonb_agg(jsonb_build_object('overall', r.overall, 'comment', r.comment,
-                                               'stay', to_char(q.moved_in_at at time zone 'Asia/Manila', 'YYYY-MM'))
-                            order by r.created_at desc) filter (where r.comment is not null and not r.hidden), '[]'::jsonb) as comments
+         case when count(*) >= 3 then
+           coalesce(jsonb_agg(jsonb_build_object('overall', r.overall, 'comment', r.comment,
+                                                 'stay', to_char(q.moved_in_at at time zone 'Asia/Manila', 'YYYY-MM'))
+                              order by r.created_at desc) filter (where r.comment is not null and not r.hidden), '[]'::jsonb)
+         else '[]'::jsonb end as comments
     from public.ratings r
     join public.inquiries q on q.id = r.inquiry_id
     join public.listings l on l.id = r.listing_id and l.status = 'live'

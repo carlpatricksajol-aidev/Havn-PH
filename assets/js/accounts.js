@@ -405,7 +405,7 @@
         if (emoji) d.reactions.push({ inquiry_id: inquiryId, target: target, user_id: u.id, emoji: emoji });
         save(d); return Promise.resolve();
       },
-      // Ratings, kept as the database will (supabase/pending/ratings.sql): only a stay the Keeper marked "moved in",
+      // Ratings, kept as the database will (migrations/20261205120100_ratings.sql): only a stay the Keeper marked "moved in",
       // from 30 days after the mark, one rating per stay.
       liveRatings: function () {
         var d = db(), by = {};
@@ -673,7 +673,7 @@
           return c.from('message_reactions').upsert({ inquiry_id: inquiryId, target: target, user_id: a[1], emoji: emoji }, { onConflict: 'inquiry_id,target,user_id' });
         }).then(check);
       },
-      // Ratings (supabase/pending/ratings.sql; used only once HAVN_CONFIG.ratings is true). The database decides who
+      // Ratings (migrations/20261205120100_ratings.sql; used only while HAVN_CONFIG.ratings is true). The database decides who
       // may rate: the renter of a stay its Keeper marked "moved in", from 30 days after the mark.
       liveRatings: function () { return client().then(function (c) { return c.from('listing_ratings').select('*'); }).then(check); },
       markMovedIn: function (inquiryId, moved) { return client().then(function (c) { return c.rpc('mark_moved_in', { inquiry: inquiryId, moved: !!moved }); }).then(check); },
@@ -716,7 +716,7 @@
           ]);
         }).then(function (r) { return { inquiries: r[0], listings: r[1], profiles: r[2], contacts: r[3], checks: r[4] || [], ratings: r[5] || [] }; });
       },
-      // Admins: hide a rating's comment, or show it again (the stars stay either way). supabase/pending/ratings.sql
+      // Admins: hide a rating's comment, or show it again (the stars stay either way). migrations/20261205120100_ratings.sql
       hideRating: function (id, hide) { return client().then(function (c) { return c.rpc('hide_rating', { rating: id, hide: !!hide }); }).then(check); },
       setLead: function (id, patch) {
         var row = { updated_at: new Date().toISOString() }; ['status', 'admin_note'].forEach(function (k) { if (k in patch) row[k] = patch[k]; });
@@ -846,12 +846,12 @@
     ECS.RATING_PARTS.forEach(function (p) { o[p[0]] = star(r[p[0]]); });
     return o;
   };
-  // As the database's listing_ratings view: the count; the averages only from 3 ratings; comments, newest first.
+  // As the database's listing_ratings view: the count; the averages and the comments (newest first) only from 3 ratings.
   ECS.ratingSummary = function (listingId, rows) {
     var n = rows.length, avg = function (k) { return n >= 3 ? Math.round(rows.reduce(function (s, r) { return s + r[k]; }, 0) / n * 10) / 10 : null; };
     var out = { listing_id: listingId, n: n, overall: avg('overall') };
     ECS.RATING_PARTS.forEach(function (p) { out[p[0]] = avg(p[0]); });
-    out.comments = rows.filter(function (r) { return r.comment && !r.hidden; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; })
+    out.comments = rows.filter(function (r) { return n >= 3 && r.comment && !r.hidden; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; })
       .map(function (r) { return { overall: r.overall, comment: r.comment, stay: r.stay }; });
     return out;
   };
@@ -879,7 +879,7 @@
       billsRaw: { electric: bills.electric || '', water: bills.water || '', wifi: bills.wifi || '', electric_amount: Number(bills.electric_amount) || 0 },
       desc: r.description || '', host: { name: r.host_name || 'ECStay landlord', since: new Date(r.created_at || Date.now()).getFullYear() },
       reviewedAt: r.published_at || null,   // when ECStay last approved it (the day it went live)
-      answersWithin: r.answers_within || '',   // 'hour' | 'hours' | 'day' from the public view (supabase/pending/answer_time.sql); '' = not known
+      answersWithin: r.answers_within || '',   // 'hour' | 'hours' | 'day' from the public view (migrations/20261205120000_answer_time.sql); '' = not known
       photos: (r.photos || []).map(function (p) { return p.url; }).filter(Boolean),
       photoParts: (r.photos || []).filter(function (p) { return p && p.url; }).map(function (p) { return p.part || ''; }),   // what each photo shows
     };

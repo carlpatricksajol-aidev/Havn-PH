@@ -1,4 +1,4 @@
--- PENDING, NOT APPLIED. Carl sees this before it touches the database.
+-- Applied 5 Dec 2026 on Carl's go (shown to him first). Was supabase/pending/answer_time.sql.
 -- "Usually answers within ..." for the Keeper part of the room page (concept round, 4 Dec).
 --
 -- What changes: one new read-only column, answers_within, in the public view of live listings. No table changes.

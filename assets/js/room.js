@@ -95,7 +95,7 @@
         '<div class="rt-parts">' + ECS.RATING_PARTS.map(function (p) { return row(p[0], p[1]); }).join('') + '</div>' +
         '<label class="field rt-c"><span>' + H.esc(t('Anything renters should know?')) + ' <small>' + H.esc(t('optional')) + '</small></span>' +
           '<textarea name="comment" rows="3" maxlength="600" placeholder="' + H.esc(t('e.g. how the water is in the morning, how quiet it is at night')) + '">' + H.esc(old.comment || '') + '</textarea></label>' +
-        '<p class="fine">' + H.esc(t('Your rating shows on the room page without your name. The Keeper can read it.')) + '</p>' +
+        '<p class="fine">' + H.esc(t('Your rating shows on the room page without your name, once the place has 3 ratings. The Keeper sees it there too.')) + '</p>' +
         '<p class="field-err" role="alert" hidden></p></form>',
       foot: '<button type="button" class="xb xb-wide" data-rt-send>' + D('star', 'di-3') + '<span>' + H.esc(t(stay.rating ? 'Save my rating' : 'Send my rating')) + '</span></button>',
       focus: 'input[name=overall]',
@@ -345,7 +345,7 @@
             '<dl class="rp-rt-parts">' + ECS.RATING_PARTS.map(function (p) {
               return '<div><dt>' + H.esc(t(p[1])) + '</dt><dd><span class="rp-rt-bar" aria-hidden="true"><i style="--w:' + Math.round(rt[p[0]] / 5 * 100) + '%"></i></span><b class="tnum">' + oneDec(rt[p[0]]) + '</b></dd></div>';
             }).join('') + '</dl></div>'
-          : '<p class="rp-rt-few">' + H.esc(rn === 1 ? t('1 rating from a tenant so far. The average shows from 3.') : t('{n} ratings from tenants so far. The average shows from 3.', { n: rn })) + '</p>') +
+          : '<p class="rp-rt-few">' + H.esc(rn === 1 ? t('1 rating from a tenant so far. The average and comments show from 3.') : t('{n} ratings from tenants so far. The average and comments show from 3.', { n: rn })) + '</p>') +
           (rt.comments.length ? '<ul class="rp-rt-list">' + rt.comments.map(function (c, i) {
             return '<li' + (i >= 3 ? ' hidden' : '') + '><p class="rp-rt-head">' + stars(c.overall) + '<span class="vh">' + H.esc(t('{n} of 5 stars', { n: c.overall })) + '</span>' +
               (c.stay ? '<span>' + H.esc(t('Moved in {month}', { month: monthOf(c.stay) })) + '</span>' : '') + '</p><p class="rp-rt-text">' + H.esc(c.comment) + '</p></li>';

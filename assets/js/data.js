@@ -15,9 +15,9 @@ window.HAVN_CONFIG = {
   messenger: '61574262600669',
   // Online payment for plans (PayMongo). false = an order goes to the team, who send the payment link by hand.
   payments: false,
-  // Renter ratings (tenants the Keeper confirmed). Set to true once supabase/pending/ratings.sql is in the database;
-  // until then the live site asks for no ratings and every room page says "No ratings yet". The demo always has them.
-  ratings: false,
+  // Renter ratings (tenants the Keeper confirmed). The database part is in (migrations/20261205120100_ratings.sql,
+  // 5 Dec). false = the site asks for no ratings and every room page says "No ratings yet". The demo always has them.
+  ratings: true,
   // Number landlords can call or text, as you want it shown (e.g. '0917 123 4567').
   // Empty = the Call / Text buttons are hidden.
   phone: '0995 510 4274',
