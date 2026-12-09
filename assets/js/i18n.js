@@ -118,6 +118,10 @@
       'The first boarding houses are being added': 'Idinadagdag pa ang mga unang boarding house',
       'We review every listing before it goes live. Have a place to rent out? You can list it now.': 'Sinusuri namin ang bawat listing bago ito lumabas. May paupahan ka? Puwede mo na itong ilista.',
       'Rooms in Davao City': 'Mga kwarto sa Davao City', 'Free to list': 'Libreng maglista', 'About 10 minutes': 'Mga 10 minuto', 'We review every listing': 'Sinusuri namin ang bawat listing',
+      // The Keeper page, the Airbnb way (10 Dec 2026)
+      'Where do renters look?': 'Saan naghahanap ang mga umuupa?', 'Near {school}': 'Malapit sa {school}', 'Map of Davao City with the schools': 'Mapa ng Davao City na may mga paaralan',
+      'It\'s easy to list on ECStay': 'Madaling maglista sa ECStay', 'Renters pay you directly.': 'Sa iyo direktang nagbabayad ang mga umuupa.', 'Ready to list your place?': 'Handa ka nang ilista ang lugar mo?',
+      'Renters at {school} search inside this ring: a walk of up to 15 minutes. Your card shows them the minutes.': 'Sa loob ng bilog na ito naghahanap ang mga umuupa sa {school}: hanggang 15 minutong lakad. Makikita nila sa card mo kung ilang minuto.',
       'pick all that you have': 'piliin lahat ng mayroon ka',
       'One bed in a room shared with others. Priced per person.': 'Isang kama sa kwartong may kasama. Presyo kada tao.',
       'A room for 2 or more people who share it. Priced per room.': 'Kwarto para sa 2 o higit pang magkakasama. Presyo kada kwarto.',

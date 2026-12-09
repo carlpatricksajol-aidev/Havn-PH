@@ -130,6 +130,37 @@
     });
   }
 
+  /* The Keeper page (Dec 2026, "like Airbnb's host page"): Davao with the schools, and a ring of a walk of `min`
+   * minutes around the school a Keeper picks (the same walking rule as every card, H.walkMin). Returns
+   * { focus(school) }; the map waits for its first focus to draw the ring. */
+  M.ring = function (el, min) {
+    var api = { focus: function () {} }, km = (min || 15) * 4.8 / 60 / 1.3;
+    baseMap(el, { zoom: 12.2, cooperative: true, locate: false }).then(function (r) {
+      var map = r.map, want = null;
+      var circle = function (s) {
+        var pts = [], n = 64, dLat = km / 110.574, dLng = km / (111.32 * Math.cos(s.lat * Math.PI / 180));
+        for (var i = 0; i <= n; i++) { var a = i / n * 2 * Math.PI; pts.push([s.lng + dLng * Math.cos(a), s.lat + dLat * Math.sin(a)]); }
+        return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [pts] } };
+      };
+      var draw = function (s) {
+        var src = map.getSource('walk');
+        if (src) src.setData(circle(s));
+        else {
+          map.addSource('walk', { type: 'geojson', data: circle(s) });
+          map.addLayer({ id: 'walk-fill', type: 'fill', source: 'walk', paint: { 'fill-color': '#1D3F35', 'fill-opacity': .08 } });
+          map.addLayer({ id: 'walk-line', type: 'line', source: 'walk', paint: { 'line-color': '#1D3F35', 'line-width': 2, 'line-dasharray': [2, 1.5] } });
+        }
+        map.flyTo({ center: [s.lng, s.lat], zoom: el.clientWidth < 520 ? 13.3 : 14.1, duration: RM_MAP ? 0 : 900 });
+      };
+      api.focus = function (s) { want = s; whenLoaded(map, function () { if (want === s) draw(s); }); };
+      if (api.pending) api.focus(api.pending);
+    }).catch(function () { el.classList.add('map-failed'); });
+    var early = function (s) { api.pending = s; };
+    api.focus = early;
+    return api;
+  };
+  var RM_MAP = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
   function addSchools(ml, map) {
     HAVN_SCHOOLS.forEach(function (s) {
       var el = document.createElement('div');

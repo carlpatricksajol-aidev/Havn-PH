@@ -39,7 +39,7 @@
   }
   var GOOGLE_G = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 
-  HV.leave = function () { if (editor) { editor.destroy(); editor = null; } document.body.classList.remove('is-kz'); };
+  HV.leave = function () { if (editor) { editor.destroy(); editor = null; } document.body.classList.remove('is-kz', 'is-kb'); };
 
   /* ---------- Demo notice ---------- */
   HV.demoBar = function () {
@@ -82,112 +82,78 @@
     return first;
   }
 
-  /* ================= /list: for Keepers (redesign, Dec 2026) =================
-   * A dark evergreen page with brass light. The first screen: the promise (list it free), the start button, and the
-   * boarding house that builds itself while example notifications come in (marked as examples). Then the four
-   * steps as a story (the house grows with each step as you scroll), the Keeper tools, the plans in one row, the
-   * questions Keepers ask, and a night scene of Davao: "Open your door." Numbers come from the plan rules
-   * (ECS.PLAN_LIMITS); every claim is what the site does today. */
-  function startCta(cls) {
-    var label = '<span>' + esc(t('List my place for free')) + '</span>' + H.duo('arrow-right', 'go');
+  /* ================= /list: for Keepers (Carl, 10 Dec 2026: "like Airbnb") =================
+   * Built the way Airbnb's host page works: one clear promise and one button first, beside a map; then three short
+   * reasons, how it works, the plans in one line, the questions, and the button again. Plain on purpose: white
+   * surfaces, black text, thin icons, no drawings or moving cards (Carl: stop looking AI-made, easy on phones).
+   * Airbnb's hook is an earnings estimate; ECStay has no honest number for that, so its hook is what it really does:
+   * pick a school and the map shows the 15-minute walk around it, the walk renters see on every card.
+   * Numbers come from the plan rules (ECS.PLAN_LIMITS); every claim is what the site does today. */
+  function startCta(cls, label) {
+    var inner = '<span>' + esc(t(label || 'Get started')) + '</span>';
     return ECS.enabled()
-      ? '<a class="xb xb-brass xb-lg xb-shine ' + (cls || '') + '" href="/signin?next=/host/new" data-link data-start>' + label + '</a>'
-      : '<button type="button" class="xb xb-brass xb-lg xb-shine ' + (cls || '') + '" data-ll-open>' + label + '</button>';
-  }
-  function housePhotos() {
-    // the listed rooms' first photos; before the listings arrive, five of the site's own room photos
-    var ls = (window.HAVN_LISTINGS || []).filter(function (l) { return l.photos && l.photos[0]; }).slice(0, 5);
-    return ls.length >= 5 ? ls.map(function (l) { return H.photo(l.photos[0], 640); }) : ['r-e01d08dd', 'r-46550766', 'u-6a9f6d5f', 'r-4a0f0f98', 'u-bab0e564'].map(function (id) { return H.photo(id, 640); });
+      ? '<a class="kb-btn ' + (cls || '') + '" href="/signin?next=/host/new" data-link data-start>' + inner + '</a>'
+      : '<button type="button" class="kb-btn ' + (cls || '') + '" data-ll-open>' + inner + '</button>';
   }
   HV.landing = function (host) {
-    document.body.classList.add('is-kz');
+    document.body.classList.add('is-kb');
     var L = (window.ECS && ECS.PLAN_LIMITS) || { free: { places: 1, photos: 5 }, basic: { places: 2, photos: 10 }, verified: { places: 3, photos: 15 }, premium: { places: 5, photos: 20 } };
     var lim = function (k) { return t(L[k].places === 1 ? '1 place · {p} photos' : '{n} places · {p} photos', { n: L[k].places, p: L[k].photos }); };
-    var toast = function (av, avCls, title, when, text) {
-      return '<div class="kz-toast"><span class="kz-av ' + avCls + '">' + av + '</span><div><b>' + esc(title) + (when ? '<em>' + esc(when) + '</em>' : '') + '</b><span>' + esc(text) + '</span></div></div>';
-    };
-    var beat = function (n, title, text, minis) {
-      return '<div class="kz-beat" data-step="' + n + '"><span class="kz-n">' + n + '</span><h3>' + esc(t(title)) + '</h3><p>' + esc(t(text)) + '</p>' +
-        '<div class="kz-mini">' + minis.map(function (m) { return '<span>' + H.duo(m[0]) + esc(m[1]) + '</span>'; }).join('') + '</div></div>';
-    };
+    var why = function (icon, title, text) { return '<li><span class="kb-ic" aria-hidden="true">' + H.duo(icon) + '</span><h3>' + esc(t(title)) + '</h3><p>' + esc(text) + '</p></li>'; };
+    var step = function (n, title, text) { return '<li><span class="kb-n">' + n + '</span><div><h3>' + esc(t(title)) + '</h3><p>' + esc(t(text)) + '</p></div></li>'; };
     var qa = function (q, a) {
-      return '<div class="kz-qa" data-rv><button type="button" aria-expanded="false">' + esc(t(q)) + H.duo('plus') + '</button><div class="kz-ans"><div><p>' + a + '</p></div></div></div>';
+      return '<div class="kb-qa"><button type="button" aria-expanded="false"><span>' + esc(t(q)) + '</span>' + H.duo('caret-down') + '</button><div class="kb-ans"><div><p>' + a + '</p></div></div></div>';
     };
     host.innerHTML = HV.demoBar() +
-      '<div class="kz">' +
-        '<section class="kz-hero x-grain"><span class="kz-glow g1" aria-hidden="true"></span><span class="kz-glow g2" aria-hidden="true"></span>' +
-          '<div class="x-shell kz-hero-in">' +
-            '<div class="kz-copy">' +
-              '<p class="kz-eyebrow">' + H.duo('key', 'di-3') + esc(t('For boarding house owners in Davao')) + '</p>' +
-              '<h1 class="x-dxl"><span class="x-sr">' + esc(t('List your boarding house, bedspace or rooms in Davao City')) + '</span>' +
-                '<span aria-hidden="true">' + esc(t('List your boarding house.')) + ' <span class="x-brass">' + esc(t('Free.')) + '</span></span></h1>' +
-              '<p class="x-lead">' + esc(t('Students and workers near your place find you, message you, and move in.')) + '</p>' +
-              '<div class="kz-ctas">' + startCta() + '<a class="xb xb-ghost xb-lg" href="#kz-how">' + esc(t('See how it works')) + '</a></div>' +
-              '<ul class="kz-proof"><li>' + H.duo('timer') + esc(t('About 10 minutes')) + '</li><li>' + H.duo('shield-check') + esc(t('We review every listing')) + '</li><li>' + H.duo('coins') + esc(t('No fee to list')) + '</li></ul>' +
-              '<p class="kz-fine">' + esc(t('Free to list. No card needed. About 10 minutes.')) + '</p>' +
-            '</div>' +
-            '<div class="kz-stage" aria-hidden="true">' +
-              '<div class="kz-house" id="kz-house"></div>' +
-              '<div class="kz-toasts" id="kz-toasts">' +
-                toast('JD', 'a1', 'Jessa', t('2 min ago'), t('Hi po! Is the bedspace still available?')) +
-                toast(H.duo('heart'), 'a2', t('{name} saved your place', { name: 'Angelica' }), '', 'Santos Ladies\' Boarding House') +
-                toast(H.duo('seal-check'), 'a3', t('Your listing is live'), '', t('Renters near AdDU can now find it.')) +
-                toast('RB', 'a4', 'Rodel', t('1 hr ago'), t('Can I visit on Saturday morning?')) +
-                toast(H.duo('eye'), 'a5', t('{n} views this week', { n: 24 }), '', t('Up from {n} last week.', { n: 15 })) +
-              '</div>' +
-              '<span class="kz-ex">' + esc(t('Example notifications')) + '</span>' +
-            '</div>' +
+      '<div class="kb">' +
+        '<section class="kb-hero"><div class="x-shell kb-hero-in">' +
+          '<div class="kb-copy">' +
+            '<h1 class="kb-h1"><span class="x-sr">' + esc(t('List your boarding house, bedspace or rooms in Davao City')) + '</span>' +
+              '<span aria-hidden="true">' + esc(t('List your boarding house.')) + ' ' + esc(t('Free.')) + '</span></h1>' +
+            '<p class="kb-lead">' + esc(t('Students and workers near your place find you, message you, and move in.')) + '</p>' +
+            startCta('kb-btn-lg') +
+            '<p class="kb-fine">' + esc(t('Free to list. No card needed. About 10 minutes.')) + '</p>' +
           '</div>' +
-        '</section>' +
-        '<section class="kz-story" id="kz-how" aria-labelledby="kz-how-t"><div class="x-shell">' +
-          '<h2 id="kz-how-t" class="x-h2">' + esc(t('Four steps, and your door is open.')) + '</h2>' +
-          '<div class="kz-storyin">' +
-            '<div class="kz-art" id="kz-story-art" aria-hidden="true"></div>' +
-            '<div class="kz-beats">' +
-              beat(1, 'Tell us about your place', 'Tap the type of place and who can stay. Give it a name.', [['buildings', t('Boarding house')], ['gender-female', t('Female only')]]) +
-              beat(2, 'Show the rooms', 'Add photos from your phone: the rooms, the CR and the outside.', [['camera', t('{n} photos on Free', { n: L.free.photos })], ['images', t('Up to {n} on Premium', { n: L.premium.photos })]]) +
-              beat(3, 'Set your price', 'Monthly price, advance and deposit for each kind of room.', [['coins', t('{p} a month', { p: H.peso(3500) })], ['receipt', t('1 month advance')]]) +
-              beat(4, 'Renters message you', 'We check your listing within a day. Then renters near you can find it, save it and ask.', [['shield-check', t('Checked within 1 day')], ['chat-circle-dots', t('One inbox')]]) +
-            '</div>' +
+          '<div class="kb-mapcard">' +
+            '<label class="kb-pick"><span>' + esc(t('Where do renters look?')) + '</span>' +
+              '<select id="kb-school">' + HAVN_SCHOOLS.map(function (s, i) { return '<option value="' + i + '">' + esc(t('Near {school}', { school: s.short })) + '</option>'; }).join('') + '</select></label>' +
+            '<div class="kb-map" id="kb-map" role="img" aria-label="' + esc(t('Map of Davao City with the schools')) + '"></div>' +
+            '<p class="kb-maptxt" id="kb-maptxt" aria-live="polite"></p>' +
           '</div>' +
         '</div></section>' +
-        '<section class="x-shell kz-sec" aria-labelledby="kz-tools-t"><h2 id="kz-tools-t" class="x-h2">' + esc(t('Your Keeper tools')) + '</h2>' +
-          '<div class="kz-bento">' +
-            '<div class="kz-bt kz-bt-a" data-rv><div><h3>' + esc(t('See who is looking')) + '</h3><p>' + esc(t('Views, saves and messages for each place, every day.')) + '</p></div>' +
-              '<div class="kz-stats"><div class="kz-stat-row"><div class="kz-stat"><b data-count="198">0</b><span>' + esc(t('Views')) + '</span></div><div class="kz-stat"><b data-count="12">0</b><span>' + esc(t('Saves')) + '</span></div><div class="kz-stat"><b data-count="7">0</b><span>' + esc(t('Messages')) + '</span></div></div>' +
-                '<svg class="kz-spark" viewBox="0 0 300 84" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><linearGradient id="kz-sparkfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(206,162,101,.45)"/><stop offset="1" stop-color="rgba(206,162,101,0)"/></linearGradient></defs><path class="ar" d="M4 70 C30 66 46 58 70 60 S110 44 134 48 S172 30 196 36 S240 18 262 22 S290 10 296 8 L296 84 L4 84Z"/><path class="ln" d="M4 70 C30 66 46 58 70 60 S110 44 134 48 S172 30 196 36 S240 18 262 22 S290 10 296 8"/></svg>' +
-                '<span class="kz-note">' + esc(t('Example numbers')) + '</span></div></div>' +
-            '<div class="kz-bt" data-rv><div><h3>' + esc(t('One inbox')) + '</h3><p>' + esc(t('Every renter\'s question in one place.')) + '</p></div>' +
-              '<div class="kz-bubs"><span class="kz-bub">' + esc(t('Hi po, is the bedspace still available?')) + '</span><span class="kz-bub me">' + esc(t('Yes! You can visit on Saturday.')) + '</span><span class="kz-typing" aria-hidden="true"><i></i><i></i><i></i></span></div></div>' +
-            '<div class="kz-bt" data-rv><div><h3>' + esc(t('The Verified Keeper mark')) + '</h3><p>' + esc(t('Send your ID once; we check it within {n} days. It shows on the Verified and Premium plans.', { n: (window.ECS && ECS.CHECK_DAYS) || 2 })) + '</p></div>' +
-              '<div class="kz-mark"><span class="kz-seal">' + H.duo('seal-check') + '</span><span class="xt">' + H.duo('seal-check') + esc(t('Verified Keeper')) + '</span></div></div>' +
-            '<div class="kz-bt" data-rv><div><h3>' + esc(t('Free to list')) + '</h3><p>' + esc(t('One place, {p} photos, no time limit.', { p: L.free.photos })) + '</p></div><div class="kz-free">₱0</div></div>' +
-            '<div class="kz-bt" data-rv><div><h3>' + esc(t('Checked by people')) + '</h3><p>' + esc(t('Our team looks at every listing before renters see it.')) + '</p></div>' +
-              '<div class="kz-mark"><span class="kz-seal">' + H.duo('shield-check') + '</span><span class="kz-mark-t">' + esc(t('Within 1 day')) + '</span></div></div>' +
-          '</div>' +
-        '</section>' +
-        '<section class="x-shell kz-sec" aria-labelledby="kz-plans-t"><div class="kz-head"><div><h2 id="kz-plans-t" class="x-h2">' + esc(t('Start free. Grow when you want.')) + '</h2>' +
-            '<p>' + esc(t('Paid plans put your place higher in search and add more places and photos.')) + '</p></div>' +
-            '<a class="x-see kz-see" href="/host/plans" data-link>' + esc(t('Compare the plans')) + H.icon('arrow-right') + '</a></div>' +
-          '<div class="kz-plans">' +
-            '<div class="kz-pl" data-rv><b>Free</b><span>' + esc(lim('free')) + '</span></div>' +
-            '<div class="kz-pl" data-rv><b>Basic</b><span>' + esc(lim('basic')) + ' · ' + esc(t('above Free in search')) + '</span></div>' +
-            '<div class="kz-pl rec" data-rv><span class="xt">' + H.duo('star') + esc(t('Recommended')) + '</span><b>Verified</b><span>' + esc(lim('verified')) + ' · ' + esc(t('the Verified Keeper mark')) + '</span></div>' +
-            '<div class="kz-pl" data-rv><b>Premium</b><span>' + esc(lim('premium')) + ' · ' + esc(t('featured at the top')) + '</span></div>' +
-          '</div>' +
-        '</section>' +
-        '<section class="x-shell kz-sec" aria-labelledby="kz-faq-t"><h2 id="kz-faq-t" class="x-h2">' + esc(t('Questions Keepers ask')) + '</h2>' +
-          '<div class="kz-faq">' +
+        '<section class="x-shell kb-sec" aria-labelledby="kb-why-t"><h2 id="kb-why-t" class="kb-h2">' + esc(t('It\'s easy to list on ECStay')) + '</h2>' +
+          '<ul class="kb-why">' +
+            why('coins', 'Free to list', t('One place, {p} photos, no time limit.', { p: L.free.photos }) + ' ' + t('Renters pay you directly.')) +
+            why('shield-check', 'Checked by people', t('Our team looks at every listing before renters see it.')) +
+            why('chat-circle-dots', 'One inbox', t('Every renter\'s question in one place.')) +
+          '</ul></section>' +
+        '<section class="x-shell kb-sec" aria-labelledby="kb-how-t"><h2 id="kb-how-t" class="kb-h2">' + esc(t('How it works')) + '</h2>' +
+          '<ol class="kb-steps">' +
+            step(1, 'Tell us about your place', 'Tap the type of place and who can stay. Give it a name.') +
+            step(2, 'Show the rooms', 'Add photos from your phone: the rooms, the CR and the outside.') +
+            step(3, 'Set your price', 'Monthly price, advance and deposit for each kind of room.') +
+            step(4, 'Renters message you', 'We check your listing within a day. Then renters near you can find it, save it and ask.') +
+          '</ol></section>' +
+        '<section class="x-shell kb-sec" aria-labelledby="kb-plans-t"><div class="kb-plans">' +
+          '<div><h2 id="kb-plans-t" class="kb-h2">' + esc(t('Start free. Grow when you want.')) + '</h2>' +
+            '<p>' + esc(t('Paid plans put your place higher in search and add more places and photos.')) + '</p>' +
+            '<a class="kb-link" href="/host/plans" data-link>' + esc(t('Compare the plans')) + '</a></div>' +
+          '<dl class="kb-pl">' +
+            '<div><dt>Free</dt><dd>' + esc(lim('free')) + '</dd></div>' +
+            '<div><dt>Basic</dt><dd>' + esc(lim('basic')) + ' · ' + esc(t('above Free in search')) + '</dd></div>' +
+            '<div><dt>Verified</dt><dd>' + esc(lim('verified')) + ' · ' + esc(t('the Verified Keeper mark')) + '</dd></div>' +
+            '<div><dt>Premium</dt><dd>' + esc(lim('premium')) + ' · ' + esc(t('featured at the top')) + '</dd></div>' +
+          '</dl></div></section>' +
+        '<section class="x-shell kb-sec" aria-labelledby="kb-faq-t"><h2 id="kb-faq-t" class="kb-h2">' + esc(t('Questions Keepers ask')) + '</h2>' +
+          '<div class="kb-faq">' +
             qa('How much does it cost?', esc(t('Listing one place is free, with no time limit. Paid plans add places and photos and put you higher in search.'))) +
             qa('Who checks my listing?', esc(t('The ECStay team looks at every listing before renters see it, within 1 day, and emails you when it is live.'))) +
             qa('Do renters see my mobile number?', esc(t('Renters reach you through ECStay messages. On a paid plan, signed-in renters can also call or text you.'))) +
             qa('What do you ask of every listing?', esc(t('Real, recent photos of the actual rooms, an honest monthly price with every upfront cost, and the pin on the building itself.')) + ' <a href="/listing-standards" data-link>' + esc(t('Read the Keeper standards')) + '</a>') +
-          '</div>' +
-        '</section>' +
-        '<section class="kz-final" id="kz-final" aria-labelledby="kz-final-t"><div class="x-shell kz-final-in">' +
-          '<h2 id="kz-final-t" class="x-dl">' + esc(t('Open your door.')) + '</h2>' +
-          '<p class="x-lead">' + esc(t('Your first listing takes about 10 minutes.')) + '</p>' + startCta('kz-start2') +
-        '</div></section>' +
+          '</div></section>' +
+        '<section class="x-shell kb-sec kb-end"><h2 class="kb-h2">' + esc(t('Ready to list your place?')) + '</h2>' +
+          '<p>' + esc(t('Your first listing takes about 10 minutes.')) + '</p>' + startCta('kb-btn-lg') + '</section>' +
+        '<div class="kb-bar">' + startCta('kb-btn-block') + '</div>' +
       '</div>';
     bindLanding(host);
     // Signed in already: straight to the listing (or, for someone who has one, to their Keeper home).
@@ -198,59 +164,25 @@
       ECS.myListings().then(function (ls) {
         if (!(ls || []).length || !document.body.contains(starts[0])) return;
         starts.forEach(function (s) { s.setAttribute('href', '/host'); $('span', s).textContent = t('Go to Keeper home'); });
-        var fine = $('.kz-fine', host); if (fine) fine.textContent = t('You already have a listing here.');
+        var fine = $('.kb-fine', host); if (fine) fine.textContent = t('You already have a listing here.');
       }).catch(function () {});
     });
   };
   function bindLanding(host) {
-    if (!window.Scene) return;
-    var photos = housePhotos();
-    // the top: the Keeper's listing card builds itself once, beside the example notifications (Carl, 4 Dec: a card that
-    // floats and comes together, not a house with room photos in its windows)
-    var ho = Scene.listingDefaults(photos); ho.fit = .92;
-    var hero = $('#kz-house', host), hk = Scene.listingMount(hero, ho);
-    Scene.onSeen(hero, function () { Scene.listingBuild(hk, 360); }, '0px');
-    // the four steps: each step brings its own pieces into the card
-    var sk = Scene.listingMount($('#kz-story-art', host), Scene.listingDefaults(photos.slice(2))), beats = $$('.kz-beat', host);
-    if (Scene.RM) { Scene.listingStep(sk, 4); beats.forEach(function (b) { b.classList.add('on'); }); }
-    else {
-      // the step is the last one whose number has passed the middle of the screen (on a phone, just under the card, which
-      // covers the top half): read from where the page is, so a quick scroll never skips a step, and scrolling back up
-      // above step 1 sends the pieces out again
-      var nums = beats.map(function (b) { return $('.kz-n', b); }), cur = -1, raf = 0, narrow = window.matchMedia('(max-width: 1023px)');
-      var update = function () {
-        raf = 0;
-        if (!sk.isConnected) { window.removeEventListener('scroll', onScroll); return; }
-        var line = innerHeight * (narrow.matches ? .56 : .5), n = 0;
-        nums.forEach(function (x, i) { if (x.getBoundingClientRect().top < line) n = i + 1; });
-        if (n === cur) return;
-        cur = n;
-        beats.forEach(function (b, i) { b.classList.toggle('on', i + 1 === n); });
-        Scene.listingStep(sk, n);
-      };
-      var onScroll = function () { if (!raf) raf = requestAnimationFrame(update); };
-      window.addEventListener('scroll', onScroll, { passive: true });
-      update();
+    var sel = $('#kb-school', host), txt = $('#kb-maptxt', host), ring = window.HavnMap && HavnMap.ring ? HavnMap.ring($('#kb-map', host), 15) : null;
+    var pick = function () {
+      var s = HAVN_SCHOOLS[+sel.value] || HAVN_SCHOOLS[0];
+      txt.textContent = t('Renters at {school} search inside this ring: a walk of up to 15 minutes. Your card shows them the minutes.', { school: s.short });
+      if (ring) ring.focus(s);
+    };
+    sel.addEventListener('change', pick); pick();
+    $$('.kb-qa > button', host).forEach(function (b) { b.addEventListener('click', function () { var q = b.parentElement, o = !q.classList.contains('open'); q.classList.toggle('open', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); }); });
+    // phones: the button stays at the bottom once the first one has scrolled away
+    var first = $('.kb-hero .kb-btn', host), bar = $('.kb-bar', host);
+    if (first && bar && 'IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { bar.classList.toggle('on', !es[0].isIntersecting && es[0].boundingClientRect.top < 0); });
+      io.observe(first);
     }
-    // example notifications take turns: three at a time, one leaves at the top, the next comes in below
-    var box = $('#kz-toasts', host), items = $$('.kz-toast', box), shown = 3, head = 0;
-    items.forEach(function (x, i) { if (i >= shown) { x.classList.add('hide'); x.hidden = true; } });
-    if (!Scene.RM) {
-      var timer = setInterval(function () {
-        if (!box.isConnected) { clearInterval(timer); return; }
-        if (document.hidden || box.matches(':hover')) return;
-        var out = items[head % items.length], inn = items[(head + shown) % items.length];
-        out.classList.add('hide');
-        setTimeout(function () { out.hidden = true; box.appendChild(out); inn.hidden = false; requestAnimationFrame(function () { requestAnimationFrame(function () { inn.classList.remove('hide'); }); }); }, 380);
-        head++;
-      }, 2800);
-    }
-    $$('.kz-bt', host).forEach(function (b) { Scene.onSeen(b, function () { b.classList.add('in'); $$('[data-count]', b).forEach(function (n) { Scene.countUp(n, +n.getAttribute('data-count'), 1300); }); }); });
-    $$('.kz-qa > button', host).forEach(function (b) { b.addEventListener('click', function () { var q = b.parentElement, o = !q.classList.contains('open'); q.classList.toggle('open', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); }); });
-    var hw = $('a[href="#kz-how"]', host);
-    if (hw) hw.addEventListener('click', function (e) { e.preventDefault(); $('#kz-how', host).scrollIntoView({ behavior: Scene.RM ? 'auto' : 'smooth', block: 'start' }); });
-    Scene.mount($('#kz-final', host), { mode: 'night', seed: 23, kapi: .62, landMax: 280 });
-    Scene.reveal(host);
   }
 
   /* The sign-in pages (redesign, Dec 2026): Davao painted behind (by day or by night, as it is in Davao now; on a
@@ -1180,6 +1112,8 @@
    * steps. Fields, checks and saving are the same as before: only the look and the feedback changed. */
   function openEditor(host, l, prefill) {
     var steps = ECS.STEPS, cur = 0, saveT = 0, pending = {}, picker = null, saving = null, seen = {}, visited = {}, leaveStep = null;
+    // One question per screen (Carl, 10 Dec 2026: "like Airbnb"): each step's questions are pages; `sub` is the page shown.
+    var sub = 0, pages = [];
     var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var navHtml = null, lastDone = null, kvs = [], cardT = 0, savedTxt = null;
     // Each room type has its own advance, deposit and move-in month (since 19 Nov 2026). Older listings had one set
@@ -1224,7 +1158,7 @@
     function shell() {
       var lang = window.HAVN_I18N ? HAVN_I18N.get() : 'en';
       host.innerHTML = HV.demoBar() +
-        '<div class="ex e9">' +
+        '<div class="ex e9 e9-one">' +
           '<header class="e9-top">' +
             '<a class="e9-logo" href="/host" data-link aria-label="' + esc(t('Keeper home')) + '"><img src="/assets/brand/ecstay-mark.svg" width="45" height="30" alt=""><span class="logo-word">ECStay</span></a>' +
             '<span class="e9-ttl">' + esc(t(l.status === 'draft' || !l.status ? 'New listing' : 'Your listing')) + '</span>' +
@@ -1259,8 +1193,9 @@
       $('[data-steps]', host).addEventListener('click', function () { stepsOpen(!ed.classList.contains('steps-open')); });
       ed.addEventListener('click', function (e) { if (ed.classList.contains('steps-open') && !e.target.closest('.e9-side')) stepsOpen(false); });
       ed.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ed.classList.contains('steps-open')) { stepsOpen(false); $('[data-steps]', host).focus(); } });
-      $('[data-prev]', host).addEventListener('click', function () { if (cur > 0) show(cur - 1); else go('/host?tab=listings'); });
+      $('[data-prev]', host).addEventListener('click', function () { if (sub > 0) page(sub - 1, true); else if (cur > 0) show(cur - 1, 'last'); else go('/host?tab=listings'); });
       $('[data-next]', host).addEventListener('click', function () {
+        if (sub < pages.length - 1) { if (!pageOk(true)) return; page(sub + 1); return; }
         if (cur < steps.length - 1) { if (!validate(true)) return; show(cur + 1); }
         else submit(this);
       });
@@ -1312,17 +1247,18 @@
       ed.style.setProperty('--p', (n / steps.length).toFixed(3));
       $('.e9-count b', host).textContent = t('{n} of {m}', { n: n, m: steps.length });
       paintCard();
-      $$('.e9-dots i', host).forEach(function (d, i) { d.className = i === cur ? 'on' : done[i] ? 'done' : ''; });
-      var nx = $('[data-next]', host), last = cur === steps.length - 1, edit = l.status === 'live' || l.status === 'paused' || l.status === 'review';
+      $$('.e9-dots i', host).forEach(function (d, i) { d.className = i === cur ? 'on' : done[i] ? 'done' : ''; d.style.setProperty('--f', i < cur ? 1 : i === cur ? ((sub + 1) / Math.max(1, pages.length)).toFixed(3) : 0); });
+      var nx = $('[data-next]', host), more = sub < pages.length - 1, last = cur === steps.length - 1 && !more, edit = l.status === 'live' || l.status === 'paused' || l.status === 'review';
       if (!nx.disabled) {
         var lab = last ? '<span>' + esc(t(edit ? 'Save changes' : 'Send for review')) + '</span>' + H.duo(edit ? 'check' : 'paper-plane-tilt', 'go') :
+          more ? '<span>' + esc(t('Next')) + '</span>' + H.duo('arrow-right', 'go') :
           '<span class="e9-nx-s">' + esc(t('Next')) + '</span><span class="e9-nx-w">' + esc(t('Next: {step}', { step: t(steps[cur + 1].label) })) + '</span>' + H.duo('arrow-right', 'go');
         if (nx.getAttribute('data-lab') !== lab) { nx.innerHTML = lab; nx.setAttribute('data-lab', lab); }
       }
       // Not ready yet: the button looks quiet (it still answers, and says what is missing)
-      nx.classList.toggle('e9-wait', last ? !ECS.ready(l) : !done[cur]);
+      nx.classList.toggle('e9-wait', last ? !ECS.ready(l) : more ? !pageOk(false) : !done[cur]);
     }
-    function show(i) {
+    function show(i, at) {
       if (leaveStep) { leaveStep(); leaveStep = null; }
       if (picker) { picker.destroy(); picker = null; }
       var first = !$('.ed-form', host).hasAttribute('data-step-id'), back = i < cur;
@@ -1344,6 +1280,7 @@
       f.addEventListener('change', function (e) { var el = e.target.closest('[data-f]'); if (el) seen[fkey(el)] = true; mark(); });
       f.addEventListener('input', function () { mark(); });
       $$('textarea', f).forEach(grow);
+      paginate(f, at);
       paintNav();
       if (!first && !RM) f.classList.add(back ? 'e9-in-back' : 'e9-in');
       window.scrollTo(0, 0);
@@ -1410,11 +1347,59 @@
       var bad = mark(true), e = $('.ed-form > .field-err', host);
       if (e) err(e, !bad.length ? t(HINT[s.id]) : bad.length === 1 ? t('One thing still needs your attention. It is marked in red.') : t('{n} things still need your attention. They are marked in red.', { n: bad.length }));
       var at = bad[0] || e;
+      var pg = bad[0] && bad[0].closest('.q-pg');
+      if (pg && pg.hidden) page(pages.indexOf(pg), true);
       if (at) {
         at.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
         var x = bad[0] && bad[0].querySelector('input:not([type=hidden]):not([type=file]), textarea, select');
         setTimeout(function () { if (x) x.focus({ preventScroll: true }); if (window.Scene) Scene.shake(at); }, RM ? 0 : 320);
       }
+      return false;
+    }
+    /* The step's questions as pages. A page starts at each question (.e9-q), at the rooms' details and at the review;
+     * what follows a question (its pair of boxes, the photo field, the confirm box) stays on its page. The step title
+     * and the step's error line stay above and below every page. */
+    function paginate(f, at) {
+      var keep = $('.e9-kick', f), errP = $('.field-err', f), note = $('.e9-note', f), cur0 = null;
+      pages = [];
+      Array.prototype.slice.call(f.children).forEach(function (k) {
+        if (k === keep || k === errP || k === note) return;
+        if (!cur0 || k.matches('.e9-q, .ed-rooms, .rvw-all')) { cur0 = document.createElement('div'); cur0.className = 'q-pg'; pages.push(cur0); }
+        cur0.appendChild(k);
+      });
+      pages.forEach(function (pg) { f.insertBefore(pg, errP || null); });
+      page(at === 'last' ? pages.length - 1 : 0, false, true);
+    }
+    function page(n, back, quiet) {
+      if (!pages.length) { sub = 0; return; }
+      sub = Math.max(0, Math.min(n, pages.length - 1));
+      pages.forEach(function (pg, i) { pg.hidden = i !== sub; pg.classList.remove('q-in', 'q-in-back'); });
+      var pg = pages[sub];
+      if (!quiet) {
+        if (!RM) { void pg.offsetWidth; pg.classList.add(back ? 'q-in-back' : 'q-in'); }
+        var e = $('.ed-form > .field-err', host); if (e) err(e, '');
+        paintNav(); window.scrollTo(0, 0);
+        var x = pg.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), textarea');
+        if (x && window.innerWidth >= 1024) x.focus({ preventScroll: true });
+        else { var h = pg.querySelector('h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
+      }
+      // a map on a page that was hidden measures itself again
+      requestAnimationFrame(function () { window.dispatchEvent(new Event('resize')); });
+    }
+    // The page's own questions only: is everything on it answered and right?
+    function pageOk(showBad) {
+      var pg = pages[sub]; if (!pg || !CHECKS[steps[cur].id]) return true;
+      var bad = CHECKS[steps[cur].id]().filter(function (c) { var el = pg.querySelector(c[0]); return el && !c[1](); });
+      if (!bad.length) return true;
+      if (!showBad) return false;
+      bad.forEach(function (c) { seen[fkey(pg.querySelector(c[0]))] = true; });
+      mark();
+      var e = $('.ed-form > .field-err', host);
+      if (e) err(e, bad.length === 1 ? t('One thing still needs your attention. It is marked in red.') : t('{n} things still need your attention. They are marked in red.', { n: bad.length }));
+      var el = pg.querySelector(bad[0][0]);
+      el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+      var x = el.querySelector('input:not([type=hidden]):not([type=file]), textarea, select');
+      setTimeout(function () { if (x) x.focus({ preventScroll: true }); if (window.Scene) Scene.shake(el); }, RM ? 0 : 320);
       return false;
     }
     // Which field a mark belongs to (room fields are per room type).
