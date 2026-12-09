@@ -125,6 +125,8 @@
       // The room page, the Airbnb way (10 Dec 2026)
       'Keeper: {name}': 'Keeper: {name}', 'Show more': 'Ipakita pa', 'Show all {n} amenities': 'Ipakita lahat ng {n} amenities',
       'Things to know': 'Mga dapat malaman', 'The house': 'Ang bahay', 'More photos': 'Iba pang litrato', 'Meet your Keeper': 'Kilalanin ang iyong Keeper',
+      // Sign in, the message box, Messages and the renter's account page, the Airbnb way (10 Dec 2026)
+      'Step {n} of 3: {what}': 'Hakbang {n} sa 3: {what}',
       // The Keeper page, the Airbnb way (10 Dec 2026)
       'Where do renters look?': 'Saan naghahanap ang mga umuupa?', 'Near {school}': 'Malapit sa {school}', 'Map of Davao City with the schools': 'Mapa ng Davao City na may mga paaralan',
       'It\'s easy to list on ECStay': 'Madaling maglista sa ECStay', 'Renters pay you directly.': 'Sa iyo direktang nagbabayad ang mga umuupa.', 'Ready to list your place?': 'Handa ka nang ilista ang lugar mo?',

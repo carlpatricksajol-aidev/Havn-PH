@@ -2,7 +2,10 @@
  * One inbox for both sides: conversations about rooms you asked about (you are the renter) and about your own
  * listings (you are the Keeper). Admins also see conversations where the ECStay team answers (sample rooms).
  * Left: the list of conversations. Right: the open conversation, the room it is about, and the reply box.
- * Data comes from accounts.js (ECS.threads, ECS.sendReply). */
+ * Data comes from accounts.js (ECS.threads, ECS.sendReply).
+ * The Airbnb way (Carl, 10 Dec 2026: "go step 4"): white, plain rows, the room's photo as each row's picture, grey
+ * bubbles for the other side and ink ones for you, a round Send button, the room on the right on a wide screen.
+ * New class names under .mx (the old .inbox / .msg-* names carry 300+ old rules). No Kapi (Carl: About and 404 only). */
 (function () {
   var MV = (window.MsgView = {});
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -16,7 +19,7 @@
     var by = {}, order = [];
     (m.reacts || []).forEach(function (r) { if (!by[r.emoji]) { by[r.emoji] = { n: 0, mine: false }; order.push(r.emoji); } by[r.emoji].n++; if (r.user === myId()) by[r.emoji].mine = true; });
     return order.map(function (e) {
-      return '<button type="button" class="rx' + (by[e].mine ? ' mine' : '') + '" data-rx="' + esc(e) + '" aria-pressed="' + by[e].mine + '" aria-label="' + esc(t(RX_NAME[e] || 'Reaction') + (by[e].n > 1 ? ' ' + by[e].n : '') + (by[e].mine ? ' · ' + t('Tap to remove') : '')) + '">' + e + (by[e].n > 1 ? '<b>' + by[e].n + '</b>' : '') + '</button>';
+      return '<button type="button" class="mx-rx' + (by[e].mine ? ' mine' : '') + '" data-rx=""' + esc(e) + '" aria-pressed="' + by[e].mine + '" aria-label="' + esc(t(RX_NAME[e] || 'Reaction') + (by[e].n > 1 ? ' ' + by[e].n : '') + (by[e].mine ? ' · ' + t('Tap to remove') : '')) + '">' + e + (by[e].n > 1 ? '<b>' + by[e].n + '</b>' : '') + '</button>';
     }).join('');
   }
 
@@ -45,7 +48,7 @@
     if (m.sender_role === 'renter') return firstName(th.q.renter_name) || t('Renter');
     return m.sender_role === 'keeper' ? t('Keeper') : t('ECStay team');
   }
-  function kapi() { return window.Scene && Scene.kapiPose ? '<span class="msg-kapi">' + Scene.kapiPose('bird') + '</span>' : '<img src="/assets/capy/kapi.webp" width="120" height="120" alt="">'; }
+  function emptyIcon() { return '<span class="mx-empty-ic" aria-hidden="true">' + H.duo('chat-circle-dots') + '</span>'; }
   function cover(th) { return th.room.photo ? '<img src="' + esc(H.photo(th.room.photo, 640)) + '" alt="" loading="lazy">' : H.icon('home'); }
 
   /* `embed`: the inbox sits inside the Keeper home. It then stays on that page (the address does not change) and
@@ -57,7 +60,7 @@
     if (!ECS.enabled()) { App.go('/list'); return; }
     var known = state && state.list && ECS.user && state.uid === ECS.user.id;
     if (!known && pre && ECS.user) { state = { host: host, list: pre, id: id || null, filter: 'all', uid: ECS.user.id }; known = true; }
-    host.innerHTML = (window.HostView && !embed ? HostView.demoBar() : '') + '<div class="inbox">' + (known ? '' : '<div class="host-loading"><span class="spin"></span></div>') + '</div>';
+    host.innerHTML = (window.HostView && !embed ? HostView.demoBar() : '') + '<div class="mx">' + (known ? '' : '<div class="mx-load"><span class="spin"></span></div>') + '</div>';
     if (known) { state.host = host; state.id = id || null; paint(); }
     ECS.session().then(function (s) {
       if (!s) { App.go('/signin?next=' + encodeURIComponent(location.pathname)); return; }
@@ -67,28 +70,28 @@
         if (!same) { state = { host: host, list: list, id: known ? state.id : id || null, filter: known ? state.filter : 'all', uid: s.user.id }; paint(true); }
         // Quiet refresh while the page is open, so a reply from the other side shows up.
         timer = setInterval(function () {
-          if (!document.body.contains($('.inbox', host))) { clearInterval(timer); return; }
+          if (!document.body.contains($('.mx', host))) { clearInterval(timer); return; }
           if (document.hidden) return;
           ECS.threads().then(function (fresh) {
             var before = JSON.stringify(state.list.map(function (x) { return [x.q.id, x.msgs.length, x.rsig]; }));
             state.list = fresh;
             if (before !== JSON.stringify(fresh.map(function (x) { return [x.q.id, x.msgs.length, x.rsig]; }))) {
-              var openBefore = $('.msg-flow', host) ? $('.msg-flow', host).querySelectorAll('.bub').length : 0;
+              var openBefore = $('.mx-flow', host) ? $('.mx-flow', host).querySelectorAll('.mx-msg').length : 0;
               paint(true);
-              var bubs = $('.msg-flow', host) ? $('.msg-flow', host).querySelectorAll('.bub') : [];
+              var bubs = $('.mx-flow', host) ? $('.mx-flow', host).querySelectorAll('.mx-msg') : [];
               var last = bubs.length > openBefore && openBefore ? bubs[bubs.length - 1] : null;
-              if (last && last.classList.contains('theirs')) { last.classList.add('bub-in'); if (window.Motion) Motion.sound('bubble', last); }
+              if (last && last.classList.contains('theirs')) { last.classList.add('mx-in'); if (window.Motion) Motion.sound('bubble', last); }
             }
           }).catch(function () {});
         }, 20000);
       });
-    }).catch(function (x) { host.innerHTML = '<div class="inbox"><p class="host-error">' + esc(x.message) + '</p></div>'; });
+    }).catch(function (x) { host.innerHTML = '<div class="mx"><p class="mx-error">' + esc(x.message) + '</p></div>'; });
   };
 
   function paint(keepDraft) {
     var host = state.host, list = state.list;
-    var draft = keepDraft && $('.msg-box textarea', host) ? $('.msg-box textarea', host).value : '';
-    var sideAt = $('.msg-side', host) ? $('.msg-side', host).scrollTop : 0;
+    var draft = keepDraft && $('.mx-box textarea', host) ? $('.mx-box textarea', host).value : '';
+    var sideAt = $('.mx-side', host) ? $('.mx-side', host).scrollTop : 0;
     // The filter is for someone who really has both kinds of conversation (the demo's two examples do not count).
     var real = list.filter(function (x) { return !x.q.example; });
     var hasBoth = real.some(function (x) { return x.role === 'renter'; }) && real.some(function (x) { return x.role !== 'renter'; });
@@ -106,34 +109,35 @@
     // Nothing at all yet: one column with the title and what will show here, no empty conversation pane beside it.
     var empty = !list.length;
 
-    $('.inbox', host).outerHTML =
-      '<div class="inbox' + (open && state.id ? ' is-open' : '') + (empty ? ' is-empty' : '') + '">' +
-        '<aside class="msg-side">' +
-          '<div class="msg-side-top">' + '<a class="kh-back' + (embed ? ' msg-home' : '') + '" href="/host" data-link>' + H.icon('arrow-left') + '<span>' + esc(t(embed || keeperSide ? 'Keeper home' : 'Your account')) + '</span></a>' + '<h1>' + esc(t('Messages')) + '</h1>' +
-            (hasBoth ? '<div class="msg-tabs" role="tablist">' + [['all', 'All'], ['renter', 'Rooms I asked about'], ['keeper', 'My listings']].map(function (o) {
-              return '<button type="button" role="tab" aria-selected="' + (state.filter === o[0]) + '" class="' + (state.filter === o[0] ? 'on' : '') + '" data-msg-filter="' + o[0] + '">' + esc(t(o[1])) + '</button>';
+    $('.mx', host).outerHTML =
+      '<div class="mx' + (open && state.id ? ' is-open' : '') + (empty ? ' is-empty' : '') + (embed ? ' mx-embed' : '') + '">' +
+        '<aside class="mx-side">' +
+          '<div class="mx-side-top"><a class="mx-home" href="/host" data-link>' + H.icon('arrow-left') + '<span>' + esc(t(embed || keeperSide ? 'Keeper home' : 'Your account')) + '</span></a>' +
+            '<h1>' + esc(t('Messages')) + '</h1>' +
+            (hasBoth ? '<div class="mx-chips" role="tablist">' + [['all', 'All'], ['renter', 'Rooms I asked about'], ['keeper', 'My listings']].map(function (o) {
+              return '<button type="button" role="tab" aria-selected="' + (state.filter === o[0]) + '" class="mx-chip" data-msg-filter="' + o[0] + '">' + esc(t(o[1])) + '</button>';
             }).join('') + '</div>' : '') +
           '</div>' +
-          (shown.length ? '<ul class="msg-list">' + shown.map(function (th) {
+          (shown.length ? '<ul class="mx-list">' + shown.map(function (th) {
             var last = th.msgs[th.msgs.length - 1];
-            return '<li><a href="/messages/' + esc(th.q.id) + '" data-link class="msg-row' + (open && open.q.id === th.q.id ? ' on' : '') + (th.waiting ? ' waiting' : '') + '">' +
-              '<span class="msg-pic">' + cover(th) + '</span>' +
-              '<span class="msg-row-b"><span class="msg-row-top"><b>' + esc(other(th)) + '</b><time>' + esc(when(last.created_at)) + '</time></span>' +
-                '<span class="msg-row-room">' + esc(th.room.name) + '</span>' +
-                '<span class="msg-row-last">' + (th.waiting ? '<i aria-hidden="true"></i>' : '') + esc((last.sender_role === th.role ? t('You') + ': ' : '') + (last.body || t('(no message)'))) + '</span>' +
-                (mixed ? '<span class="msg-tag ' + th.role + '">' + esc(roleTag(th)) + '</span>' : '') + '</span></a></li>';
+            return '<li><a href="/messages/' + esc(th.q.id) + '" data-link class="mx-row' + (open && open.q.id === th.q.id ? ' on' : '') + (th.waiting ? ' waiting' : '') + '"' + (open && open.q.id === th.q.id ? ' aria-current="true"' : '') + '>' +
+              '<span class="mx-pic">' + cover(th) + '</span>' +
+              '<span class="mx-row-b"><span class="mx-row-top"><b>' + esc(other(th)) + '</b><time>' + esc(when(last.created_at)) + '</time></span>' +
+                '<span class="mx-row-last">' + (th.waiting ? '<i aria-hidden="true"></i>' : '') + esc((last.sender_role === th.role ? t('You') + ': ' : '') + (last.body || t('(no message)'))) + '</span>' +
+                '<span class="mx-row-room">' + esc(th.room.name) + (mixed ? '<span aria-hidden="true"> · </span>' + esc(roleTag(th)) : '') + '</span>' +
+                (th.waiting ? '<span class="x-sr">' + esc(t(th.role === 'renter' ? 'The Keeper replied' : 'Waiting for your reply')) + '</span>' : '') + '</span></a></li>';
           }).join('') + '</ul>' :
             // Nothing yet. A Keeper is told what will arrive here; a renter is pointed to the rooms.
-            (embed || keeperSide ? '<div class="msg-empty msg-empty-k">' + kapi() + '<div><h2>' + esc(t('No messages yet')) + '</h2>' +
-              '<p>' + esc(t('When a renter asks about your listing, the message shows here and we email you.')) + '</p></div></div>' :
-            '<div class="msg-empty">' + kapi() + '<h2>' + esc(t('No messages yet')) + '</h2>' +
+            (embed || keeperSide ? '<div class="mx-empty">' + emptyIcon() + '<h2>' + esc(t('No messages yet')) + '</h2>' +
+              '<p>' + esc(t('When a renter asks about your listing, the message shows here and we email you.')) + '</p></div>' :
+            '<div class="mx-empty">' + emptyIcon() + '<h2>' + esc(t('No messages yet')) + '</h2>' +
               '<p>' + esc(t('When you ask a Keeper about a room, or a renter asks about your listing, the conversation shows here.')) + '</p>' +
-              '<a class="xb" href="/rooms" data-link>' + H.duo('magnifying-glass', 'di-3') + '<span>' + esc(t('Find a room')) + '</span></a></div>')) +
+              '<a class="mx-btn" href="/rooms" data-link>' + esc(t('Find a room')) + '</a></div>')) +
         '</aside>' +
-        (empty ? '' : '<section class="msg-main">' + (open ? thread(open) : (shown.length ? '<div class="msg-pick"><p>' + esc(t('Choose a conversation to read it.')) + '</p></div>' : '')) + '</section>') +
+        (empty ? '' : '<section class="mx-main">' + (open ? thread(open) : (shown.length ? '<div class="mx-pick">' + emptyIcon() + '<p>' + esc(t('Choose a conversation to read it.')) + '</p></div>' : '')) + '</section>') +
       '</div>';
 
-    var root = $('.inbox', host);
+    var root = $('.mx', host);
     // Inside the Keeper home, the count beside "Messages" follows the inbox (it drops as renters are answered).
     if (embed) {
       var nWait = list.filter(function (x) { return x.role === 'keeper' && x.waiting; }).length;
@@ -145,11 +149,11 @@
       });
     }
     // The inbox fills the screen under whatever sits above it (top bar, demo bar).
-    root.style.setProperty('--msg-h', 'calc(100dvh - ' + Math.round(root.getBoundingClientRect().top + window.scrollY) + 'px)');
-    if (sideAt && $('.msg-side', root)) $('.msg-side', root).scrollTop = sideAt;
+    root.style.setProperty('--mx-h', 'calc(100dvh - ' + Math.round(root.getBoundingClientRect().top + window.scrollY) + 'px)');
+    if (sideAt && $('.mx-side', root)) $('.mx-side', root).scrollTop = sideAt;
     root.addEventListener('click', function (e) {
       // Another conversation opens in place: no page load, the list stays where it was.
-      var r = e.target.closest('.msg-row');
+      var r = e.target.closest('.mx-row');
       if (r && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
         e.preventDefault(); e.stopPropagation();
         var nid = r.getAttribute('href').split('/').pop();
@@ -160,7 +164,7 @@
       var f = e.target.closest('[data-msg-filter]');
       if (f) { state.filter = f.getAttribute('data-msg-filter'); state.id = null; if (!embed) history.replaceState(history.state, '', '/messages'); paint(); return; }
       // Inside the Keeper home, the arrow on a phone goes back to the list without leaving the page.
-      var bk = embed && e.target.closest('.msg-back');
+      var bk = embed && e.target.closest('.mx-back');
       if (bk) { e.preventDefault(); e.stopPropagation(); state.id = null; paint(); return; }
       // The Keeper marks (or unmarks) a renter as moved in; the renter rates their stay.
       var mv = open && e.target.closest('[data-moved]');
@@ -185,13 +189,13 @@
     var q = th.q, room = th.room, lastDay = '';
     var bubbles = th.msgs.map(function (m) {
       var mine = m.sender_role === th.role, d = dayLabel(m.created_at), head = '';
-      if (d !== lastDay) { head = '<li class="msg-day"><span>' + esc(d) + '</span></li>'; lastDay = d; }
-      return head + '<li class="bub ' + (mine ? 'mine' : 'theirs') + '" data-mid="' + esc(m.target || '') + '">' +
-        (mine ? '' : '<span class="bub-av" aria-hidden="true">' + esc(m.sender_role === 'renter' ? initials(q.renter_name) : m.sender_role === 'keeper' ? 'K' : 'EC') + '</span>') +
-        '<div><p class="bub-who">' + esc(who(th, m)) + ' · ' + esc(new Date(m.created_at).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })) + '</p>' +
-        '<div class="bub-wrap"><p class="bub-text">' + esc(m.body || t('(no message)')) + '</p>' +
-          (m.target ? '<button type="button" class="bub-react" data-react aria-haspopup="true" aria-expanded="false" aria-label="' + esc(t('React to this message')) + '" title="' + esc(t('React')) + '">' + H.icon('smile') + '</button>' : '') + '</div>' +
-        '<div class="bub-reacts">' + chips(m) + '</div></div></li>';
+      if (d !== lastDay) { head = '<li class="mx-day"><span>' + esc(d) + '</span></li>'; lastDay = d; }
+      return head + '<li class="mx-msg ' + (mine ? 'mine' : 'theirs') + '" data-mid="' + esc(m.target || '') + '">' +
+        (mine ? '' : '<span class="mx-av" aria-hidden="true">' + esc(m.sender_role === 'renter' ? initials(q.renter_name) : m.sender_role === 'keeper' ? 'K' : 'EC') + '</span>') +
+        '<div class="mx-m"><p class="mx-who">' + esc(who(th, m)) + ' · ' + esc(new Date(m.created_at).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })) + '</p>' +
+        '<div class="mx-bw"><p class="mx-text">' + esc(m.body || t('(no message)')) + '</p>' +
+          (m.target ? '<button type="button" class="mx-react" data-react aria-haspopup="true" aria-expanded="false" aria-label="' + esc(t('React to this message')) + '" title="' + esc(t('React')) + '">' + H.icon('smile') + '</button>' : '') + '</div>' +
+        '<div class="mx-reacts">' + chips(m) + '</div></div></li>';
     }).join('');
     var facts = [];
     if (q.move_in) facts.push([t('Move-in'), q.move_in]);
@@ -205,86 +209,86 @@
     var rname = firstName(q.renter_name) || t('this renter');
     // Each side sees what helps them act: the Keeper (and the team) get the renter's number, the renter gets safety advice.
     var side = th.role === 'renter' ?
-      '<div class="msg-card"><h3>' + H.duo('shield-check') + '<span>' + esc(t('Stay safe')) + '</span></h3><ul class="msg-tips">' + ['See the room in person before paying anything.', 'Ask for a receipt for every payment.', 'Keep the conversation here so there is a record.'].map(function (x) { return '<li>' + H.duo('check-circle') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul>' +
-        '<a class="btn-link" href="/contact?topic=report" data-link>' + esc(t('Report a problem')) + '</a></div>' :
-      '<div class="msg-card"><h3>' + esc(t('About the renter')) + '</h3><p class="msg-person"><span class="bub-av">' + esc(initials(q.renter_name)) + '</span><b>' + esc(q.renter_name) + '</b></p>' +
-        (locked ? '' : '<p class="fine">' + esc(t('Reply within a day if you can. Renters usually message several places.')) + '</p>') + '</div>';
+      '<div class="mx-card"><h3>' + esc(t('Stay safe')) + '</h3><ul class="mx-tips">' + ['See the room in person before paying anything.', 'Ask for a receipt for every payment.', 'Keep the conversation here so there is a record.'].map(function (x) { return '<li>' + H.duo('check-circle') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul>' +
+        '<a class="mx-link" href="/contact?topic=report" data-link>' + esc(t('Report a problem')) + '</a></div>' :
+      '<div class="mx-card"><h3>' + esc(t('About the renter')) + '</h3><p class="mx-person"><span class="mx-av">' + esc(initials(q.renter_name)) + '</span><b>' + esc(q.renter_name) + '</b></p>' +
+        (locked ? '' : '<p class="mx-fine">' + esc(t('Reply within a day if you can. Renters usually message several places.')) + '</p>') + '</div>';
     // The renter's number with Call and Text, in the head of the conversation at every width (the Keeper and the
     // team). On the Free plan it shows once the Keeper has answered; until then one line says so.
     var reach = th.role === 'renter' ? '' : q.renter_mobile ?
-      '<div class="msg-reach2"><span class="msg-num">' + esc(ECS.showMobile(q.renter_mobile)) + '</span>' +
-        '<a class="btn btn-ghost btn-sm" href="tel:' + esc(q.renter_mobile) + '">' + H.icon('phone') + '<span>' + esc(t('Call')) + '</span></a>' +
-        '<a class="btn btn-ghost btn-sm" href="sms:' + esc(q.renter_mobile) + '">' + H.icon('message') + '<span>' + esc(t('Text')) + '</span></a></div>' :
-      gated ? '<p class="msg-reach2 msg-nonum">' + H.icon('phone') + '<span>' + esc(locked ? t('Their mobile number shows once you can answer them.') : t('Their mobile number shows here after you answer.')) + '</span></p>' : '';
+      '<div class="mx-reach"><span class="mx-num">' + esc(ECS.showMobile(q.renter_mobile)) + '</span>' +
+        '<a class="mx-btn2" href="tel:' + esc(q.renter_mobile) + '">' + H.icon('phone') + '<span>' + esc(t('Call')) + '</span></a>' +
+        '<a class="mx-btn2" href="sms:' + esc(q.renter_mobile) + '">' + H.icon('message') + '<span>' + esc(t('Text')) + '</span></a></div>' :
+      gated ? '<p class="mx-reach mx-nonum">' + H.icon('phone') + '<span>' + esc(locked ? t('Their mobile number shows once you can answer them.') : t('Their mobile number shows here after you answer.')) + '</span></p>' : '';
     // Ratings (Carl, 4 Dec): the Keeper marks a renter "moved in"; a month later that renter can rate the stay.
     var dd = function (d) { return new Date(d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric' }); };
     var stay = '', bar = '';
     if (window.ECS && ECS.ratingsOn && !q.example) {
       // The side panel is hidden on phones, tablets and the Keeper-home inbox, so the same thing shows as one line above the messages.
-      var line = function (icon, text, btn, cls) { return '<div class="msg-stay-bar' + (cls ? ' ' + cls : '') + '">' + H.duo(icon) + '<p>' + text + '</p>' + (btn || '') + '</div>'; };
+      var line = function (icon, text, btn, cls) { return '<div class="mx-stay-bar' + (cls ? ' ' + cls : '') + '">' + H.duo(icon) + '<p>' + text + '</p>' + (btn || '') + '</div>'; };
       if (th.role === 'keeper' && q.renter_id && q.answered !== false) {
         bar = q.moved_in_at
-          ? line('check-circle', esc(t('{name} moved in on {date}.', { name: rname, date: dd(q.moved_in_at) })), '<button type="button" class="x-link" data-moved="0">' + esc(t('Undo')) + '</button>', 'is-on')
+          ? line('check-circle', esc(t('{name} moved in on {date}.', { name: rname, date: dd(q.moved_in_at) })), '<button type="button" class="mx-link" data-moved="0">' + esc(t('Undo')) + '</button>', 'is-on')
           : line('house-line', '<b>' + esc(t('Moved in?')) + '</b> <span>' + esc(t('A month after you mark it, they can rate their stay.')) + '</span>',
-              '<button type="button" class="xb xb-line msg-moved" data-moved="1">' + H.duo('check-circle', 'di-3') + '<span>' + esc(t('{name} moved in', { name: rname })) + '</span></button>');
+              '<button type="button" class="mx-btn2 mx-moved" data-moved="1">' + H.duo('check-circle') + '<span>' + esc(t('{name} moved in', { name: rname })) + '</span></button>');
       } else if (th.role === 'renter' && q.moved_in_at) {
         bar = ECS.canRate(q.moved_in_at)
-          ? line('star', esc(t('You moved in on {date}. How is it?', { date: dd(q.moved_in_at) })), '<button type="button" class="xb msg-rate" data-rate>' + H.duo('star', 'di-3') + '<span>' + esc(t('Rate your stay')) + '</span></button>')
+          ? line('star', esc(t('You moved in on {date}. How is it?', { date: dd(q.moved_in_at) })), '<button type="button" class="mx-btn mx-rate" data-rate>' + esc(t('Rate your stay')) + '</button>')
           : line('star', esc(t('You moved in on {date}. You can rate your stay from {from}.', { date: dd(q.moved_in_at), from: dd(ECS.rateFrom(q.moved_in_at)) })));
       }
       if (th.role === 'keeper' && q.renter_id && q.answered !== false) {
-        stay = '<div class="msg-card msg-stay"><h3>' + H.duo('house-line') + '<span>' + esc(t('Moved in?')) + '</span></h3>' +
+        stay = '<div class="mx-card mx-stay"><h3>' + esc(t('Moved in?')) + '</h3>' +
           (q.moved_in_at
-            ? '<p class="msg-stay-on">' + H.duo('check-circle') + '<b>' + esc(t('{name} moved in on {date}.', { name: rname, date: dd(q.moved_in_at) })) + '</b></p>' +
-              '<p class="fine">' + esc(t('They can rate their stay from {date}. The rating shows on your listing without their name.', { date: dd(ECS.rateFrom(q.moved_in_at)) })) + '</p>' +
-              '<button type="button" class="x-link" data-moved="0">' + esc(t('Undo')) + '</button>'
-            : '<p class="fine">' + esc(t('Mark it when {name} moves in. A month later they can rate their stay, and the rating shows on your listing.', { name: rname })) + '</p>' +
-              '<button type="button" class="xb xb-line msg-moved" data-moved="1">' + H.duo('check-circle') + '<span>' + esc(t('{name} moved in', { name: rname })) + '</span></button>') + '</div>';
+            ? '<p class="mx-stay-on">' + H.duo('check-circle') + '<b>' + esc(t('{name} moved in on {date}.', { name: rname, date: dd(q.moved_in_at) })) + '</b></p>' +
+              '<p class="mx-fine">' + esc(t('They can rate their stay from {date}. The rating shows on your listing without their name.', { date: dd(ECS.rateFrom(q.moved_in_at)) })) + '</p>' +
+              '<button type="button" class="mx-link" data-moved="0">' + esc(t('Undo')) + '</button>'
+            : '<p class="mx-fine">' + esc(t('Mark it when {name} moves in. A month later they can rate their stay, and the rating shows on your listing.', { name: rname })) + '</p>' +
+              '<button type="button" class="mx-btn2 mx-moved" data-moved="1">' + H.duo('check-circle') + '<span>' + esc(t('{name} moved in', { name: rname })) + '</span></button>') + '</div>';
       } else if (th.role === 'renter' && q.moved_in_at) {
-        stay = '<div class="msg-card msg-stay"><h3>' + H.duo('star') + '<span>' + esc(t('Your stay')) + '</span></h3>' +
+        stay = '<div class="mx-card mx-stay"><h3>' + esc(t('Your stay')) + '</h3>' +
           (ECS.canRate(q.moved_in_at)
-            ? '<p class="fine">' + esc(t('You moved in on {date}. How is it?', { date: dd(q.moved_in_at) })) + '</p><button type="button" class="xb msg-rate" data-rate>' + H.duo('star', 'di-3') + '<span>' + esc(t('Rate your stay')) + '</span></button>'
-            : '<p class="fine">' + esc(t('You moved in on {date}. You can rate your stay from {from}.', { date: dd(q.moved_in_at), from: dd(ECS.rateFrom(q.moved_in_at)) })) + '</p>') + '</div>';
+            ? '<p class="mx-fine">' + esc(t('You moved in on {date}. How is it?', { date: dd(q.moved_in_at) })) + '</p><button type="button" class="mx-btn mx-rate" data-rate>' + esc(t('Rate your stay')) + '</button>'
+            : '<p class="mx-fine">' + esc(t('You moved in on {date}. You can rate your stay from {from}.', { date: dd(q.moved_in_at), from: dd(ECS.rateFrom(q.moved_in_at)) })) + '</p>') + '</div>';
       }
     }
     var under = th.role === 'renter' ? room.name : [q.move_in ? t('Move-in: {m}', { m: q.move_in }) : '', room.name].filter(Boolean).join(' · ');
-    return '<header class="msg-head' + (reach ? ' has-reach' : '') + ' is-' + th.role + '">' +
-        '<a class="msg-back" href="/messages" data-link aria-label="' + esc(t('All messages')) + '">' + H.icon('arrow-left') + '</a>' +
-        '<span class="msg-pic">' + cover(th) + '</span>' +
-        '<div class="msg-head-b"><b>' + esc(other(th)) + '</b><span>' + esc(under) + '</span></div>' +
-        (room.url ? '<a class="btn btn-ghost btn-sm msg-view" href="' + esc(room.url) + '" data-link>' + esc(t(th.role === 'keeper' ? 'View listing' : 'View room')) + '</a>' : '') +
+    return '<header class="mx-head' + (reach ? ' has-reach' : '') + ' is-' + th.role + '">' +
+        '<a class="mx-back" href="/messages" data-link aria-label="' + esc(t('All messages')) + '">' + H.icon('arrow-left') + '</a>' +
+        '<span class="mx-pic">' + cover(th) + '</span>' +
+        '<div class="mx-head-b"><b>' + esc(other(th)) + '</b><span>' + esc(under) + '</span></div>' +
+        (room.url ? '<a class="mx-btn2 mx-view" href="' + esc(room.url) + '" data-link>' + esc(t(th.role === 'keeper' ? 'View listing' : 'View room')) + '</a>' : '') +
         reach +
       '</header>' +
-      '<div class="msg-cols">' +
-        '<div class="msg-conv">' + bar +
-          '<ol class="msg-flow" aria-live="polite">' + bubbles + '</ol>' +
-          (locked ? '<div class="msg-lock"><h3>' + esc(t('You have answered 5 new renters this month')) + '</h3>' +
+      '<div class="mx-cols">' +
+        '<div class="mx-conv">' + bar +
+          '<ol class="mx-flow" aria-live="polite">' + bubbles + '</ol>' +
+          (locked ? '<div class="mx-lock"><h3>' + esc(t('You have answered 5 new renters this month')) + '</h3>' +
             '<p>' + esc(t('The Free plan covers 5 new renters a month. You can answer {name} from {date}, or today on a paid plan.', { name: rname, date: ECS.quotaResets() })) + '</p>' +
-            '<a class="btn btn-primary" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div>' : '') +
-          '<form class="msg-box" novalidate' + (locked ? ' hidden' : '') + '>' +
-            (gated && !locked && left != null ? '<p class="msg-hint">' + esc(left === 1 ? t('On the Free plan you can still answer 1 new renter this month.') : t('On the Free plan you can still answer {n} new renters this month.', { n: left })) + ' <a href="/host/plans" data-link>' + esc(t('See plans')) + '</a></p>' : '') +
-            (th.role !== 'renter' && th.msgs.length < 2 ? '<div class="msg-quick">' + [t('Yes, it\'s still available. When would you like to see it?'), t('Thanks for asking! It\'s taken for now, but I can tell you when a room opens.')].map(function (s) {
-              return '<button type="button" class="xc" data-quick>' + esc(s) + '</button>';
+            '<a class="mx-btn" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div>' : '') +
+          '<form class="mx-box" novalidate' + (locked ? ' hidden' : '') + '>' +
+            (gated && !locked && left != null ? '<p class="mx-hint">' + esc(left === 1 ? t('On the Free plan you can still answer 1 new renter this month.') : t('On the Free plan you can still answer {n} new renters this month.', { n: left })) + ' <a href="/host/plans" data-link>' + esc(t('See plans')) + '</a></p>' : '') +
+            (th.role !== 'renter' && th.msgs.length < 2 ? '<div class="mx-quick">' + [t('Yes, it\'s still available. When would you like to see it?'), t('Thanks for asking! It\'s taken for now, but I can tell you when a room opens.')].map(function (s) {
+              return '<button type="button" class="mx-q" data-quick>' + esc(s) + '</button>';
             }).join('') + '</div>' : '') +
-            '<div class="msg-box-row"><button type="button" class="emo-btn" data-emo aria-label="' + esc(t('Add an emoji')) + '" aria-expanded="false" title="' + esc(t('Add an emoji')) + '">' + H.duo('smiley') + '</button>' +
-            '<div class="emo" hidden role="group" aria-label="' + esc(t('Add an emoji')) + '">' + EMOJI.map(function (g) {
+            '<div class="mx-box-row"><button type="button" class="mx-emo-btn" data-emo aria-label="' + esc(t('Add an emoji')) + '" aria-expanded="false" title="' + esc(t('Add an emoji')) + '">' + H.duo('smiley') + '</button>' +
+            '<div class="mx-emo" hidden role="group" aria-label="' + esc(t('Add an emoji')) + '">' + EMOJI.map(function (g) {
               return '<p>' + esc(t(g[0])) + '</p><div>' + g[1].split(' ').map(function (x) { return '<button type="button" data-emoji>' + x + '</button>'; }).join('') + '</div>';
             }).join('') + '</div>' +
             '<textarea rows="1" maxlength="2000" placeholder="' + esc(t('Write a message')) + '" aria-label="' + esc(t('Write a message')) + '"></textarea>' +
-            '<button type="submit" class="btn btn-primary msg-send" data-snd="swoosh">' + H.duo('paper-plane-tilt') + '<span>' + esc(t('Send')) + '</span></button></div>' +
-            '<p class="field-err" role="alert" hidden></p>' +
+            '<button type="submit" class="mx-send" data-snd="swoosh" aria-label="' + esc(t('Send')) + '" title="' + esc(t('Send')) + '">' + H.duo('paper-plane-tilt') + '</button></div>' +
+            '<p class="mx-err" role="alert" hidden></p>' +
           '</form>' +
         '</div>' +
-        '<aside class="msg-info">' +
-          '<a class="msg-room"' + (room.url ? ' href="' + esc(room.url) + '" data-link' : '') + '><span class="msg-room-pic">' + cover(th) + '</span><b>' + esc(room.name) + '</b></a>' +
-          (facts.length ? '<dl class="msg-facts">' + facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>' : '') +
+        '<aside class="mx-info">' +
+          '<a class="mx-room"' + (room.url ? ' href="' + esc(room.url) + '" data-link' : '') + '><span class="mx-room-pic">' + cover(th) + '</span><b>' + esc(room.name) + '</b></a>' +
+          (facts.length ? '<dl class="mx-facts">' + facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>' : '') +
           stay + side +
         '</aside>' +
       '</div>';
   }
 
   function bindThread(root, th, draft) {
-    var flow = $('.msg-flow', root), form = $('.msg-box', root), ta = $('textarea', form), err = $('.field-err', form), btn = $('button[type=submit]', form);
+    var flow = $('.mx-flow', root), form = $('.mx-box', root), ta = $('textarea', form), err = $('.mx-err', form), btn = $('button[type=submit]', form);
     flow.scrollTop = flow.scrollHeight;
     if (draft) ta.value = draft;
     function grow() { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; }
@@ -292,25 +296,25 @@
     ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(min-width: 900px)').matches) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : btn.click(); } });
     form.addEventListener('click', function (e) { var b = e.target.closest('[data-quick]'); if (b) { ta.value = b.textContent; grow(); ta.focus(); } });
     // Reactions: the smiley beside a message opens six to choose from; choosing your own again takes it away.
-    function closeBar() { var b = $('.rx-bar', root); if (b) { var o = b.parentNode.querySelector('[data-react]'); if (o) o.setAttribute('aria-expanded', 'false'); b.remove(); } }
+    function closeBar() { var b = $('.mx-rxbar', root); if (b) { var o = b.parentNode.querySelector('[data-react]'); if (o) o.setAttribute('aria-expanded', 'false'); b.remove(); } }
     function setReact(li, emoji) {
       var m = th.msgs.filter(function (x) { return x.target === li.getAttribute('data-mid'); })[0]; if (!m) return;
       var before = m.reacts.slice(), had = before.filter(function (r) { return r.user === myId(); })[0];
       var next = had && had.emoji === emoji ? null : emoji;
       m.reacts = before.filter(function (r) { return r.user !== myId(); }); if (next) m.reacts.push({ emoji: next, user: myId() });
-      $('.bub-reacts', li).innerHTML = chips(m);
+      $('.mx-reacts', li).innerHTML = chips(m);
       th.rsig = th.msgs.map(function (x) { return x.reacts.map(function (r) { return r.user + r.emoji; }).join(','); }).join('|');
-      ECS.react(th.q.id, m.target, next).catch(function (x) { m.reacts = before; $('.bub-reacts', li).innerHTML = chips(m); H.toast(x.message); });
+      ECS.react(th.q.id, m.target, next).catch(function (x) { m.reacts = before; $('.mx-reacts', li).innerHTML = chips(m); H.toast(x.message); });
     }
     flow.addEventListener('click', function (e) {
-      var b, li = e.target.closest('.bub');
+      var b, li = e.target.closest('.mx-msg');
       if ((b = e.target.closest('[data-pick]'))) { closeBar(); setReact(li, b.getAttribute('data-pick')); }
       else if ((b = e.target.closest('[data-rx]'))) { closeBar(); setReact(li, b.getAttribute('data-rx')); }
       else if ((b = e.target.closest('[data-react]'))) {
         var open = b.getAttribute('aria-expanded') === 'true'; closeBar(); if (open) return;
         var m = th.msgs.filter(function (x) { return x.target === li.getAttribute('data-mid'); })[0] || { reacts: [] };
         var mine = (m.reacts.filter(function (r) { return r.user === myId(); })[0] || {}).emoji;
-        var bar = document.createElement('div'); bar.className = 'rx-bar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', t('React'));
+        var bar = document.createElement('div'); bar.className = 'mx-rxbar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', t('React'));
         bar.innerHTML = ECS.REACTIONS.map(function (x) { return '<button type="button" data-pick="' + esc(x) + '" aria-pressed="' + (mine === x) + '" aria-label="' + esc(t(RX_NAME[x])) + '" title="' + esc(t(RX_NAME[x])) + '">' + x + '</button>'; }).join('');
         b.parentNode.appendChild(bar); b.setAttribute('aria-expanded', 'true');
         // Keep the bar inside the conversation, whichever side the message is on.
@@ -321,10 +325,10 @@
         bar.querySelector('button').focus();
       }
     });
-    flow.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('.rx-bar', root)) { var o = $('.rx-bar', root).parentNode.querySelector('[data-react]'); closeBar(); if (o) o.focus(); } });
-    root.addEventListener('click', function (e) { if (!e.target.closest('.rx-bar, [data-react]')) closeBar(); });
+    flow.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('.mx-rxbar', root)) { var o = $('.mx-rxbar', root).parentNode.querySelector('[data-react]'); closeBar(); if (o) o.focus(); } });
+    root.addEventListener('click', function (e) { if (!e.target.closest('.mx-rxbar, [data-react]')) closeBar(); });
     // Emoji: a small set to pick from, put where the cursor is.
-    var eb = $('[data-emo]', form), ep = $('.emo', form);
+    var eb = $('[data-emo]', form), ep = $('.mx-emo', form);
     function emo(open) { ep.hidden = !open; eb.setAttribute('aria-expanded', String(open)); }
     eb.addEventListener('click', function () { emo(ep.hidden); });
     ep.addEventListener('click', function (e) {
@@ -334,7 +338,7 @@
       grow(); ta.focus(); ta.selectionStart = ta.selectionEnd = Math.min(ta.value.length, a + x.length);
     });
     form.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !ep.hidden) { emo(false); eb.focus(); } });
-    root.addEventListener('click', function (e) { if (!ep.hidden && !e.target.closest('.emo, [data-emo]')) emo(false); });
+    root.addEventListener('click', function (e) { if (!ep.hidden && !e.target.closest('.mx-emo, [data-emo]')) emo(false); });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var body = ta.value.trim();
@@ -347,8 +351,8 @@
         if (th.role === 'keeper' && th.q.answered === false) setTimeout(function () { ECS.threads().then(function (fresh) { state.list = fresh; paint(true); }).catch(function () {}); }, 460);
         state.list.sort(function (a, b) { return new Date(b.msgs[b.msgs.length - 1].created_at) - new Date(a.msgs[a.msgs.length - 1].created_at); });
         paint();
-        var sent = state.host.querySelectorAll('.msg-flow .bub.mine'); if (sent.length) sent[sent.length - 1].classList.add('bub-in');
-        var box = $('.msg-box textarea', state.host); if (box && window.matchMedia('(min-width: 900px)').matches) box.focus();
+        var sent = state.host.querySelectorAll('.mx-flow .mx-msg.mine'); if (sent.length) sent[sent.length - 1].classList.add('mx-in');
+        var box = $('.mx-box textarea', state.host); if (box && window.matchMedia('(min-width: 900px)').matches) box.focus();
       }).catch(function (x) { btn.disabled = false; err.textContent = x.message; err.hidden = false; });
     });
   }

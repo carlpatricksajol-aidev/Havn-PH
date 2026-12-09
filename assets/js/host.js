@@ -185,30 +185,30 @@
     }
   }
 
-  /* The sign-in pages (redesign, Dec 2026): Davao painted behind (by day or by night, as it is in Davao now; on a
-   * computer it shifts a little with the mouse) and one card in front: the logo, the form, and for someone on the
-   * way to list a place, the three steps as a small row (account, details, place). The words depend on where the
-   * person was going. */
+  /* The sign-in pages, the Airbnb way (Carl, 10 Dec 2026: "go step 4"): one white box, its title in a bar at the top
+   * with a back arrow, then the form. On a computer the box sits under the site header; on a phone it is the whole
+   * screen. Someone on the way to list a place also sees where they are: "Step 1 of 3" and a three-part bar (the
+   * same bar as the listing form). No painted scene, no Kapi. Root .lg (new class names: the old sign-in rules stay
+   * on .si / .auth-*). The words depend on where the person was going. */
   function keeperNext(next) { return /^\/(host|list)(\/|\?|$)/.test(next) && !/^\/host\/profile/.test(next); }
   function authSteps(step) {
-    return '<ol class="si-steps" aria-label="' + esc(t('Listing your place')) + '">' + ['Your account', 'Your details', 'Add your place'].map(function (x, i) {
-      return '<li class="' + (i < step ? 'done' : i === step ? 'on' : '') + '"' + (i === step ? ' aria-current="step"' : '') + '><span class="si-n">' + (i < step ? H.duo('check') : i + 1) + '</span><span class="si-st">' + esc(t(x)) + '</span></li>';
-    }).join('') + '</ol>';
+    var what = ['Your account', 'Your details', 'Add your place'][step];
+    return '<div class="lg-steps"><p>' + esc(t('Step {n} of 3: {what}', { n: step + 1, what: t(what) })) + '</p>' +
+      '<span class="lg-bar" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i' + (i <= step ? ' class="on"' : '') + '></i>'; }).join('') + '</span></div>';
   }
   function authShell(keeper, step, cls, back) {
-    return '<div class="auth si">' +
-      '<div class="si-bg" aria-hidden="true"></div>' +
-      '<div class="si-in"><div class="si-card">' +
-        '<div class="si-top"><a href="/" class="si-logo" data-link data-home aria-label="' + esc(t('ECStay, home')) + '"><img src="/assets/brand/ecstay-mark.svg" width="48" height="32" alt=""><span class="logo-word">ECStay</span></a>' +
-          (back ? '<button type="button" class="si-leave" data-auth-leave>' + H.icon('arrow-left') + '<span>' + esc(t('Back')) + '</span></button>' : '') + '</div>' +
+    return '<div class="lg' + (cls ? ' ' + cls : '') + '"><div class="lg-box">' +
+        '<header class="lg-head">' + (back ? '<button type="button" class="lg-x" data-auth-leave aria-label="' + esc(t('Back')) + '">' + H.icon('arrow-left') + '</button>' : '') +
+          '<h1 class="lg-title"></h1></header>' +
         (keeper ? authSteps(step) : '') +
-        '<div class="auth-card' + (cls ? ' ' + cls : '') + '" aria-live="polite"></div>' +
-      '</div></div>' +
-    '</div>';
+        '<div class="lg-body" aria-live="polite"></div>' +
+      '</div></div>';
   }
-  function authScene(host) {
-    var bg = $('.si-bg', host);
-    if (bg && window.Scene) Scene.mount(bg, { toggle: true, seed: 17, pointer: true, kapi: .58, houses: [.5, .66, .82, .95], parallax: false });
+  // The title in the bar, and what the arrow beside it does on this step (with its name for screen readers).
+  function authHead(host, title, back, label) {
+    $('.lg-title', host).textContent = title;
+    var x = $('[data-auth-leave]', host); if (!x) return;
+    x._back = back; x.setAttribute('aria-label', label || t('Back'));
   }
 
   /* ================= /signin ================= */
@@ -216,11 +216,12 @@
     if (!ECS.enabled()) { go('/list'); return; }
     var next = nextParam(), email = '', timer = 0;
     host.innerHTML = HV.demoBar() + authShell(keeperNext(next), 0, '', true);
-    authScene(host);
-    var card = $('.auth-card', host);
-    // Back: to where the person came from; someone who opened the sign-in page directly goes to the home page.
-    $('[data-auth-leave]', host).addEventListener('click', function () { clearInterval(timer); if (history.length > 1) history.back(); else go('/'); });
-    var legal = '<p class="auth-legal">' + t('By continuing, you agree to the {terms} and the {privacy}.', {
+    var card = $('.lg-body', host);
+    // Back: to where the person came from (someone who opened the sign-in page directly goes to the home page); on
+    // the code step, back to the email.
+    function leave() { clearInterval(timer); if (history.length > 1) history.back(); else go('/'); }
+    $('[data-auth-leave]', host).addEventListener('click', function () { (this._back || leave)(); });
+    var legal = '<p class="lg-legal">' + t('By continuing, you agree to the {terms} and the {privacy}.', {
       terms: '<a href="/terms" data-link>' + esc(t('Terms of Use')) + '</a>', privacy: '<a href="/privacy" data-link>' + esc(t('Privacy Notice')) + '</a>' }) + '</p>';
     function done() {
       clearInterval(timer);
@@ -234,19 +235,21 @@
 
     function stepEmail() {
       clearInterval(timer);
+      authHead(host, t('Log in or sign up'), null, t('Back'));
+      // Airbnb's order: the box and its button first, then "or" and the other ways in.
       card.innerHTML =
-        '<h1>' + esc(t('Log in or sign up')) + '</h1>' +
-        '<p class="auth-sub">' + esc(t(ECS.sms_on ? 'No password. We send a 6-digit code to your email or mobile.' : 'No password. We send a 6-digit code to your email.')) + '</p>' +
-        (ECS.google_on ? '<button type="button" class="btn btn-google btn-block" data-google>' + GOOGLE_G + '<span>' + esc(t('Continue with Google')) + '</span></button>' +
-        '<div class="auth-or"><span>' + esc(t('or')) + '</span></div>' : '') +
-        '<form class="auth-form" novalidate>' +
+        '<h2 class="lg-h2">' + esc(t('Welcome to ECStay')) + '</h2>' +
+        '<p class="lg-sub">' + esc(t(ECS.sms_on ? 'No password. We send a 6-digit code to your email or mobile.' : 'No password. We send a 6-digit code to your email.')) + '</p>' +
+        '<form class="lg-form" novalidate>' +
           (ECS.sms_on
-            ? '<label class="field"><span>' + esc(t('Email or mobile number')) + '</span><input type="text" name="email" autocomplete="username" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(/@/.test(email) ? email : ECS.showMobile(email)) + '" required></label>'
-            : '<label class="field"><span>' + esc(t('Email address')) + '</span><input type="email" name="email" autocomplete="email" inputmode="email" value="' + esc(email) + '" required></label>') +
-          '<p class="field-err" role="alert" hidden></p>' +
-          '<button type="submit" class="btn btn-primary btn-block">' + esc(t(ECS.sms_on ? 'Send me a code' : 'Email me a code')) + '</button>' +
-        '</form>' + legal;
-      var f = $('form', card), e = $('.field-err', card), input = $('input', f);
+            ? '<label class="lg-field"><span>' + esc(t('Email or mobile number')) + '</span><input type="text" name="email" autocomplete="username" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(/@/.test(email) ? email : ECS.showMobile(email)) + '" required></label>'
+            : '<label class="lg-field"><span>' + esc(t('Email address')) + '</span><input type="email" name="email" autocomplete="email" inputmode="email" value="' + esc(email) + '" required></label>') +
+          '<p class="lg-err" role="alert" hidden></p>' +
+          '<button type="submit" class="lg-btn">' + esc(t(ECS.sms_on ? 'Send me a code' : 'Email me a code')) + '</button>' +
+        '</form>' + legal +
+        (ECS.google_on ? '<div class="lg-or"><span>' + esc(t('or')) + '</span></div>' +
+          '<button type="button" class="lg-google" data-google>' + GOOGLE_G + '<span>' + esc(t('Continue with Google')) + '</span></button>' : '');
+      var f = $('form', card), e = $('.lg-err', card), input = $('input', f);
       if ($('[data-google]', card)) $('[data-google]', card).addEventListener('click', function () {
         var b = this; busy(b, true, t('Opening Google'));
         ECS.google(next).then(function (r) { if (r && r.user) done(r); }).catch(function (x) { busy(b, false); err(e, x.message); });
@@ -254,7 +257,7 @@
       f.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var v = ECS.loginId(input.value);
-        if (markFields([[input.closest('.field'), !!v, t(ECS.sms_on ? 'Please enter a valid email address, or a mobile number like 0917 123 4567.' : 'Please enter a valid email address.')]])) return;
+        if (markFields([[input.closest('.lg-field'), !!v, t(ECS.sms_on ? 'Please enter a valid email address, or a mobile number like 0917 123 4567.' : 'Please enter a valid email address.')]])) return;
         err(e, '');
         var b = $('button[type=submit]', f); busy(b, true, t('Sending'));
         ECS.sendCode(v).then(function () { email = v; stepCode(); }).catch(function (x) { busy(b, false); err(e, x.message); });
@@ -264,28 +267,27 @@
 
     function stepCode() {
       var byText = !/@/.test(email);   // `email` holds what they signed in with: an email, or a mobile number
+      authHead(host, t(byText ? 'Check your phone' : 'Check your email'), stepEmail, t(ECS.sms_on ? 'Use a different email or number' : 'Use a different email'));
       card.innerHTML =
-        '<button type="button" class="auth-back" data-back-email>' + H.icon('arrow-left') + '<span>' + esc(t(ECS.sms_on ? 'Use a different email or number' : 'Use a different email')) + '</span></button>' +
-        '<h1>' + esc(t(byText ? 'Check your phone' : 'Check your email')) + '</h1>' +
-        '<p class="auth-sub">' + (byText ? t('We texted a 6-digit code to {mobile}. It expires in 10 minutes.', { mobile: '<b>' + esc(ECS.showMobile(email)) + '</b>' })
+        '<p class="lg-sub">' + (byText ? t('We texted a 6-digit code to {mobile}. It expires in 10 minutes.', { mobile: '<b>' + esc(ECS.showMobile(email)) + '</b>' })
           : t('We sent a 6-digit code to {email}. It expires in 10 minutes.', { email: '<b>' + esc(email) + '</b>' })) + '</p>' +
-        (ECS.mode === 'demo' ? '<p class="auth-demo">' + esc(t('Demo mode: the code is {code}.', { code: ECS.DEMO_CODE })) + '</p>' : '') +
-        '<form class="auth-form" novalidate>' +
-          '<fieldset class="otp"><legend class="vh">' + esc(t('6-digit code')) + '</legend>' +
+        (ECS.mode === 'demo' ? '<p class="lg-demo">' + esc(t('Demo mode: the code is {code}.', { code: ECS.DEMO_CODE })) + '</p>' : '') +
+        '<form class="lg-form" novalidate>' +
+          '<fieldset class="lg-otp"><legend class="vh">' + esc(t('6-digit code')) + '</legend>' +
             [0, 1, 2, 3, 4, 5].map(function (i) { return '<input type="text" inputmode="numeric" pattern="[0-9]*" aria-label="' + esc(t('Digit {n}', { n: i + 1 })) + '"' + (i === 0 ? ' autocomplete="one-time-code"' : ' autocomplete="off"') + '>'; }).join('') +
           '</fieldset>' +
-          '<p class="field-err" role="alert" hidden></p>' +
-          '<button type="submit" class="btn btn-primary btn-block">' + esc(t('Continue')) + '</button>' +
+          '<p class="lg-err" role="alert" hidden></p>' +
+          '<button type="submit" class="lg-btn">' + esc(t('Continue')) + '</button>' +
         '</form>' +
-        '<p class="auth-resend"><button type="button" class="btn-link" data-resend disabled></button></p>';
-      var boxes = $$('.otp input', card), f = $('form', card), e = $('.field-err', card), rs = $('[data-resend]', card);
+        '<p class="lg-resend"><button type="button" class="lg-link" data-resend disabled></button></p>';
+      var boxes = $$('.lg-otp input', card), f = $('form', card), e = $('.lg-err', card), rs = $('[data-resend]', card);
       var left = 30;
       function tick() { rs.disabled = left > 0; rs.textContent = left > 0 ? t('Send a new code in {n}s', { n: left }) : t('Send a new code'); left--; if (left < -1) clearInterval(timer); }
       clearInterval(timer); timer = setInterval(tick, 1000); tick();
       function code() { return boxes.map(function (b) { return b.value; }).join(''); }
       function fill(s, from) { s = s.replace(/\D/g, ''); for (var i = 0; i < s.length && from + i < 6; i++) boxes[from + i].value = s[i]; var nx = Math.min(5, from + s.length); boxes[nx].focus(); if (code().length === 6) f.requestSubmit(); }
       boxes.forEach(function (b, i) {
-        b.addEventListener('input', function () { var v = b.value.replace(/\D/g, ''); if (v.length > 1) { b.value = ''; fill(v, i); return; } b.value = v; if (v && window.Scene && !Scene.RM) { b.classList.remove('si-pop'); void b.offsetWidth; b.classList.add('si-pop'); } if (v && i < 5) boxes[i + 1].focus(); if (code().length === 6) f.requestSubmit(); });
+        b.addEventListener('input', function () { var v = b.value.replace(/\D/g, ''); if (v.length > 1) { b.value = ''; fill(v, i); return; } b.value = v; if (v && i < 5) boxes[i + 1].focus(); if (code().length === 6) f.requestSubmit(); });
         b.addEventListener('keydown', function (ev) { if (ev.key === 'Backspace' && !b.value && i > 0) { boxes[i - 1].focus(); boxes[i - 1].value = ''; } });
         b.addEventListener('paste', function (ev) { ev.preventDefault(); fill((ev.clipboardData || window.clipboardData).getData('text'), i); });
       });
@@ -293,17 +295,13 @@
         ev.preventDefault();
         if (code().length !== 6) { err(e, t('Enter all 6 digits.')); return; }
         var b = $('button[type=submit]', f); busy(b, true, t('Checking'));
-        ECS.verifyCode(email, code()).then(function (r) {
-          var row = $('.otp', card);
-          if (!row || !window.Scene || Scene.RM) { done(r); return; }
-          row.classList.add('si-ok'); setTimeout(function () { done(r); }, 700);
-        }).catch(function (x) { busy(b, false); err(e, x.message); if (window.Scene) Scene.shake($('.otp', card)); boxes.forEach(function (bx) { bx.value = ''; }); boxes[0].focus(); });
+        ECS.verifyCode(email, code()).then(function (r) { done(r); })
+          .catch(function (x) { busy(b, false); err(e, x.message); boxes.forEach(function (bx) { bx.value = ''; bx.setAttribute('aria-invalid', 'true'); }); boxes[0].focus(); });
       });
       rs.addEventListener('click', function () {
         rs.disabled = true;
         ECS.sendCode(email).then(function () { left = 30; clearInterval(timer); timer = setInterval(tick, 1000); tick(); H.toast(t('New code sent.')); }).catch(function (x) { err(e, x.message); rs.disabled = false; });
       });
-      $('[data-back-email]', card).addEventListener('click', stepEmail);
       boxes[0].focus();
     }
 
@@ -490,44 +488,23 @@
     $$('.kh9-stats [data-count]', host).forEach(function (b) { Scene.onSeen(b, function () { Scene.countUp(b, +b.getAttribute('data-count'), 1100); }, '0px'); });
   }
 
-  /* Renters (people with no listing who did not come to list a place): their room hunt.
-   * Redesign (Carl, 3 Dec: "the renter's side is too lame"), following a landing-page craft guide he pointed to
-   * (MotionSites' web-builder skill: one focal point, one signature moment, size and space do the work):
-   *   - the painted Davao street, by the time in Davao, with a greeting, where the hunt stands in one line and one
-   *     way on ("Find more rooms");
-   *   - the signature: the rooms they saved stand on that street as price tags on the houses (tap one: the room);
-   *   - the Keepers' replies as chat bubbles, the newest reply first;
-   *   - the saved rooms as big cards in a row;
-   *   - their details in one card; Help and Log out; one line for people who have a place to rent out. */
+  /* Renters (people with no listing who did not come to list a place): their account page, the Airbnb way (Carl,
+   * 10 Dec 2026: "go step 4"; Airbnb's Trips + Account): "Your account" with who they are, the rooms they asked about
+   * as plain rows (the room's photo, the last line, whether the Keeper replied), the rooms they saved as cards, their
+   * details as label and value rows, a line for people with rooms to rent, Help and Log out. White, no painted
+   * street, no Kapi. New class names under .ya (the old .rh / .kx-renter rules stay behind). */
   function paintRenter() {
-    var d = dash, first = !paintRenter.drawn;
-    paintRenter.drawn = true;
-    d.host.innerHTML = HV.demoBar() +
-      '<div class="kx kx-renter rh' + (first ? ' rh-enter' : '') + '"><div class="kx-main">' + renterHome() + '</div></div>';
-    bindDash($('.kx', d.host));
-    bindRenter(d.host);
+    var d = dash;
+    d.host.innerHTML = HV.demoBar() + '<div class="ya">' + renterHome() + '</div>';
+    bindDash($('.ya', d.host));
+    H.bindSlides($('.ya', d.host));
     // A room unsaved from this page leaves its list (the heart is the site-wide one).
     if (!paintRenter.bound) {
       paintRenter.bound = true;
       document.addEventListener('havn:saved', function () {
-        if (dash && !dash.keeper && !dash.firstRun && /^\/host\/?$/.test(location.pathname) && $('.kx-renter', dash.host)) paintRenter();
+        if (dash && !dash.keeper && !dash.firstRun && /^\/host\/?$/.test(location.pathname) && $('.ya', dash.host)) paintRenter();
       });
     }
-  }
-  // the rooms that stand on the painted street: the saved ones, else the ones asked about (three at most)
-  function renterPins() {
-    var d = dash, list = H.saved.ids().map(H.byId).filter(Boolean);
-    if (!list.length) list = d.rt.map(function (th) { return th.q.listing_ref && H.byId(th.q.listing_ref); }).filter(Boolean);
-    return list.slice(0, 3).map(function (l, i) {
-      var title = App.cardTitle(l), lo = H.priceRange ? H.priceRange(l).lo : l.price;
-      return { house: i, href: '/room/' + l.id, tag: H.peso(lo),
-        label: title + ', ' + (H.priceText ? H.priceText(l) : H.peso(l.price)) + ' ' + t('/ month'),
-        card: '<img src="' + H.photo(l.photos[0], 640) + '" alt="" width="640" height="400" loading="lazy" decoding="async"><span><b>' + esc(title) + '</b><em>' + esc(H.nearText(l)) + '</em></span>' };
-    });
-  }
-  function bindRenter(host) {
-    var el = $('#rh-hero', host); if (!el || !window.Scene) return;
-    Scene.mount(el, { seed: 23, land: .42, landMax: 200, landMaxNarrow: 170, houseScale: 1.12, houses: [.5, .7, .9], housesWide: [.62, .76, .9], palms: [.38, .62, .8, .98], palmsWide: [.56, .7, .84, .97, .3], apo: .78, sunXNarrow: .86, sunYNarrow: .8, parallax: false, pins: renterPins() });
   }
 
   /* ---- First run: signed in to list a place, nothing added yet. One start, the six steps, what to have ready. ---- */
@@ -741,59 +718,50 @@
   }
 
   function renterHome() {
-    var d = dash, name = d.p.full_name || d.user.name || '', firstName = (d.p.first_name || splitName(d.p, d.user)[0] || '').trim();
+    var d = dash, name = d.p.full_name || d.user.name || '';
     var saved = H.saved.ids().map(H.byId).filter(Boolean), SHOW = 4, SAVED = 6;
-    var h = manilaHour(), part = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
-    // where the hunt stands, in one line
-    var replied = d.rt.filter(function (th) { return th.waiting; }).length, bits = [];
-    if (replied) bits.push(replied === 1 ? t('1 Keeper replied') : t('{n} Keepers replied', { n: replied }));
-    else if (d.rt.length) bits.push(t('Waiting for replies'));
-    if (saved.length) bits.push(saved.length === 1 ? t('1 room saved') : t('{n} rooms saved', { n: saved.length }));
-    var hero = '<section class="rh-hero" id="rh-hero"><div class="rh-in">' +
-        '<p class="rh-kick">' + H.duo('house-line') + '<span>' + esc(t('Your room hunt')) + '</span></p>' +
-        '<h1>' + esc(firstName ? t(part + ', {name}', { name: firstName }) : t(part)) + '</h1>' +
-        '<p class="rh-sub">' + esc(bits.length ? bits.join(' · ') : t('Near your school or work')) + '</p>' +
-        '<a class="xb xb-lg rh-go" href="/rooms" data-link>' + H.duo('magnifying-glass', 'di-3') + '<span>' + esc(t('Find more rooms')) + '</span></a>' +
-      '</div><span class="rh-leaves" aria-hidden="true">' + (window.Scene && Scene.leaf ? Scene.leaf('banana', 'kpl-bl') : '') + (window.Scene && Scene.leaf ? Scene.leaf('sprig', 'kpl-tr') : '') + '</span></section>';
-    // the Keepers' replies, newest reply first, each as the bubble it is
+    var mob = ECS.showMobile(d.p.mobile || ''), mail = d.p.email || d.user.email || '';
+    // the rooms asked about: the ones with a reply from the Keeper first
     var threads = d.rt.slice().sort(function (a, b) { return (b.waiting ? 1 : 0) - (a.waiting ? 1 : 0); }).slice(0, SHOW);
     var asked = threads.map(function (th) {
       var last = th.msgs[th.msgs.length - 1], mine = last.sender_role === th.role, r = th.room;
       var RL = th.q.listing_ref && H.byId ? H.byId(th.q.listing_ref) : null;
       var meta = [r.area, RL && H.priceText ? t('{p} a month', { p: H.priceText(RL) }) : r.price ? t('from {p} a month', { p: H.peso(r.price) }) : ''].filter(Boolean).join(' · ');
-      return '<li><a class="kl ra rh-th' + (th.waiting ? ' new' : '') + '" href="/messages/' + esc(th.q.id) + '" data-link>' +
-        '<span class="kl-img">' + (r.photo ? '<img src="' + esc(H.photo(r.photo, 640)) + '" alt="" loading="lazy">' : H.icon('home')) + '</span>' +
-        '<span class="kl-b"><span class="kl-t"><b>' + esc(r.name) + '</b><time>' + esc(ago(last.created_at)) + '</time></span>' +
-          (meta ? '<span class="kl-m">' + esc(meta) + '</span>' : '') +
-          '<span class="rh-bub ' + (mine ? 'mine' : 'theirs') + '">' + esc((mine ? t('You') + ': ' : '') + (last.body || '')) + '</span>' +
-          '<span class="ra-state' + (th.waiting ? ' new' : '') + '"><i aria-hidden="true"></i><span>' + esc(t(th.waiting ? 'The Keeper replied' : 'Waiting for the Keeper')) + '</span></span>' +
+      return '<li><a class="ya-row' + (th.waiting ? ' new' : '') + '" href="/messages/' + esc(th.q.id) + '" data-link>' +
+        '<span class="ya-pic">' + (r.photo ? '<img src="' + esc(H.photo(r.photo, 640)) + '" alt="" loading="lazy">' : H.icon('home')) + '</span>' +
+        '<span class="ya-row-b"><span class="ya-row-t"><b>' + esc(r.name) + '</b><time>' + esc(ago(last.created_at)) + '</time></span>' +
+          (meta ? '<span class="ya-meta">' + esc(meta) + '</span>' : '') +
+          '<span class="ya-last">' + esc((mine ? t('You') + ': ' : '') + (last.body || '')) + '</span>' +
+          '<span class="ya-state' + (th.waiting ? ' new' : '') + '">' + esc(t(th.waiting ? 'The Keeper replied' : 'Waiting for the Keeper')) + '</span>' +
         '</span>' + H.icon('chev-right') + '</a></li>';
     }).join('');
     var rooms = saved.slice(0, SAVED).map(function (l) { return App.cardHtml(l, false, { single: true }); }).join('');
-    var mob = ECS.showMobile(d.p.mobile || ''), mail = d.p.email || d.user.email || '';
-    return hero +
-      '<section class="kx-sec rh-sec"><div class="kx-sec-h"><h2>' + esc(t('Rooms you asked about')) + '</h2>' +
-        (d.rt.length > SHOW ? '<a class="kx-more" href="/messages" data-link>' + esc(t('All messages')) + '</a>' : '') + '</div>' +
-        (asked ? '<ul class="kx-card kx-rows rh-rows">' + asked + '</ul>' :
-          '<div class="kx-card rx-empty rh-empty rh-empty-art"><span class="rh-art">' + (window.Scene && Scene.kapiPose ? Scene.kapiPose('bird') : H.duo('chat-circle-dots')) + '</span><p><b>' + esc(t('No messages yet.')) + '</b> ' + esc(t('When you ask a Keeper about a room, the conversation shows here.')) + '</p></div>') +
+    var row = function (label, val) { return '<div><dt>' + esc(t(label)) + '</dt><dd' + (val ? '' : ' class="none"') + '>' + esc(val || t('Not added yet')) + '</dd></div>'; };
+    var who = [name, mail].filter(Boolean).join(', ');
+    return '<header class="ya-head"><h1>' + esc(t('Your account')) + '</h1>' +
+        (who ? '<p>' + esc(who) + '</p>' : '') + '</header>' +
+      '<section class="ya-sec"><div class="ya-sec-h"><h2>' + esc(t('Rooms you asked about')) + '</h2>' +
+        (d.rt.length ? '<a class="ya-more" href="/messages" data-link>' + esc(t('All messages')) + '</a>' : '') + '</div>' +
+        (asked ? '<ul class="ya-list">' + asked + '</ul>' :
+          '<div class="ya-empty"><p><b>' + esc(t('No messages yet.')) + '</b> ' + esc(t('When you ask a Keeper about a room, the conversation shows here.')) + '</p>' +
+            '<a class="ya-btn" href="/rooms" data-link>' + esc(t('Find a room')) + '</a></div>') +
       '</section>' +
-      '<section class="kx-sec rh-sec"><div class="kx-sec-h"><h2>' + esc(t('Saved rooms')) + '</h2>' +
-        (saved.length > SAVED ? '<a class="kx-more" href="/rooms?saved=1" data-link>' + esc(t('See all {n}', { n: saved.length })) + '</a>' :
-          saved.length ? '<a class="kx-more" href="/rooms?saved=1" data-link>' + esc(t('Open the list')) + '</a>' : '') + '</div>' +
-        (rooms ? '<div class="rh-saved">' + rooms + '</div>' :
-          '<div class="kx-card rh-empty rh-empty-art"><span class="rh-art">' + (window.Scene && Scene.kapiPose ? Scene.kapiPose('bath') : H.duo('heart')) + '</span><p><b>' + esc(t('Nothing saved yet.')) + '</b> ' + esc(t('Tap the heart on a room to keep it here and compare later.')) + '</p></div>') +
+      '<section class="ya-sec"><div class="ya-sec-h"><h2>' + esc(t('Saved rooms')) + '</h2>' +
+        (saved.length > SAVED ? '<a class="ya-more" href="/rooms?saved=1" data-link>' + esc(t('See all {n}', { n: saved.length })) + '</a>' :
+          saved.length ? '<a class="ya-more" href="/rooms?saved=1" data-link>' + esc(t('Open the list')) + '</a>' : '') + '</div>' +
+        (rooms ? '<div class="ya-saved">' + rooms + '</div>' :
+          '<div class="ya-empty"><p><b>' + esc(t('Nothing saved yet.')) + '</b> ' + esc(t('Tap the heart on a room to keep it here and compare later.')) + '</p></div>') +
       '</section>' +
-      '<section class="kx-sec rh-sec"><h2 class="x-sr" id="rx-me">' + esc(t('Your details')) + '</h2>' +
-        '<div class="rh-me"><span class="rh-sprig" aria-hidden="true">' + (window.Scene && Scene.leaf ? Scene.leaf('sprig', '') : '') + '</span><span class="rh-av" aria-hidden="true">' + esc(initials(name || mail || '?')) + '</span>' +
-          '<dl class="rx-facts rh-facts"><div><dt>' + esc(t('Name')) + '</dt><dd' + (name ? '' : ' class="none"') + '>' + esc(name || t('Not added yet')) + '</dd></div>' +
-            '<div><dt>' + esc(t('Mobile number')) + '</dt><dd' + (mob ? '' : ' class="none"') + '>' + esc(mob || t('Not added yet')) + '</dd></div>' +
-            '<div><dt>' + esc(t('Email')) + '</dt><dd' + (mail ? '' : ' class="none"') + '>' + esc(mail || t('Not added yet')) + '</dd></div></dl>' +
-          '<a class="xb xb-line rh-edit" href="/host/profile" data-link aria-describedby="rx-me">' + H.duo('pencil-simple') + '<span>' + esc(t('Edit')) + '</span></a></div>' +
+      '<section class="ya-sec"><div class="ya-sec-h"><h2 id="ya-me">' + esc(t('Your details')) + '</h2>' +
+        '<a class="ya-more" href="/host/profile" data-link aria-describedby="ya-me">' + esc(t('Edit')) + '</a></div>' +
+        '<dl class="ya-dl">' + row('Name', name) + row('Mobile number', mob) + row('Email', mail) + '</dl>' +
       '</section>' +
-      '<div class="rh-kwrap"><span class="rh-kpeek" aria-hidden="true">' + (window.Scene && Scene.kapiPose ? Scene.kapiPose('peek') : '') + '</span>' +
-      '<a class="rh-keeper" href="/host/new" data-link><span class="rh-kic">' + H.duo('house-line') + '</span><span class="rh-kt"><b>' + esc(t('Have rooms to rent? List them free.')) + '</b><small>' + esc(t('We review every listing')) + '</small></span><span class="xb xb-brass">' + esc(t('Become a Keeper')) + '</span></a></div>' +
-      '<p class="rx-links rh-links"><a class="xc" href="/help" data-link>' + H.duo('question') + '<span>' + esc(t('Help')) + '</span></a><button type="button" class="xc" data-signout>' + H.icon('logout') + '<span>' + esc(t('Log out')) + '</span></button></p>' +
-      (ECS.mode === 'demo' ? '<div class="rx-demo">' + outboxHtml(d.out, true) +
+      '<section class="ya-sec ya-end">' +
+        '<a class="ya-link" href="/host/new" data-link>' + H.duo('house-line') + '<span><b>' + esc(t('Have rooms to rent? List them free.')) + '</b><small>' + esc(t('We review every listing')) + '</small></span>' + H.icon('chev-right') + '</a>' +
+        '<a class="ya-link" href="/help" data-link>' + H.duo('question') + '<span><b>' + esc(t('Help')) + '</b></span>' + H.icon('chev-right') + '</a>' +
+        '<button type="button" class="ya-link" data-signout>' + H.icon('logout') + '<span><b>' + esc(t('Log out')) + '</b></span></button>' +
+      '</section>' +
+      (ECS.mode === 'demo' ? '<div class="ya-demo">' + outboxHtml(d.out, true) +
         '<p class="kx-muted"><a href="/host/review" data-link>' + esc(t('Review queue (try the reviewer side)')) + '</a></p></div>' : '');
   }
 
@@ -892,7 +860,7 @@
         var whoSees = keeper ? 'Renters see this number only if your listing is on a paid plan, which adds Call and Text buttons for signed-in renters.'
           : 'It is never shown on the site. A Keeper gets a number from you only when you message them about a room.';
         var form =
-            (welcome ? '<h1>' + esc(t('A few details first')) + '</h1><p class="auth-sub">' + esc(keeper ? t('So our team can reach you about your listing.') : t('So Keepers and our team can reach you.')) + '</p>'
+            (welcome ? '<p class="lg-sub">' + esc(keeper ? t('So our team can reach you about your listing.') : t('So Keepers and our team can reach you.')) + '</p>'
               : HV.back('account') + '<h1>' + esc(t('Your details')) + '</h1>') +
             '<form class="host-form" novalidate>' +
               '<div class="field-pair">' +
@@ -909,7 +877,7 @@
               '<p class="field-err" role="alert" hidden></p>' +
               '<button type="submit" class="btn btn-primary ' + (welcome ? 'btn-block' : 'btn-lg') + '">' + esc(t(welcome ? (keeper ? 'Continue to my listing' : 'Continue') : 'Save')) + '</button>' +
             '</form>' +
-            (welcome ? '<p class="auth-legal">' + esc(t('Signed in as {email}', { email: p.email || ECS.who(user) })) + ' · <button type="button" class="btn-link" data-signout>' + esc(t('Log out')) + '</button></p>' : '') +
+            (welcome ? '<p class="lg-legal">' + esc(t('Signed in as {email}', { email: p.email || ECS.who(user) })) + ' · <button type="button" class="btn-link" data-signout>' + esc(t('Log out')) + '</button></p>' : '') +
             (welcome ? '' : '<section class="host-sec"><h2>' + esc(t('Account')) + '</h2>' +
               '<button type="button" class="btn btn-ghost" data-signout>' + H.icon('logout') + '<span>' + esc(t('Log out')) + '</span></button>' +
               '<p class="host-muted">' + t('To delete your account and listings, {link}. We\'ll confirm by email.', { link: '<a href="/contact?topic=privacy" data-link>' + esc(t('send us a request')) + '</a>' }) + '</p></section>');
@@ -919,7 +887,7 @@
             '<div class="pf-kp" aria-hidden="true"><span class="avatar" data-pf-av>' + esc(initials(nm[0] || t('Keeper'))) + '</span><div><b data-pf-first>' + esc(nm[0] || t('Keeper')) + '</b><span>' + esc(t('On ECStay since {year}', { year: new Date().getFullYear() })) + '</span></div></div>' +
             '<ul class="pf-who"><li>' + H.duo('user') + '<span>' + esc(t('Your first name, on your listings')) + '</span></li>' +
               '<li>' + H.duo('phone') + '<span>' + esc(t('Your mobile number, only on a paid plan: the Call and Text buttons, for signed-in renters')) + '</span></li></ul></aside>' : '';
-        if (welcome) { host.innerHTML = HV.demoBar() + authShell(keeper, 1, 'auth-details', false); $('.auth-card', host).innerHTML = form; authScene(host); }
+        if (welcome) { host.innerHTML = HV.demoBar() + authShell(keeper, 1, 'lg-details', false); $('.lg-body', host).innerHTML = form; authHead(host, t('A few details first')); }
         else host.innerHTML = HV.demoBar() + '<div class="host-wrap host-narrow kx-sub pf' + (see ? ' pf-has-see' : '') + '">' + form.replace('<form class="host-form" novalidate>', '<div class="pf-grid"><form class="host-form pf-form" novalidate>').replace('</form>', '</form>' + see + '</div>') + '</div>';
         var f = $('form', host), e = $('.field-err', f);
         if (see) f.first_name.addEventListener('input', function () {
@@ -1981,7 +1949,9 @@
    * top and who gets the message; the message first, with questions to tap in; the move-in month as chips; the
    * renter's name and number folded into one line once their details are known ("Sending as ..." with Change).
    * Sent: the message shows as a sent bubble, with the way to the conversation. The fields, the checks and what is
-   * sent are as before. */
+   * sent are as before.
+   * The Airbnb way (Carl, 10 Dec 2026: "go step 4"): a plain white box, the close button on the left and the title in
+   * the middle of the bar, thin outlined chips, one evergreen Send. New class names under .mb; no Kapi on Sent. */
   var ASKS = ['Is it still available?', 'Can I visit this week?', 'How much is the deposit?', 'Are bills included?', 'Are visitors allowed?'];
   // ask: a question from the room page ("Ask the Keeper" beside something the listing does not answer yet); it is
   // already in the message, on its own line, and its chip (if it is one of the five) is pressed.
@@ -1989,48 +1959,48 @@
     var ms = monthsAhead(5).slice(1).map(function (m) { return m.l; });
     var keeper = !l.sample && l.host && l.host.name && l.host.name !== 'ECStay landlord' ? l.host.name : '';
     var initial = function (n) { return String(n || '?').replace(/^(Tita|Tito|Ate|Kuya|Nanay|Nay|Sir|Ms\.|Mr\.|Engr\.|Arch\.|Doc)\s+/i, '').charAt(0).toUpperCase(); };
-    var pic = l.photos && l.photos[0] ? '<span class="iq-pic"><img src="' + esc(H.photo(l.photos[0], 640)) + '" alt=""></span>' : '';
+    var pic = l.photos && l.photos[0] ? '<span class="mb-pic"><img src="' + esc(H.photo(l.photos[0], 640)) + '" alt=""></span>' : '';
     var dlg = H.dialog({
       title: t('Ask about {name}', { name: l.name }),
-      className: 'sheet contact inquire iq',
+      className: 'mb',
       body:
-        '<div class="iq-room">' + pic + '<span class="iq-room-b"><b>' + esc(App.cardTitle ? App.cardTitle(l) : l.name) + '</b>' +
+        '<div class="mb-room">' + pic + '<span class="mb-room-b"><b>' + esc(App.cardTitle ? App.cardTitle(l) : l.name) + '</b>' +
           '<span>' + esc(H.priceText ? H.priceText(l) : H.peso(l.price)) + ' ' + esc(t('/ month')) + '</span></span></div>' +
-        '<p class="inq-to iq-to">' + (l.sample ? '<span class="avatar iq-av iq-team" aria-hidden="true"><img src="/assets/brand/ecstay-mark-light.svg" width="24" height="16" alt=""></span>' :
-          '<span class="avatar iq-av" aria-hidden="true">' + esc(initial(keeper || 'K')) + '</span>') +
+        '<p class="mb-to">' + (l.sample ? '<span class="mb-av mb-team" aria-hidden="true"><img src="/assets/brand/ecstay-mark-light.svg" width="24" height="16" alt=""></span>' :
+          '<span class="mb-av" aria-hidden="true">' + esc(initial(keeper || 'K')) + '</span>') +
           '<span>' + (l.sample ? esc(t('Your message goes to the ECStay team.')) : keeper ? t('Your message goes to {name}, the Keeper.', { name: '<b>' + esc(keeper) + '</b>' }) : esc(t('Your message goes to the Keeper.'))) + '</span></p>' +
-        (l.sample ? '<p class="note-box iq-note">' + H.duo('info') + '<span>' + esc(t('This is a sample listing. Your message goes to the ECStay team, who can point you to real rooms like it.')) + '</span></p>' : '') +
-        '<form class="inq-form" novalidate>' +
-          '<div class="field iq-msg"><label class="iq-label" for="iq-text">' + esc(t('Your message')) + '</label>' +
-            '<textarea id="iq-text" name="message" rows="3" maxlength="1000">' + esc(t('Hi! Is this still available? I\'d like to see the room.')) + '</textarea>' +
-            '<div class="iq-asks" role="group" aria-label="' + esc(t('Add a question')) + '">' + ASKS.map(function (q) {
-              return '<button type="button" class="xc iq-ask" data-ask="' + esc(t(q)) + '" aria-pressed="false">' + H.icon('plus') + '<span>' + esc(t(q)) + '</span></button>';
+        (l.sample ? '<p class="mb-note">' + H.duo('info') + '<span>' + esc(t('This is a sample listing. Your message goes to the ECStay team, who can point you to real rooms like it.')) + '</span></p>' : '') +
+        '<form class="mb-form" novalidate>' +
+          '<div class="mb-msg"><label class="mb-label" for="mb-text">' + esc(t('Your message')) + '</label>' +
+            '<textarea id="mb-text" name="message" rows="3" maxlength="1000">' + esc(t('Hi! Is this still available? I\'d like to see the room.')) + '</textarea>' +
+            '<div class="mb-asks" role="group" aria-label="' + esc(t('Add a question')) + '">' + ASKS.map(function (q) {
+              return '<button type="button" class="mb-chip mb-ask" data-ask="' + esc(t(q)) + '" aria-pressed="false">' + H.icon('plus') + '<span>' + esc(t(q)) + '</span></button>';
             }).join('') + '</div></div>' +
-          '<fieldset class="field iq-when"><legend class="iq-label">' + esc(t('Move-in month')) + '</legend><div class="iq-months">' +
-            ms.map(function (m, i) { return '<label class="xc iq-m"><input type="radio" name="move_in" value="' + esc(m) + '"' + (i === 0 ? ' checked' : '') + '><span>' + esc(m) + '</span></label>'; }).join('') +
-            '<label class="xc iq-m"><input type="radio" name="move_in" value=""><span>' + esc(t('Not sure yet')) + '</span></label></div></fieldset>' +
-          '<div class="iq-me" hidden><span class="iq-av" aria-hidden="true"></span><span class="iq-me-b"><small>' + esc(t('Sending as')) + '</small><b></b></span>' +
-            '<button type="button" class="x-link" data-iq-edit>' + esc(t('Change')) + '</button></div>' +
-          '<div class="iq-fields">' +
-            '<label class="field"><span>' + esc(t('Your name')) + '</span><input name="renter_name" autocomplete="name" maxlength="80" required></label>' +
-            '<label class="field"><span>' + esc(t('Mobile number')) + '</span><input name="renter_mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="0917 123 4567" required></label>' +
-            '<label class="field iq-mail"><span>' + esc(t('Email')) + ' <small>' + esc(t('optional, for a copy of your message')) + '</small></span><input name="renter_email" type="email" autocomplete="email" inputmode="email"></label>' +
+          '<fieldset class="mb-when"><legend class="mb-label">' + esc(t('Move-in month')) + '</legend><div class="mb-months">' +
+            ms.map(function (m, i) { return '<label class="mb-chip mb-m"><input type="radio" name="move_in" value="' + esc(m) + '"' + (i === 0 ? ' checked' : '') + '><span>' + esc(m) + '</span></label>'; }).join('') +
+            '<label class="mb-chip mb-m"><input type="radio" name="move_in" value=""><span>' + esc(t('Not sure yet')) + '</span></label></div></fieldset>' +
+          '<div class="mb-me" hidden><span class="mb-av" aria-hidden="true"></span><span class="mb-me-b"><small>' + esc(t('Sending as')) + '</small><b></b></span>' +
+            '<button type="button" class="mb-link" data-iq-edit>' + esc(t('Change')) + '</button></div>' +
+          '<div class="mb-fields">' +
+            '<label class="mb-field"><span>' + esc(t('Your name')) + '</span><input name="renter_name" autocomplete="name" maxlength="80" required></label>' +
+            '<label class="mb-field"><span>' + esc(t('Mobile number')) + '</span><input name="renter_mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="0917 123 4567" required></label>' +
+            '<label class="mb-field"><span>' + esc(t('Email')) + ' <small>' + esc(t('optional, for a copy of your message')) + '</small></span><input name="renter_email" type="email" autocomplete="email" inputmode="email"></label>' +
           '</div>' +
-          '<p class="field-err" role="alert" hidden></p>' +
+          '<p class="mb-err" role="alert" hidden></p>' +
         '</form>',
-      foot: '<button type="button" class="xb xb-wide" data-inq-send data-snd="swoosh">' + H.duo('paper-plane-tilt', 'di-3') + '<span>' + esc(t('Send message')) + '</span></button>' +
-        '<p class="fine">' + t(l.sample ? 'The ECStay team gets your name, mobile and message. See our {privacy}. Never pay before you\'ve seen the room.' : 'The Keeper gets your name, mobile and message. See our {privacy}. Never pay before you\'ve seen the room.', { privacy: '<a href="/privacy" target="_blank">' + esc(t('Privacy Notice')) + '</a>' }) + '</p>',
+      foot: '<button type="button" class="mb-send" data-inq-send data-snd="swoosh">' + esc(t('Send message')) + '</button>' +
+        '<p class="mb-fine">' + t(l.sample ? 'The ECStay team gets your name, mobile and message. See our {privacy}. Never pay before you\'ve seen the room.' : 'The Keeper gets your name, mobile and message. See our {privacy}. Never pay before you\'ve seen the room.', { privacy: '<a href="/privacy" target="_blank">' + esc(t('Privacy Notice')) + '</a>' }) + '</p>',
       focus: 'textarea[name=message]',
     });
-    var root = dlg.el, f = $('form', root), e = $('.field-err', root), btn = $('[data-inq-send]', root);
-    var me = $('.iq-me', root), fields = $('.iq-fields', root), ta = f.message;
+    var root = dlg.el, f = $('form', root), e = $('.mb-err', root), btn = $('[data-inq-send]', root);
+    var me = $('.mb-me', root), fields = $('.mb-fields', root), ta = f.message;
     if (ask) {
       ta.value = (ta.value + '\n' + ask).slice(0, 1000);
       Array.prototype.forEach.call(root.querySelectorAll('[data-ask]'), function (b) { if (b.getAttribute('data-ask') === ask) { b.setAttribute('aria-pressed', 'true'); b.classList.add('on'); } });
     }
     function showFields(focus) { me.hidden = true; fields.hidden = false; if (focus) f.renter_name.focus(); }
     // The questions: a tap adds one to the message (on its own line); a second tap takes it out again.
-    $('.iq-asks', root).addEventListener('click', function (ev) {
+    $('.mb-asks', root).addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-ask]'); if (!b) return;
       var q = b.getAttribute('data-ask'), lines = ta.value.split('\n').filter(function (x) { return x.trim(); });
       var at = lines.indexOf(q);
@@ -2047,16 +2017,16 @@
       if (!f.renter_mobile.value && p.mobile) f.renter_mobile.value = ECS.showMobile(p.mobile);
       if (!f.renter_email.value && (p.email || ECS.user.email)) f.renter_email.value = p.email || ECS.user.email;
       if (p.full_name && ECS.mobile(p.mobile)) {
-        $('.iq-av', me).textContent = initial(p.full_name);
+        $('.mb-av', me).textContent = initial(p.full_name);
         $('b', me).textContent = p.full_name + ' · ' + ECS.showMobile(p.mobile);
         me.hidden = false; fields.hidden = true;
       }
     }).catch(function () {});
     function send() {
       var name = f.renter_name.value.trim(), mob = ECS.mobile(f.renter_mobile.value), mail = f.renter_email.value.trim();
-      var checks = [[f.renter_name.closest('.field'), name.length >= 2, t('Please enter your name.')],
-        [f.renter_mobile.closest('.field'), !!mob, t('Please enter a mobile number like 0917 123 4567.')],
-        [f.renter_email.closest('.field'), !mail || !!ECS.email(mail), t('Please enter a valid email address, or leave it empty.')]];
+      var checks = [[f.renter_name.closest('.mb-field'), name.length >= 2, t('Please enter your name.')],
+        [f.renter_mobile.closest('.mb-field'), !!mob, t('Please enter a mobile number like 0917 123 4567.')],
+        [f.renter_email.closest('.mb-field'), !mail || !!ECS.email(mail), t('Please enter a valid email address, or leave it empty.')]];
       if (checks.some(function (c) { return !c[1]; })) showFields(false);
       if (markFields(checks)) return;
       err(e, ''); busy(btn, true, t('Sending'));
@@ -2071,15 +2041,15 @@
           if (p.full_name && p.mobile) return;
           return ECS.saveProfile({ full_name: p.full_name || name.slice(0, 80), mobile: p.mobile || mob, joined_as: p.joined_as || 'renter' }).then(function () { if (ECS.user && !ECS.user.name) { ECS.user.name = p.full_name || name; document.dispatchEvent(new CustomEvent('ecs:auth')); } });
         }).catch(function () {});
-        // Sent: their message as a sent bubble, a check, who has it and what happens next. Kapi and his bird peek over
-        // the sent message (a moment from the concept); never beside the safety line under it.
-        $('.dlg-body', root).innerHTML = '<div class="inq-done iq-sent">' + (window.Scene && Scene.kapiPose ? '<span class="iq-kapi" aria-hidden="true">' + Scene.kapiPose('bird') + '</span>' : '') +
-          '<div class="iq-thread"><p class="iq-bub">' + esc(body || t('(no message)')) + '</p>' +
-            '<p class="iq-tick">' + H.duo('check-circle') + '<span>' + esc(l.sample ? t('Sent to the ECStay team') : keeper ? t('Sent to {name}', { name: keeper }) : t('Sent to the Keeper')) + '</span></p></div>' +
+        // Sent: a check, what happens next, and their message as the sent bubble with who has it. Then the way to the
+        // conversation (signed in) and Done.
+        $('.dlg-body', root).innerHTML = '<div class="mb-sent"><span class="mb-ok" aria-hidden="true">' + H.duo('check-circle') + '</span>' +
           '<h3>' + esc(t('Message sent')) + '</h3><p>' + esc(l.sample ? t('The ECStay team will reply here in Messages, or by text.') : t('The Keeper can reply here in Messages, or by text or call.')) + '</p>' +
-          '<p class="fine">' + esc(t('Stay safe: see the room in person before paying anything, and get a receipt.')) + '</p></div>';
-        $('.dlg-foot', root).innerHTML = (ECS.user ? '<a class="xb xb-wide" href="/messages" data-link data-close>' + H.duo('chat-circle-dots', 'di-3') + '<span>' + esc(t('See the conversation')) + '</span></a>' : '') +
-          '<button type="button" class="xb xb-line xb-wide" data-close>' + esc(t('Done')) + '</button>';
+          '<div class="mb-bub"><p>' + esc(body || t('(no message)')) + '</p>' +
+            '<span>' + esc(l.sample ? t('Sent to the ECStay team') : keeper ? t('Sent to {name}', { name: keeper }) : t('Sent to the Keeper')) + '</span></div>' +
+          '<p class="mb-fine">' + esc(t('Stay safe: see the room in person before paying anything, and get a receipt.')) + '</p></div>';
+        $('.dlg-foot', root).innerHTML = (ECS.user ? '<a class="mb-send" href="/messages" data-link data-close>' + esc(t('See the conversation')) + '</a>' : '') +
+          '<button type="button" class="mb-line" data-close>' + esc(t('Done')) + '</button>';
         if (window.Motion) Motion.sound('chime');
       }).catch(function (x) { busy(btn, false); err(e, x.message); });
     }
