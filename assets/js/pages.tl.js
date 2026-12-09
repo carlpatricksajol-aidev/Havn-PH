@@ -56,7 +56,7 @@
 </dl>
 
 <div class="ab-meet"><span class="ab-kapi" data-kapi></span><div><h2>Kilalanin si Kapi</h2>
-<p>Si Kapi ang kapibara, suot ang evergreen niyang bandana, ang concierge namin. Sa una mong pagbisita, kinakawayan ka niya mula sa ilog sa home page, at natutulog siya sa ibaba ng mga page.</p></div></div>
+<p>Si Kapi ang kapibara, suot ang evergreen niyang bandana, ang concierge namin. Makikita mo siya sa page na ito, at kapag hindi mahanap ang isang page.</p></div></div>
 <p>May tanong? Tingnan ang <a href="/help">Tulong</a> o <a href="/contact">sumulat sa amin</a>.</p>
 `,
     },

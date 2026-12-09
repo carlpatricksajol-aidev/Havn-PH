@@ -635,34 +635,28 @@
     var words = t('{avg} out of 5 from {n} tenants', { avg: Number(r.overall).toFixed(1), n: r.n });
     return '<span class="card-rate" title="' + H.esc(words) + '">' + H.duo('star') + '<b aria-hidden="true">' + Number(r.overall).toFixed(1) + '</b><span class="x-sr">' + H.esc(words) + '</span></span>';
   }
+  /* The room card, the Airbnb way (Carl, 10 Dec 2026): the photo with the heart and at most the tags a renter acts
+     on (Sample, who can stay, Fully booked or slots left), then three short lines: what and where (with the Verified
+     Keeper seal and the rating), the house name with the walk, the price a month. The CR, the curfew and the bills are
+     on the room page; the card no longer carries a row of icons. */
   function cardShell(l, saved, href, school, media, slidesAttr, featured) {
-    var kinds = roomKinds(l), title = A.cardTitle(l);
-    var verified = A.markOn(l);
+    var title = A.cardTitle(l), verified = A.markOn(l);
     var overBy = featured && S.max && l.price > S.max ? l.price - S.max : 0;
-    var walkFull = H.nearText(l, school);
-    var kindWords = kinds.map(function (k) { return t(k); }).join(', ');
-    // Mixed shows both signs (the two-people icon already means "Shared room" in the room types)
-    var who = GENDER_ICON[l.gender] && l.gender !== 'mixed' ? H.duo(GENDER_ICON[l.gender]) : H.duo('gender-female') + H.duo('gender-male');
-    var rate = rateBit(l);
-    // A fact that does not fit on the one line drops whole, last first (the ECStay check, then the room types).
-    var facts = fact(who, H.genderLabel(l.gender), '', 'cf-who') +
-      crFact(l) + curfewFact(l) +
-      (kinds.length > 1 ? fact(kinds.map(function (k) { return H.duo(TYPE_ICON[k] || 'bed'); }).join(''), kindWords, '', 'cf-kinds') : '') +
-      (!l.sample && l.reviewedAt ? fact(H.duo('check-circle'), t('Checked by ECStay on {date}', { date: new Date(l.reviewedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) }), '', 'cf-chk') : '');
-    return '<article class="card' + (l.status === 'full' ? ' is-full' : '') + '" data-id="' + l.id + '">' +
+    var walkFull = H.nearText(l, school), rate = rateBit(l);
+    var tags = (l.sample ? '<span class="ct ct-sample">' + H.esc(t('Sample')) + '</span>' : '') +
+      (l.gender === 'female' || l.gender === 'male' ? '<span class="ct">' + H.esc(H.genderLabel(l.gender)) + '</span>' : '') +
+      (l.status === 'full' || l.status === 'few' ? '<span class="ct ct-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</span>' : '');
+    return '<article class="card c2' + (l.status === 'full' ? ' is-full' : '') + '" data-id="' + l.id + '">' +
       '<div class="card-media"' + slidesAttr + '>' + media +
-        '<span class="status s-' + l.status + '"><i aria-hidden="true"></i>' + H.esc(H.statusLabel(l)) + '</span>' +
-        (l.sample ? '<span class="card-sample">' + H.esc(t('Sample')) + '</span>' : '') +
+        (tags ? '<span class="c2-tags">' + tags + '</span>' : '') +
         '<button type="button" class="heart" data-save="' + l.id + '" aria-pressed="' + saved + '" aria-label="' + H.esc(saved ? t('Remove from saved') : t('Save this room')) + '">' + H.duo('heart') + '</button>' +
       '</div>' +
       '<a class="card-body" href="' + href + '" data-link>' +
         '<h2 class="card-title"><span>' + H.esc(title) + '</span>' +
-          (verified ? '<span class="card-seal" title="' + H.esc(t('Verified Keeper')) + '">' + H.duo('seal-check') + '<span class="x-sr">' + H.esc(t('Verified Keeper')) + '</span></span>' : '') + '</h2>' +
-        (title !== l.name || rate ? '<p class="card-name' + (rate ? ' has-rate' : '') + '"><span>' + (title !== l.name ? H.esc(l.name) : '') + '</span>' + rate + '</p>' : '') +
-        '<p class="card-near" title="' + H.esc(walkFull) + '">' + H.duo('person-simple-walk') + '<span aria-hidden="true">' + H.esc(walkShort(l, school)) + '</span><span class="x-sr">' + H.esc(walkFull) + '</span></p>' +
-        '<ul class="card-facts">' + facts + '</ul>' +
-        // the price, or its range when the rooms cost different amounts; the money to move in is on the room page
-        '<p class="card-price"><span><b>' + H.priceText(l) + '</b> ' + H.esc(t('/ month')) + '</span>' + billBit(l) + '</p>' +
+          (verified ? '<span class="card-seal" title="' + H.esc(t('Verified Keeper')) + '">' + H.duo('seal-check') + '<span class="x-sr">' + H.esc(t('Verified Keeper')) + '</span></span>' : '') + rate + '</h2>' +
+        '<p class="c2-sub">' + (title !== l.name ? '<span class="c2-name">' + H.esc(l.name) + '</span>' : '') +
+          '<span class="c2-walk" title="' + H.esc(walkFull) + '"><span aria-hidden="true">' + H.esc(walkShort(l, school)) + '</span><span class="x-sr">' + H.esc(walkFull) + '</span></span></p>' +
+        '<p class="card-price"><b>' + H.priceText(l) + '</b> ' + H.esc(t('a month')) + '</p>' +
         (overBy ? '<p class="card-over">' + H.esc(t('{amt} over your budget', { amt: H.peso(overBy) })) + '</p>' : '') +
       '</a>' +
     '</article>';
@@ -895,9 +889,8 @@
 
   function footHtml() {
     var a = function (href, label) { return '<a href="' + href + '" data-link>' + H.esc(t(label)) + '</a>'; };
-    return '<footer class="foot">' +
-      // the footer starts at a hill, with Kapi asleep along it (scene.js kapiSleep)
-      (window.Scene && Scene.kapiSleep ? '<div class="foot-edge" aria-hidden="true">' + Scene.kapiSleep() + '</div>' : '') +
+    // Plain, the Airbnb way (Carl, 10 Dec 2026): light, the links in columns, no hill and no sleeping Kapi.
+    return '<footer class="foot foot2">' +
       '<div class="foot-in">' +
         '<nav class="foot-cols" aria-label="' + H.esc(t('Site')) + '">' +
           '<div>' + a('/about', 'About') + a('/help', 'Help') + a('/contact', 'Contact') +
@@ -907,7 +900,7 @@
           '<div>' + a('/privacy', 'Privacy Notice') + a('/terms', 'Terms of Use') + '</div>' +
         '</nav>' +
         '<div class="foot-bar">' +
-          '<p class="foot-brand"><img src="/assets/brand/ecstay-mark-light.svg" width="42" height="28" alt=""><span><b class="logo-word">ECStay</b> ' + H.esc(t('Rooms and bedspaces in Davao')) + '</span></p>' +
+          '<p class="foot-brand"><img src="/assets/brand/ecstay-mark.svg" width="42" height="28" alt=""><span><b class="logo-word">ECStay</b> ' + H.esc(t('Rooms and bedspaces in Davao')) + '</span></p>' +
           '<p class="foot-copy">© 2026 ECStay · Davao City, Philippines</p>' +
           '<div class="foot-set">' + soundButton() + langButtons('lang-foot') + '</div>' +
         '</div>' +

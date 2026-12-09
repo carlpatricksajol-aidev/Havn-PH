@@ -48,7 +48,7 @@ window.ECS_PAGES = {
 </dl>
 
 <div class="ab-meet"><span class="ab-kapi" data-kapi></span><div><h2>Meet Kapi</h2>
-<p>Kapi the capybara, in his evergreen bandana, is our concierge. On your first visit he waves you in from the river on the home page, and he naps at the foot of the pages.</p></div></div>
+<p>Kapi the capybara, in his evergreen bandana, is our concierge. You'll find him on this page, and when a page can't be found.</p></div></div>
 <p>Questions? See <a href="/help">Help</a> or <a href="/contact">write to us</a>.</p>
 `,
   },
