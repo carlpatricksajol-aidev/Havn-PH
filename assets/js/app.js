@@ -636,14 +636,16 @@
     return '<span class="card-rate" title="' + H.esc(words) + '">' + H.duo('star') + '<b aria-hidden="true">' + Number(r.overall).toFixed(1) + '</b><span class="x-sr">' + H.esc(words) + '</span></span>';
   }
   /* The room card, the Airbnb way (Carl, 10 Dec 2026): the photo with the heart and at most the tags a renter acts
-     on (Sample, who can stay, Fully booked or slots left), then three short lines: what and where (with the Verified
+     on (Sample, who can stay, Fully booked or slots left; in the Featured row, a Featured tag, so a paid spot says
+     it is one), then three short lines: what and where (with the Verified
      Keeper seal and the rating), the house name with the walk, the price a month. The CR, the curfew and the bills are
      on the room page; the card no longer carries a row of icons. */
   function cardShell(l, saved, href, school, media, slidesAttr, featured) {
     var title = A.cardTitle(l), verified = A.markOn(l);
     var overBy = featured && S.max && l.price > S.max ? l.price - S.max : 0;
     var walkFull = H.nearText(l, school), rate = rateBit(l);
-    var tags = (l.sample ? '<span class="ct ct-sample">' + H.esc(t('Sample')) + '</span>' : '') +
+    var tags = (featured ? '<span class="ct ct-feat">' + H.duo('star') + H.esc(t('Featured')) + '</span>' : '') +
+      (l.sample ? '<span class="ct ct-sample">' + H.esc(t('Sample')) + '</span>' : '') +
       (l.gender === 'female' || l.gender === 'male' ? '<span class="ct">' + H.esc(H.genderLabel(l.gender)) + '</span>' : '') +
       (l.status === 'full' || l.status === 'few' ? '<span class="ct ct-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</span>' : '');
     return '<article class="card c2' + (l.status === 'full' ? ' is-full' : '') + '" data-id="' + l.id + '">' +
@@ -796,15 +798,6 @@
         '<div class="featured-head">' + STAR_ICON + '<h2 id="featured-title">' + H.esc(t('Featured rooms')) + '</h2></div>' +
         '<div class="featured-track">' + feat.map(function (l) { return A.cardHtml(l, true, { featured: true, single: true }); }).join('') + '</div></section>';
       H.bindSlides(fbox);
-    }
-    /* The small bar that stays under the header once the Featured rooms have scrolled away. */
-    var fpin = $('#featured-pin');
-    if (fpin) {
-      fpin.innerHTML = !feat.length ? '' : '<div class="featured-bar" aria-label="' + H.esc(t('Featured rooms')) + '"><span class="fbar-label">' + STAR_ICON + H.esc(t('Featured')) + '</span>' +
-        '<div class="fbar-items">' + feat.map(function (l) {
-          return '<a class="fbar-item" href="/room/' + l.id + '" data-link><img class="ok" src="' + H.photo(l.photos[0], 640) + '" width="44" height="44" alt="">' +
-            '<span><b>' + H.esc(l.name) + '</b><small>' + H.priceText(l) + ' ' + H.esc(t('/ month')) + '</small></span></a>';
-        }).join('') + '</div></div>';
     }
     var rest = list.filter(function (l) { return fids.indexOf(l.id) === -1; });
     $('#results-title').textContent = title(list);
@@ -1071,25 +1064,12 @@
     window.scrollTo(0, fromRoom ? homeScroll : 0);
   }
 
-  var featWatch = null;
-  function watchFeatured() {
-    if (featWatch) featWatch.disconnect();
-    var box = $('#featured'), pin = $('#featured-pin');
-    if (!box || !pin || !window.IntersectionObserver) return;
-    var hdr = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h'), 10) || 0;
-    featWatch = new IntersectionObserver(function (en) {
-      var e = en[en.length - 1];
-      pin.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.bottom < hdr + 40);
-    }, { rootMargin: '-' + (hdr + 8) + 'px 0px 0px 0px' });
-    featWatch.observe(box);
-  }
-
   function renderBrowse() {
     var host = $('#view-browse');
     host.innerHTML =
       '<div class="browse ' + (mode === 'map' ? 'mode-map' : 'mode-list') + '">' +
         '<section class="results" aria-labelledby="results-title">' +
-          '<div id="featured"></div><div id="featured-pin" class="featured-pin"></div>' +
+          '<div id="featured"></div>' +
           '<div class="results-head"><h1 id="results-title"></h1>' +
             '<div class="sort">' + H.duo('arrows-down-up') + '<label for="sort">' + H.esc(t('Sort')) + '</label><select id="sort">' +
               [['rec', 'Recommended'], ['low', 'Lowest price'], ['high', 'Highest price'], ['near', 'Nearest']].map(function (o) {
@@ -1114,7 +1094,6 @@
     });
     if (bmap) { bmap.destroy(); bmap = null; bmapP = null; }
     renderResults();
-    watchFeatured();
     if (desktop.matches || mode === 'map') ensureMap();
   }
 

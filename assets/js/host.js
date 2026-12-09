@@ -2247,9 +2247,9 @@
     { id: 'basic', name: 'Basic', line: 'Answer every renter who writes.',
       points: ['Unlimited answers to renters', '10 photos for your place, and room to list 2 places', 'Call and Text buttons on your listing: signed-in renters can see your number', 'Shown above free listings'] },
     { id: 'verified', name: 'Verified', line: 'Show renters we checked who you are.',
-      points: ['Everything in Basic', 'The Verified Keeper mark, after an ID check', '15 photos and 1 video for your place, and room to list 3 places', 'Shown above Basic listings', 'Views and saves for each room'] },
+      points: ['Everything in Basic', 'The Verified Keeper mark, after an ID check', '15 photos for your place, and room to list 3 places', 'Shown above Basic listings', 'Views and saves for each room'] },
     { id: 'premium', name: 'Premium', line: 'Be the first place renters see.',
-      points: ['Everything in Verified', 'Featured rooms: on top of every search, with a brass pin on the map', '20 photos and 3 videos for your place, and room to list 5 places', 'Featured in ECStay ads and Facebook posts', 'An ECStay visit every 3 months'] },
+      points: ['Everything in Verified', 'Featured rooms: on top of every search, with a brass pin on the map', '20 photos for your place, and room to list 5 places', 'Featured in ECStay ads and Facebook posts', 'An ECStay visit every 3 months'] },
   ];
   HV.plans = function (host) {
     needUser(host, function (user) {
@@ -2353,7 +2353,6 @@
             '<p class="pp-sub">' + esc(t('One-time add-ons, on any plan.')) + '</p>' +
             '<div class="pp-extras">' +
               [['Photo shoot', 500, 'one time', 'We photograph up to 5 rooms and the shared areas. ₱100 for each extra room. Davao City only.'],
-               ['Photo and video shoot', 1000, 'one time', 'The photos, plus a short walk-through video. ₱150 for each extra room. The video shows on Verified and Premium.'],
                ['Full-house renewal', 450, 'for 3 months', 'For when all your rooms are taken at the end of a term. Your listing stays up marked "Full" and keeps its place in search.']].map(function (x) {
                 return '<article class="pp-extra"><div><h3>' + esc(t(x[0])) + '</h3><p>' + esc(t(x[3])) + '</p></div><p class="pp-xprice"><b>' + H.peso(x[1]) + '</b><span>' + esc(t(x[2])) + '</span></p></article>';
               }).join('') + '</div></section>' +
@@ -2372,7 +2371,6 @@
               group('What your listing can hold') +
               row('Places you can list', ['1', '2', '3', '5']) +
               row('Photos for each place', ['5', '10', '15', '20']) +
-              row('Videos for each place', ['None', 'None', '1', '3']) +
               group('What you see') +
               row('How long each renter plans to stay', [true, true, true, true]) +
               row('Views and saves for each room', [false, false, true, true]) +

@@ -8380,3 +8380,27 @@ body:has(#view-room:not([hidden])) .site-header { background: #fff; }
   .rd-tour { transform: none; transition: opacity .15s linear; }
   .rd-ph img { transition: none; }
 }
+
+/* ===== Paid plans in the new look (Carl, 10 Dec 2026: "go with A, and take videos off for now") ===== */
+
+/* The Featured tag on each card in the Featured row: a paid spot says it is one. */
+.c2-tags .ct-feat { gap: 5px; }
+.c2-tags .ct-feat .di { width: 12px; height: 12px; color: var(--b600); --duo: currentColor; --duo-o: 1; }
+
+/* Price pins the Airbnb way: white tags with ink numbers, so the brass Premium pins stand out; the chosen pin turns
+   ink. Number circles are white too. A full room keeps its grey pin (.pin.full is the stronger rule). */
+.pin span { background: #fff; color: #1F2622; font-weight: 750; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 2px 6px rgba(0, 0, 0, .18); }
+.pin:hover span, .pin.hover span { background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 4px 10px rgba(0, 0, 0, .22); }
+.pin.feat span { background: var(--b500); color: var(--e950); }
+.pin.feat:hover span, .pin.feat.hover span { background: var(--b400); }
+.pin.active span, .pin.feat.active span { background: #1F2622; color: #fff; }
+.cluster-pin span { background: #fff; color: #1F2622; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 2px 6px rgba(0, 0, 0, .18); }
+
+/* The Verified Keeper seal by the Keeper's name near the top, and on their picture in Meet your Keeper. */
+.rd-host .rd-seal { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 6px; vertical-align: -4px; color: var(--b600); }
+.rd-host .rd-seal .di { width: 18px; height: 18px; --duo: var(--b400); --duo-o: .25; }
+.rd-av-wrap { position: relative; display: inline-block; margin-bottom: 10px; }
+.rd-av-wrap .rd-av-lg { margin-bottom: 0; }
+.rd-av-badge { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fff; color: var(--b600); box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+.rd-av-badge .di { width: 20px; height: 20px; --duo: var(--b400); --duo-o: .25; }
+.rd-kcard .rd-ver { font-size: 14px; font-weight: 650; color: var(--rd-ink); }

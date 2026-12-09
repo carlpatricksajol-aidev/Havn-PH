@@ -242,9 +242,17 @@
       return l.sample ? '<span class="rd-av rd-av-mark ' + cls + '" aria-hidden="true"><img src="/assets/brand/ecstay-mark-light.svg" width="27" height="18" alt=""></span>'
         : '<span class="rd-av ' + cls + '" aria-hidden="true">' + esc(initials(kname || t('Keeper'))) + '</span>';
     };
+    /* The Verified Keeper mark sits by the Keeper's name near the top and on their picture further down, the way
+       Airbnb marks a Superhost (Carl, 10 Dec 2026). The seal follows the cards (App.markOn: sample rooms show it as
+       examples); the words "Verified Keeper" only show for a real Keeper whose ID check passed. */
+    var marked = App.markOn(l), idDone = marked && !l.sample && !!l.checkedAt;
+    var seal = function (cls) {   // when the words show next to it, a screen reader hears them once
+      return marked ? '<span class="' + cls + '" title="' + esc(t('Verified Keeper')) + '"' + (idDone ? ' aria-hidden="true">' + D('seal-check') : '>' + D('seal-check') + '<span class="x-sr">' + esc(t('Verified Keeper')) + '</span>') + '</span>' : '';
+    };
     var keeperName = l.sample ? t('ECStay team') : kname ? t('Keeper: {name}', { name: kname }) : t('Keeper');
     var keeperSub = l.sample ? t('Sample listing: messages come to us') : l.reviewedAt ? t('Checked by ECStay on {date}', { date: day(l.reviewedAt) }) : t('On ECStay since {year}', { year: l.host.since });
-    var hostRow = '<div class="rd-host">' + avatar('') + '<div><b>' + esc(keeperName) + '</b><span>' + esc(keeperSub) + '</span></div></div>';
+    if (idDone) keeperSub = t('Verified Keeper') + ' · ' + keeperSub;
+    var hostRow = '<div class="rd-host">' + avatar('') + '<div><b>' + esc(keeperName) + seal('rd-seal') + '</b><span>' + esc(keeperSub) + '</span></div></div>';
 
     /* ---------- three highlights: the facts a renter checks first ---------- */
     var amt = Number(bl.electric_amount) || 0, hl = [];
@@ -387,7 +395,9 @@
         '<p class="rd-num" data-reach-num hidden></p></div>' : '';
     };
     var keeper = '<section class="rd-sec rd-kp" id="keeper"><h2>' + esc(t(l.sample ? 'About this listing' : 'Meet your Keeper')) + '</h2><div class="rd-kp2">' +
-      '<div class="rd-kcard">' + avatar('rd-av-lg') + '<b>' + esc(l.sample ? t('ECStay team') : kname || t('Keeper')) + '</b><span>' + esc(l.sample ? t('Sample listing') : t('On ECStay since {year}', { year: l.host.since })) + '</span></div>' +
+      '<div class="rd-kcard">' + (marked ? '<span class="rd-av-wrap">' + avatar('rd-av-lg') + seal('rd-av-badge') + '</span>' : avatar('rd-av-lg')) +
+        '<b>' + esc(l.sample ? t('ECStay team') : kname || t('Keeper')) + '</b>' + (idDone ? '<span class="rd-ver">' + esc(t('Verified Keeper')) + '</span>' : '') +
+        '<span>' + esc(l.sample ? t('Sample listing') : t('On ECStay since {year}', { year: l.host.since })) + '</span></div>' +
       '<div class="rd-kinfo"><ul class="rd-kf">' +
         (l.sample
           ? kf('info', '<b>' + esc(t('Sample listing')) + '</b>' + esc(t('This is not a real room. It shows what a listing looks like while the first boarding houses are being added. The photos are stock photos.'))) +
@@ -395,7 +405,7 @@
           : kf('house-line', ONSITE[hs.onsite] ? '<b>' + esc(t(ONSITE[hs.onsite])) + '</b>' : '<b>' + esc(t('Who lives in the house?')) + '</b>' + ask('Does someone live in the house?')) +
             // from the Keeper's real replies over 90 days; shown only once there are enough of them to say
             (ANSWERS[l.answersWithin] ? kf('clock', '<b>' + esc(t(ANSWERS[l.answersWithin])) + '</b>' + esc(t('From their replies to renters in the last 90 days.'))) : '') +
-            (App.markOn(l) && l.checkedAt ? kf('identification-card', '<b>' + esc(t('Verified Keeper')) + '</b>' + esc(t('On {date} ECStay checked the Keeper\'s government ID.', { date: day(l.checkedAt) }))) : '') +
+            (idDone ? kf('identification-card', '<b>' + esc(t('Verified Keeper')) + '</b>' + esc(t('On {date} ECStay checked the Keeper\'s government ID.', { date: day(l.checkedAt) }))) : '') +
             kf('seal-check', '<b>' + esc(t('Checked by ECStay')) + '</b>' + esc(l.reviewedAt ? t('On {date} we checked the photos, the price with its upfront costs and the pin on the map against our Keeper standards.', { date: day(l.reviewedAt) })
               : t('We checked the photos, the price with its upfront costs and the pin on the map against our Keeper standards before it went live.')) + ' ' +
               esc(t('Our review checks what the Keeper sends us. We have not visited the place.')) + ' <a href="/listing-standards" data-link>' + esc(t('What we check')) + '</a>')) +

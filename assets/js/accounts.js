@@ -88,7 +88,7 @@
   // What each plan holds (Carl, 30 Nov 2026). Places: how many boarding houses one Keeper may list, by their best
   // active plan. Photos: per place, by that place's own plan. A place that already holds more keeps what it has.
   // The database holds Keepers to the same numbers (supabase/migrations/20261205130000_plan_limits.sql).
-  ECS.PLAN_LIMITS = { free: { places: 1, photos: 5, videos: 0 }, basic: { places: 2, photos: 10, videos: 0 }, verified: { places: 3, photos: 15, videos: 1 }, premium: { places: 5, photos: 20, videos: 3 } };
+  ECS.PLAN_LIMITS = { free: { places: 1, photos: 5 }, basic: { places: 2, photos: 10 }, verified: { places: 3, photos: 15 }, premium: { places: 5, photos: 20 } };
   ECS.planOf = function (l) { return ECS.planOn(l) && ECS.PLAN_LIMITS[l.plan] ? l.plan : 'free'; };
   ECS.isAdmin = function () { return !!(ECS.user && ECS.user.role === 'admin'); };
   /* The ID check behind the Verified Keeper mark (Carl, 1 Dec 2026: no business permit). It is about the Keeper, not a

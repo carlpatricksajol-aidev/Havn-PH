@@ -225,6 +225,10 @@
       function tidySoon() { if (!tidyQ) tidyQ = requestAnimationFrame(tidySchools); }
       el.classList.add('map-tidy');
 
+      // A Premium room's brass pin is a promise ("a brass pin on the map"), so it never folds into a numbered
+      // circle: Premium rooms that still have space sit in their own source, with no clustering.
+      function isFeat(l) { return l.plan === 'premium' && l.status !== 'full'; }
+      function notFeat(l) { return !isFeat(l); }
       function geo(items) {
         return {
           type: 'FeatureCollection',
@@ -262,8 +266,8 @@
       }
 
       function sync() {
-        if (!map.getSource('rooms') || !map.isSourceLoaded('rooms')) return;
-        var feats = map.querySourceFeatures('rooms'), next = {};
+        if (!map.getSource('rooms') || !map.isSourceLoaded('rooms') || !map.isSourceLoaded('feat')) return;
+        var feats = map.querySourceFeatures('rooms').concat(map.querySourceFeatures('feat')), next = {};
         feats.forEach(function (f) {
           var key = f.properties.cluster ? 'c' + f.properties.cluster_id : f.properties.id;
           if (next[key]) return;
@@ -376,8 +380,10 @@
       }
 
       whenLoaded(map, function () {
-        map.addSource('rooms', { type: 'geojson', data: geo(list), cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
+        map.addSource('rooms', { type: 'geojson', data: geo(list.filter(notFeat)), cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
+        map.addSource('feat', { type: 'geojson', data: geo(list.filter(isFeat)) });
         map.addLayer({ id: 'rooms-hit', type: 'circle', source: 'rooms', paint: { 'circle-radius': 1, 'circle-opacity': 0 } });
+        map.addLayer({ id: 'feat-hit', type: 'circle', source: 'feat', paint: { 'circle-radius': 1, 'circle-opacity': 0 } });
         map.on('render', sync);
         map.on('move', tidySoon);
         map.on('click', function () { closeCard(); });
@@ -394,7 +400,11 @@
           var changed = key !== listKey;
           list = items.slice(); listKey = key;
           if (selectedId && !list.some(function (l) { return l.id === selectedId; })) closeCard();
-          if (changed && map.getSource('rooms')) { clearMarkers(); map.getSource('rooms').setData(geo(list)); }
+          if (changed && map.getSource('rooms')) {
+            clearMarkers();
+            map.getSource('rooms').setData(geo(list.filter(notFeat)));
+            map.getSource('feat').setData(geo(list.filter(isFeat)));
+          }
           if (refit) fit(list, true);
         },
         fit: function () { fit(list, false); },
