@@ -122,6 +122,9 @@
       'Previous rooms': 'Mga naunang kwarto', 'More rooms': 'Iba pang kwarto', 'No rooms of this kind are open right now.': 'Wala pang bakanteng kwarto na ganito sa ngayon.',
       'Rent safely': 'Umupa nang ligtas', 'List your place': 'Ilista ang lugar mo',
       'See the room before you pay anything. Never pay a reservation fee to someone you haven\'t met. ECStay never asks you for payment.': 'Tingnan muna ang kwarto bago magbayad ng kahit ano. Huwag magbayad ng reservation fee sa taong hindi mo pa nakikita. Hindi kailanman humihingi ng bayad ang ECStay.',
+      // The room page, the Airbnb way (10 Dec 2026)
+      'Keeper: {name}': 'Keeper: {name}', 'Show more': 'Ipakita pa', 'Show all {n} amenities': 'Ipakita lahat ng {n} amenities',
+      'Things to know': 'Mga dapat malaman', 'The house': 'Ang bahay', 'More photos': 'Iba pang litrato', 'Meet your Keeper': 'Kilalanin ang iyong Keeper',
       // The Keeper page, the Airbnb way (10 Dec 2026)
       'Where do renters look?': 'Saan naghahanap ang mga umuupa?', 'Near {school}': 'Malapit sa {school}', 'Map of Davao City with the schools': 'Mapa ng Davao City na may mga paaralan',
       'It\'s easy to list on ECStay': 'Madaling maglista sa ECStay', 'Renters pay you directly.': 'Sa iyo direktang nagbabayad ang mga umuupa.', 'Ready to list your place?': 'Handa ka nang ilista ang lugar mo?',
