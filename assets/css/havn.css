@@ -7942,3 +7942,27 @@ body.is-kb .bottom-nav { background: #fff; }
 .ex.e9.e9-one .di { --duo-o: 0; }
 .ex.e9.e9-one .e9-kick { color: #6A706C; }
 .ex.e9.e9-one .e9-ti { background: none; }
+
+/* Sent (Carl, 10 Dec: "make the Sent screen plain too"): a white panel, the listing's cover and name, In review */
+.dlg-wrap.e9-done { align-items: center; padding: 16px; }
+.e9-done .dlg { width: min(480px, 100%); border-radius: 20px; }
+.e9-done .dlg-head { position: static; padding: 26px 26px 0; border: 0; }
+.e9-done .dlg-head h2 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; margin: 0; font: 750 28px/1.12 var(--f-disp); letter-spacing: -.02em; color: var(--ink); padding-right: 40px; }
+.e9-done .dlg-head .icon-btn { position: absolute; top: 14px; right: 14px; }
+.e9-done .dlg-body { display: grid; gap: 18px; padding: 18px 26px 24px; }
+.e9-done-card { display: grid; grid-template-columns: 88px 1fr; gap: 14px; align-items: center; padding: 12px; border: 1px solid #E6E3DD; border-radius: 14px; }
+.e9-done-card img, .e9-done-ph { width: 88px; height: 70px; border-radius: 10px; object-fit: cover; background: #F4F2EE; display: grid; place-items: center; }
+.e9-done-card b { display: block; font: 650 16px/1.3 var(--f-text); overflow-wrap: anywhere; }
+.e9-done-card span { display: block; font-size: 14px; color: #6A706C; margin-top: 2px; }
+.e9-done-tag { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: #F4F2EE; font: 600 13px var(--f-text); font-style: normal; color: var(--ink); }
+.e9-done-tag .di { width: 15px; height: 15px; --duo-o: 0; }
+.e9-done-tx { margin: 0; font-size: 16px; line-height: 1.55; color: #3F4642; }
+.e9-done-tx b { color: var(--ink); overflow-wrap: anywhere; }
+.e9-done-ask { padding-top: 16px; border-top: 1px solid #E6E3DD; }
+.e9-done-ask p { margin: 0 0 10px; font: 600 15px var(--f-text); }
+.e9-done .cele-ways { display: flex; flex-wrap: wrap; gap: 8px; }
+.e9-done .e9-way { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid #DDDAD3; background: #fff; font: 600 14.5px var(--f-text); color: var(--ink); text-decoration: none; cursor: pointer; }
+.e9-done .e9-way .di { width: 18px; height: 18px; --duo-o: 0; }
+.e9-done .dlg-foot { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 0 26px 24px; border: 0; }
+.e9-done .dlg-foot .xb { height: 50px; border-radius: 12px; }
+.e9-done .cele-ways { justify-content: flex-start; }

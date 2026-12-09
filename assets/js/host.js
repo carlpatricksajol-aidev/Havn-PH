@@ -1943,43 +1943,32 @@
       }).catch(function (x) { busy(btn, false); var e = $('.ed-form .field-err', host); if (e) err(e, x.message); });
     }
 
-    /* A new listing was sent: the one big moment. A dark card with Davao at night, where the Keeper's own card builds
-     * itself from what they sent (name, who can stay, photos, where it is, price) and is stamped In review (not
-     * Checked: we have not checked it yet), one burst of paper, then what happens next (we check it within 1 day and
-     * email them) and how to reach us. With "reduce motion" the card stands finished and there is no paper. */
+    /* A new listing was sent (Carl, 10 Dec 2026: "make the Sent screen plain too"): a white panel like the rest of the
+     * form. The listing's own cover photo and name with an In review tag (not Checked: we have not checked it yet), what
+     * happens next (we check it within 1 day and email them), how to reach us, and two buttons. No scene, no paper. */
     function thanks() {
       var C = window.HAVN_CONFIG || {}, tel = (C.phone || '').replace(/[^\d+]/g, '');
-      var mail = (ECS.user && ECS.user.email) || '', dest = '/host?tab=listings', stops = [];
+      var mail = (ECS.user && ECS.user.email) || '', dest = '/host?tab=listings';
       var ways =
         (tel ? '<a class="e9-way" href="tel:' + esc(tel) + '">' + H.duo('phone') + '<span>' + esc(t('Call')) + ' ' + esc(C.phone) + '</span></a>' +
                '<a class="e9-way" href="sms:' + esc(tel) + '">' + H.duo('chat-circle-text') + '<span>' + esc(t('Text us')) + '</span></a>' : '') +
         (C.email ? '<a class="e9-way" href="mailto:' + esc(C.email) + '">' + H.duo('envelope-simple') + '<span>' + esc(C.email) + '</span></a>' : '') +
         (!tel && !C.email ? '<button type="button" class="e9-way" data-close data-go="/contact">' + H.duo('chat-circle-text') + '<span>' + esc(t('Contact us')) + '</span></button>' : '');
-      var name = '<b>' + esc(l.name || t('Your place')) + '</b>';
+      var name = '<b>' + esc(l.name || t('Your place')) + '</b>', cover = (l.photos || [])[0];
       var dlg = H.dialog({
-        className: 'cele e9-cele',
+        className: 'cele e9-done',
         title: t('Sent! Your door is almost open.'),
-        body: '<div class="e9-cele-scene"><div class="e9-cele-kv" aria-hidden="true"></div></div>' +
-          '<div class="cele-body e9-cele-tx">' +
-            '<p>' + (mail ? t('{name} is with our team. We check it within 1 day and email you at {email}.', { name: name, email: '<b>' + esc(mail) + '</b>' }) : t('{name} is with our team. We check it within 1 day; you will see the answer on your Keeper home.', { name: name })) + '</p>' +
-            '<div class="cele-ask"><p>' + esc(t('Any question while you wait?')) + '</p><div class="cele-ways">' + ways + '</div></div></div>',
-        foot: '<button type="button" class="xb xb-brass" data-close data-go="/host">' + esc(t('Go to Keeper home')) + '</button><button type="button" class="xb xb-ghost" data-close>' + esc(t('Close')) + '</button>',
+        body: '<div class="e9-done-card">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="">' : '<span class="e9-done-ph" aria-hidden="true">' + H.duo('image-square') + '</span>') +
+            '<div><b>' + esc(l.name || t('Your place')) + '</b><span>' + esc([l.area, l.place_type ? t(l.place_type) : ''].filter(Boolean).join(' · ')) + '</span>' +
+            '<em class="e9-done-tag">' + H.duo('clock-countdown') + esc(t('In review')) + '</em></div></div>' +
+          '<p class="e9-done-tx">' + (mail ? t('{name} is with our team. We check it within 1 day and email you at {email}.', { name: name, email: '<b>' + esc(mail) + '</b>' }) : t('{name} is with our team. We check it within 1 day; you will see the answer on your Keeper home.', { name: name })) + '</p>' +
+          '<div class="e9-done-ask"><p>' + esc(t('Any question while you wait?')) + '</p><div class="cele-ways">' + ways + '</div></div>',
+        foot: '<button type="button" class="xb" data-close data-go="/host">' + esc(t('Go to Keeper home')) + '</button><button type="button" class="xb xb-line" data-close>' + esc(t('Close')) + '</button>',
         focus: '.dlg-foot button',
-        onClose: function () { stops.forEach(function (f) { try { f(); } catch (e) {} }); go(dest); },
+        onClose: function () { go(dest); },
       });
-      // Where the card leads: Go to Keeper home, or (Close, Escape, outside) the listings, where it shows "In review".
+      // Where it leads: Go to Keeper home, or (Close, Escape, outside) the listings, where it shows "In review".
       dlg.el.addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) dest = b.getAttribute('data-go'); }, true);
-      var sc = dlg.el.querySelector('.e9-cele-scene'), kb = dlg.el.querySelector('.e9-cele-kv');
-      if (window.Scene && sc && Scene.listingMount) {
-        var m = Scene.mount(sc, { mode: 'night', seed: 41, land: .4, landMax: 110, houses: [], palms: [.08, .22, .8, .93], parallax: false });
-        stops.push(function () { m.destroy(); });
-        var cd = cardData(); cd.seal = ['clock-countdown', t('In review')]; cd.fit = .9;
-        if (!cd.near) delete cd.near;
-        var ck = Scene.listingMount(kb, cd);
-        setTimeout(function () {
-          Scene.listingBuild(ck, 380, function () { if (document.body.contains(dlg.el)) Scene.confetti(dlg.el.querySelector('.dlg')); });
-        }, RM ? 0 : 420);
-      }
     }
 
     shell();
