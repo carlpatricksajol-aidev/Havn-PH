@@ -810,6 +810,22 @@
       return { q: q, role: role, room: room, msgs: list, waiting: list[list.length - 1].sender_role !== role, rsig: rsig };
     }).sort(function (a, b) { return new Date(b.msgs[b.msgs.length - 1].created_at) - new Date(a.msgs[a.msgs.length - 1].created_at); });
   };
+  /* Read marks (Carl, 10 Dec 2026: a Keeper's reply should stand out "like how Messenger shows it" until it is read).
+   * For each conversation, the time of its last message when the reader last had it open, kept in this browser.
+   * A conversation is unread when the other side wrote last, after that. (Kept per browser: reading on a phone does
+   * not clear it on a computer. Read marks kept in the database would do that.) */
+  var SEEN = 'ecs-seen';
+  function lastAt(th) { var m = th.msgs[th.msgs.length - 1]; return m ? new Date(m.created_at).getTime() : 0; }
+  ECS.unread = function (th) { return !!(th && th.waiting) && lastAt(th) > ((H.store.get(SEEN, {}) || {})[th.q.id] || 0); };
+  ECS.markSeen = function (th) {
+    if (!th || !th.q) return;
+    var m = H.store.get(SEEN, {}) || {}, at = lastAt(th);
+    if ((m[th.q.id] || 0) >= at) return;
+    m[th.q.id] = at;
+    var ks = Object.keys(m);   // the 300 most recent are plenty
+    if (ks.length > 300) ks.sort(function (a, b) { return m[a] - m[b]; }).slice(0, ks.length - 300).forEach(function (k) { delete m[k]; });
+    H.store.set(SEEN, m);
+  };
 
   var impl = ECS.mode === 'live' ? live : ECS.mode === 'demo' ? demo : off;
   /* Paying for a plan. PayMongo plugs in HERE: make this return { url: <the PayMongo checkout page for the order> }

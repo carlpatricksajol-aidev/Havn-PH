@@ -721,26 +721,29 @@
     var d = dash, name = d.p.full_name || d.user.name || '';
     var saved = H.saved.ids().map(H.byId).filter(Boolean), SHOW = 4, SAVED = 6;
     var mob = ECS.showMobile(d.p.mobile || ''), mail = d.p.email || d.user.email || '';
-    // the rooms asked about: the ones with a reply from the Keeper first
-    var threads = d.rt.slice().sort(function (a, b) { return (b.waiting ? 1 : 0) - (a.waiting ? 1 : 0); }).slice(0, SHOW);
+    // the rooms asked about: a reply not read yet first (highlighted, like Messenger), then the other replies
+    var rank = function (th) { return ECS.unread(th) ? 2 : th.waiting ? 1 : 0; };
+    var fresh = d.rt.filter(ECS.unread).length;
+    var threads = d.rt.slice().sort(function (a, b) { return rank(b) - rank(a); }).slice(0, SHOW);
     var asked = threads.map(function (th) {
-      var last = th.msgs[th.msgs.length - 1], mine = last.sender_role === th.role, r = th.room;
+      var last = th.msgs[th.msgs.length - 1], mine = last.sender_role === th.role, r = th.room, unread = ECS.unread(th);
       var RL = th.q.listing_ref && H.byId ? H.byId(th.q.listing_ref) : null;
       var meta = [r.area, RL && H.priceText ? t('{p} a month', { p: H.priceText(RL) }) : r.price ? t('from {p} a month', { p: H.peso(r.price) }) : ''].filter(Boolean).join(' · ');
-      return '<li><a class="ya-row' + (th.waiting ? ' new' : '') + '" href="/messages/' + esc(th.q.id) + '" data-link>' +
+      return '<li><a class="ya-row' + (th.waiting ? ' new' : '') + (unread ? ' unread' : '') + '" href="/messages/' + esc(th.q.id) + '" data-link>' +
         '<span class="ya-pic">' + (r.photo ? '<img src="' + esc(H.photo(r.photo, 640)) + '" alt="" loading="lazy">' : H.icon('home')) + '</span>' +
         '<span class="ya-row-b"><span class="ya-row-t"><b>' + esc(r.name) + '</b><time>' + esc(ago(last.created_at)) + '</time></span>' +
           (meta ? '<span class="ya-meta">' + esc(meta) + '</span>' : '') +
           '<span class="ya-last">' + esc((mine ? t('You') + ': ' : '') + (last.body || '')) + '</span>' +
-          '<span class="ya-state' + (th.waiting ? ' new' : '') + '">' + esc(t(th.waiting ? 'The Keeper replied' : 'Waiting for the Keeper')) + '</span>' +
-        '</span>' + H.icon('chev-right') + '</a></li>';
+          '<span class="ya-state' + (th.waiting ? ' new' : '') + '">' + esc(t(unread ? 'New message from the Keeper' : th.waiting ? 'The Keeper replied' : 'Waiting for the Keeper')) + '</span>' +
+        '</span>' + (unread ? '<span class="ya-dot" aria-hidden="true"></span>' : H.icon('chev-right')) + '</a></li>';
     }).join('');
     var rooms = saved.slice(0, SAVED).map(function (l) { return App.cardHtml(l, false, { single: true }); }).join('');
     var row = function (label, val) { return '<div><dt>' + esc(t(label)) + '</dt><dd' + (val ? '' : ' class="none"') + '>' + esc(val || t('Not added yet')) + '</dd></div>'; };
     var who = [name, mail].filter(Boolean).join(', ');
     return '<header class="ya-head"><h1>' + esc(t('Your account')) + '</h1>' +
         (who ? '<p>' + esc(who) + '</p>' : '') + '</header>' +
-      '<section class="ya-sec"><div class="ya-sec-h"><h2>' + esc(t('Rooms you asked about')) + '</h2>' +
+      '<section class="ya-sec"><div class="ya-sec-h"><h2>' + esc(t('Rooms you asked about')) +
+          (fresh ? ' <span class="ya-new">' + esc(fresh === 1 ? t('1 new message') : t('{n} new messages', { n: fresh })) + '</span>' : '') + '</h2>' +
         (d.rt.length ? '<a class="ya-more" href="/messages" data-link>' + esc(t('All messages')) + '</a>' : '') + '</div>' +
         (asked ? '<ul class="ya-list">' + asked + '</ul>' :
           '<div class="ya-empty"><p><b>' + esc(t('No messages yet.')) + '</b> ' + esc(t('When you ask a Keeper about a room, the conversation shows here.')) + '</p>' +

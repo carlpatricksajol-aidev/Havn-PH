@@ -8578,8 +8578,10 @@ body:has(.lg) #view-page, body:has(.mx) #view-page, body:has(.ya) #view-page { b
 .mx-row-top time { flex: none; font-size: 13px; color: var(--mx-mute); }
 .mx-row-last, .mx-row-room { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mx-row-last { font-size: 14.5px; color: var(--mx-mute); }
-.mx-row.waiting .mx-row-last { color: var(--mx-ink); font-weight: 600; }
-.mx-row-last i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--e800); vertical-align: 1px; }
+/* not read yet, like Messenger: the name and the last line bold, the time in evergreen, a dot at the end */
+.mx-row.unread .mx-row-top b, .mx-row.unread .mx-row-last { color: var(--mx-ink); font-weight: 700; }
+.mx-row.unread .mx-row-top time { color: var(--e800); font-weight: 600; }
+.mx-dot { flex: none; align-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--e800); }
 .mx-row-room { font-size: 13.5px; color: var(--mx-mute); }
 .mx-empty { display: grid; justify-items: start; gap: 8px; max-width: 480px; padding: 16px 0 24px; }
 .mx-empty-ic .di { display: block; width: 32px; height: 32px; }
@@ -8797,3 +8799,14 @@ body:has(.lg) #view-page, body:has(.mx) #view-page, body:has(.ya) #view-page { b
 .kx.kx-msgs, .kx-msgs .kx-main { background: #fff; }
 /* a saved room's heart is filled, as on search and the room page */
 #main .ya-saved .heart[aria-pressed="true"] .di { color: var(--love); --duo-o: 1; }
+
+/* a Keeper's reply not read yet (Carl, 10 Dec 2026: "like how Messenger shows it"): counted beside the heading, and its
+   row tinted, bold and dotted until the conversation is opened */
+.ya-sec-h h2:has(.ya-new) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ya-new { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--e800); color: #fff; font: 600 13.5px var(--f-text); letter-spacing: 0; vertical-align: 3px; white-space: nowrap; }
+.ya-row.unread { margin: 0 -14px; padding: 14px; border-radius: 12px; background: var(--e50); }
+.ya-list li:first-child .ya-row.unread { padding-top: 14px; }
+.ya-list li:has(.unread), .ya-list li:has(.unread) + li { border-top-color: transparent; }
+.ya-row.unread .ya-row-t b, .ya-row.unread .ya-last { font-weight: 700; }
+.ya-row.unread .ya-row-t time { color: var(--e800); font-weight: 600; }
+.ya-dot { flex: none; width: 12px; height: 12px; margin: 0 3px; border-radius: 50%; background: var(--e800); }

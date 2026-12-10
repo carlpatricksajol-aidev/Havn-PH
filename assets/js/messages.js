@@ -103,6 +103,7 @@
     var keeperSide = !!(keeper || H.store.get('ecs-keeper', false));   // a Keeper with no conversation yet is still a Keeper
     var wide = window.matchMedia('(min-width: 900px)').matches;
     var open = list.filter(function (x) { return x.q.id === state.id; })[0] || (wide && !state.id ? shown[0] : null);
+    if (open) ECS.markSeen(open);   // what is on screen has been read
     // A row says whose conversation it is only when the rows on screen differ; when every row would carry the same
     // tag, none does.
     var mixed = hasBoth && shown.some(function (x) { return x.role === 'renter'; }) && shown.some(function (x) { return x.role !== 'renter'; });
@@ -119,13 +120,14 @@
             }).join('') + '</div>' : '') +
           '</div>' +
           (shown.length ? '<ul class="mx-list">' + shown.map(function (th) {
-            var last = th.msgs[th.msgs.length - 1];
-            return '<li><a href="/messages/' + esc(th.q.id) + '" data-link class="mx-row' + (open && open.q.id === th.q.id ? ' on' : '') + (th.waiting ? ' waiting' : '') + '"' + (open && open.q.id === th.q.id ? ' aria-current="true"' : '') + '>' +
+            var last = th.msgs[th.msgs.length - 1], unread = ECS.unread(th);
+            return '<li><a href="/messages/' + esc(th.q.id) + '" data-link class="mx-row' + (open && open.q.id === th.q.id ? ' on' : '') + (th.waiting ? ' waiting' : '') + (unread ? ' unread' : '') + '"' + (open && open.q.id === th.q.id ? ' aria-current="true"' : '') + '>' +
               '<span class="mx-pic">' + cover(th) + '</span>' +
               '<span class="mx-row-b"><span class="mx-row-top"><b>' + esc(other(th)) + '</b><time>' + esc(when(last.created_at)) + '</time></span>' +
-                '<span class="mx-row-last">' + (th.waiting ? '<i aria-hidden="true"></i>' : '') + esc((last.sender_role === th.role ? t('You') + ': ' : '') + (last.body || t('(no message)'))) + '</span>' +
+                '<span class="mx-row-last">' + esc((last.sender_role === th.role ? t('You') + ': ' : '') + (last.body || t('(no message)'))) + '</span>' +
                 '<span class="mx-row-room">' + esc(th.room.name) + (mixed ? '<span aria-hidden="true"> · </span>' + esc(roleTag(th)) : '') + '</span>' +
-                (th.waiting ? '<span class="x-sr">' + esc(t(th.role === 'renter' ? 'The Keeper replied' : 'Waiting for your reply')) + '</span>' : '') + '</span></a></li>';
+                (unread ? '<span class="x-sr">' + esc(t('New message')) + '</span>' : th.waiting && th.role !== 'renter' ? '<span class="x-sr">' + esc(t('Waiting for your reply')) + '</span>' : '') + '</span>' +
+              (unread ? '<span class="mx-dot" aria-hidden="true"></span>' : '') + '</a></li>';
           }).join('') + '</ul>' :
             // Nothing yet. A Keeper is told what will arrive here; a renter is pointed to the rooms.
             (embed || keeperSide ? '<div class="mx-empty">' + emptyIcon() + '<h2>' + esc(t('No messages yet')) + '</h2>' +
