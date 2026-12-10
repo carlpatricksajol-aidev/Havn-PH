@@ -234,20 +234,12 @@
     return '<a class="back-link room-back" href="' + H.esc(lastBrowseUrl) + '" data-link data-back>' + H.icon('arrow-left') + '<span>' + H.esc(lastBrowseUrl === '/' ? t('Back') : t('Back to results')) + '</span></a>';
   };
 
-  /* A Keeper on Keeper home or one of its pages (details, plans, the ID check): the header carries the Keeper's four
-   * sections instead of the search, like Airbnb's hosting pages (Carl, 10 Dec 2026: "go step 5"). Phones and tablets
-   * keep them in the bar at the bottom. On every other page a Keeper gets "Keeper home" beside Account, like Airbnb's
-   * "Switch to hosting". host.js changes the section in place and keeps the marks and the count in step. */
+  /* A Keeper on Keeper home or one of its pages (details, plans, the ID check): no search in the header, just the logo
+   * and Account (Carl, 10 Dec 2026, "go with B": the Keeper home is four big buttons, one job at a time, so there is no
+   * menu of sections to repeat up here). On every other page a Keeper gets "Keeper home" beside Account, like Airbnb's
+   * "Switch to hosting". */
   function isKeeper() { return !!(window.ECS && ECS.enabled() && ECS.user) && !!H.store.get('ecs-keeper', false); }
   function keeperArea() { return view === 'page' && isKeeper() && /^\/host(\/(profile|plans|verify|review))?\/?$/.test(location.pathname); }
-  function keeperTabs() {
-    var home = /^\/host\/?$/.test(location.pathname), cur = home ? (new URLSearchParams(location.search).get('tab') || 'overview') : 'account';
-    var n = window.HostView && HostView.waiting ? HostView.waiting() : 0;
-    return '<nav class="hz-tabs" aria-label="' + H.esc(t('Keeper home')) + '">' + [['overview', 'Today'], ['listings', 'Listings'], ['messages', 'Messages'], ['account', 'Account']].map(function (o) {
-      return '<a href="/host' + (o[0] === 'overview' ? '' : '?tab=' + o[0]) + '" data-link data-ktab="' + o[0] + '"' + (cur === o[0] ? ' aria-current="page"' : '') + '>' + H.esc(t(o[1])) +
-        (o[0] === 'messages' && n ? '<b class="hz-n">' + n + '</b>' : '') + '</a>';
-    }).join('') + '</nav>';
-  }
 
   function renderHeader() {
     var hdr = $('#site-header');
@@ -256,7 +248,7 @@
     var kArea = keeperArea();
     hdr.className = 'site-header' + (view === 'home' ? ' is-home' : '') + (view === 'page' || view === 'room' ? ' is-page' : '') + (kArea ? ' is-hz' : '');
     var middle;
-    if (kArea) middle = keeperTabs();
+    if (kArea) middle = '';
     else if (view === 'home') {
       // Appears once the big search on the home page scrolls out of view.
       middle = HomeView.tabs(homeApi(), 'tabs-hdr') +
@@ -476,9 +468,9 @@
    *  - renters and visitors: Home (the public home page), Rooms, Map, Saved. A renter keeps it on their account page.
    *  - a Keeper on the public pages: the same bar, but its first item is "Keeper home" (their way back, from any
    *    page; the logo still opens the public home page).
-   *  - a Keeper on a page opened from the Keeper home (your details, plans, Keeper standards and Help opened from
-   *    there): the Keeper's own sections, the same four as on the Keeper home itself (host.js draws that one).
-   * Hidden where a page has its own bar or its own way back: a room page, the listing editor, the inbox, sign-in. */
+   * Hidden where a page has its own bar or its own way back: a room page, the listing editor, the inbox, sign-in, and
+   * the Keeper home with the pages opened from it (your details, plans, the ID check, Keeper standards and Help opened
+   * from there), which lead back to it from the top (Carl, 10 Dec 2026, "go with B": no menu bar on the Keeper side). */
   function renderNav() {
     var nav = $('#bottom-nav');
     var savedN = H.saved.count();
@@ -486,11 +478,10 @@
     var tab = view === 'home' ? 'home' : view === 'browse' ? (S.saved ? 'saved' : mode) : '';
     var keeper = !!(window.ECS && ECS.enabled() && ECS.user) && !!H.store.get('ecs-keeper', false);
     var keeperPage = keeper && page && (/^\/host\/(profile|plans|verify|review)\/?$/.test(path) || (PAGE_PATHS.test(path) && /[?&]from=keeper/.test(location.search)));
-    nav.hidden = view === 'room' || (page && (/^\/(signin|messages)/.test(path) || /^\/host\/(new|edit)/.test(path) || (keeper && /^\/host\/?$/.test(path)) || path === A.desk() || document.body.classList.contains('is-auth')));
+    nav.hidden = view === 'room' || keeperPage || (page && (/^\/(signin|messages)/.test(path) || /^\/host\/(new|edit)/.test(path) || (keeper && /^\/host\/?$/.test(path)) || path === A.desk() || document.body.classList.contains('is-auth')));
     var ni = function (icon) { return H.icon(icon); };   // each icon moves when tapped (motion.js)
     var link = function (href, icon, label, on) { return '<a href="' + href + '" data-link' + (on ? ' aria-current="page"' : '') + '>' + ni(icon) + '<span>' + H.esc(t(label)) + '</span></a>'; };
-    nav.innerHTML = keeperPage ?
-      link('/host', 'home', 'Today') + link('/host?tab=listings', 'building', 'Listings') + link('/host?tab=messages', 'message', 'Messages') + link('/host?tab=account', 'user', 'Account', true) :
+    nav.innerHTML =
       (keeper ? link('/host', 'home', 'Keeper home') : '<button type="button" data-tab="home" aria-pressed="' + (tab === 'home') + '">' + ni('home') + '<span>' + H.esc(t('Home')) + '</span></button>') +
       '<button type="button" data-tab="list" aria-pressed="' + (tab === 'list') + '">' + H.icon('list') + '<span>' + H.esc(t('Rooms')) + '</span></button>' +
       '<button type="button" data-tab="map" aria-pressed="' + (tab === 'map') + '">' + ni('map') + '<span>' + H.esc(t('Map')) + '</span></button>' +

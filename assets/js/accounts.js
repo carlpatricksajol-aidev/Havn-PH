@@ -115,6 +115,13 @@
   // The day the Free count starts again, e.g. "December 1".
   ECS.quotaResets = function () { var p = manilaDay().split('-'); return new Date(+p[0], +p[1], 1).toLocaleDateString('en-PH', { month: 'long', day: 'numeric' }); };
   ECS.priceFrom = function (l) { var p = (l.rooms || []).map(function (r) { return r.price; }).filter(Boolean); return p.length ? Math.min.apply(null, p) : 0; };
+  /* Free beds and rooms (Carl, 10 Dec 2026, Keeper home B): a change to how many are free, and nothing else, shows at
+   * once with no new check, so marking one bed taken does not take the place off search. The database does the same
+   * once supabase/pending/20261210120000_free_counts.sql is applied (HAVN_CONFIG.freeCounts); the demo always does. */
+  ECS.COUNT_MAX = 200;   // the listing form's own top number
+  ECS.freeCounts = function () { return ECS.mode === 'demo' || !!(window.HAVN_CONFIG && HAVN_CONFIG.freeCounts); };
+  ECS.roomsNoCounts = function (rooms) { return (rooms || []).map(function (r) { if (!r || typeof r !== 'object') return r; var o = Object.assign({}, r); delete o.count; return o; }); };
+  ECS.countsOk = function (rooms) { return (rooms || []).every(function (r) { var n = r && r.count; return typeof n === 'number' && n >= 0 && n <= ECS.COUNT_MAX && Math.floor(n) === n; }); };
 
   // Photos: shrink before upload (max 1600 px on the long side, JPEG), so phones on data upload quickly.
   ECS.shrink = function (file, max, quality) {
@@ -297,9 +304,18 @@
           var pr = d.profiles[u.id];   // their first listing: the Keeper welcome, once
           if (pr && pr.email && !pr.welcomed_keeper_at) { pr.welcomed_keeper_at = now(); mail(d, pr.email, 'welcome', { name: pr.first_name || (pr.full_name || '').split(' ')[0] }); }
         }
-        var changed = false;
-        CONTENT.concat(['confirmed']).forEach(function (k) { if (k in l && JSON.stringify(cur[k]) !== JSON.stringify(l[k])) { cur[k] = l[k]; if (k !== 'confirmed') changed = true; } });
-        // Edits to a listing that is live (or paused) go back to review, as on the real service.
+        var changed = false, onSearch = cur.status === 'live' || cur.status === 'paused';
+        // Only the free counts changed on a live or paused place: they show at once, if each is a sensible number.
+        if ('rooms' in l && onSearch && JSON.stringify(ECS.roomsNoCounts(cur.rooms)) === JSON.stringify(ECS.roomsNoCounts(l.rooms)) && !ECS.countsOk(l.rooms)) {
+          return fail(t('Rooms free must be a whole number from 0 to 200.'));
+        }
+        CONTENT.concat(['confirmed']).forEach(function (k) {
+          if (!(k in l) || JSON.stringify(cur[k]) === JSON.stringify(l[k])) return;
+          var countsOnly = k === 'rooms' && JSON.stringify(ECS.roomsNoCounts(cur[k])) === JSON.stringify(ECS.roomsNoCounts(l[k]));
+          cur[k] = l[k]; if (k !== 'confirmed' && !countsOnly) changed = true;
+        });
+        // Edits to a listing that is live (or paused) go back to review, as on the real service (a change to the free
+        // counts alone does not: see ECS.freeCounts).
         if (changed && (cur.status === 'live' || cur.status === 'paused')) { cur.status = 'review'; cur.submitted_at = now(); mail(d, u.email, 'listing-submitted', { listing_name: cur.name }); }
         cur.updated_at = now();
         save(d); return Promise.resolve(cur);

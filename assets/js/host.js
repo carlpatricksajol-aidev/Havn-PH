@@ -39,7 +39,7 @@
   }
   var GOOGLE_G = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 
-  HV.leave = function () { if (editor) { editor.destroy(); editor = null; } document.body.classList.remove('is-kz', 'is-kb'); };
+  HV.leave = function () { if (editor) { editor.destroy(); editor = null; } document.body.classList.remove('is-kz', 'is-kb', 'is-hzjob'); };
 
   /* ---------- Demo notice ---------- */
   HV.demoBar = function () {
@@ -309,9 +309,9 @@
   };
 
   /* ================= /host: the Keeper's home =================
-   * One page to run a place on ECStay: what needs the Keeper now, every listing with its numbers (views and saves
-   * in the last 30 days, renters who wrote), the renters' messages, and the plan. Four tabs, kept in the address
-   * (/host?tab=listings). People with no listing (renters) get a short account page instead. */
+   * One job at a time (Carl, 10 Dec 2026, "go with B"): four big buttons (Answer renters, Rooms free, My places, My
+   * account), each opening one screen for that one job, with Back to the four. The screen is kept in the address
+   * (/host?tab=rooms). People with no listing (renters) get a short account page instead. */
   var STATUS = {
     draft: { label: 'Draft', cls: 'st-draft' },
     review: { label: 'In review', cls: 'st-review', note: 'We\'re checking your listing and will email you when it\'s live.' },
@@ -325,7 +325,7 @@
     if (l.status === 'changes') return l.review_note || t('Please check your listing and send it again.');
     return STATUS[l.status] && STATUS[l.status].note ? t(STATUS[l.status].note) : '';
   }
-  var TABS = ['overview', 'listings', 'messages', 'account'];
+  var TABS = ['overview', 'answer', 'rooms', 'listings', 'messages', 'account'];
   var ORDER = { changes: 0, live: 1, review: 2, paused: 3, removed: 4, draft: 5 };
   var dash = null;
 
@@ -338,7 +338,6 @@
     return shortDate(d);
   }
   function initials(n) { return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join(''); }
-  function manilaHour() { return new Date(Date.now() + 8 * 36e5).getUTCHours(); }
   function dayKeys(n) { var out = []; for (var k = n - 1; k >= 0; k--) out.push(new Date(Date.now() + 8 * 36e5 - k * 864e5).toISOString().slice(0, 10)); return out; }
   function num(n) { return Number(n || 0).toLocaleString('en-PH'); }
 
@@ -377,7 +376,7 @@
   function loadDash(host, user) {
     return Promise.all([ECS.profile().catch(function () { return {}; }), ECS.myListings(), ECS.threads().catch(function () { return []; }), ECS.outbox().catch(function () { return []; }), ECS.replyQuota().catch(function () { return null; }), ECS.keeperStats().catch(function () { return []; }), ECS.myChecks().catch(function () { return []; })]).then(function (r) {
       var want = new URLSearchParams(location.search).get('tab');
-      var d = { host: host, user: user, p: r[0] || {}, ls: r[1] || [], out: r[3] || [], quota: r[4], tab: TABS.indexOf(want) >= 0 ? want : 'overview', filter: dash && dash.host === host ? dash.filter : 'all' };
+      var d = { host: host, user: user, p: r[0] || {}, ls: r[1] || [], out: r[3] || [], quota: r[4], tab: TABS.indexOf(want) >= 0 ? want : 'overview' };
       d.check = (r[6] || [])[0] || null;   // the latest ID check
       d.passed = ECS.idPassed(r[6]);       // the one that passed, if any: the mark can show
       var byId = {}; d.ls.forEach(function (l) { byId[l.id] = l; });
@@ -414,69 +413,62 @@
     }).catch(function (x) { host.innerHTML = HV.demoBar() + '<div class="host-wrap"><p class="host-error">' + esc(x.message) + '</p></div>'; });
   }
 
-  /* Keeper home, the Airbnb way (Carl, 10 Dec 2026: "go step 5"; Airbnb's hosting pages). On a computer the four
-   * sections are a plain menu in the site header (app.js draws it: Today, Listings, Messages, Account); on phones and
-   * tablets they stay in the bar at the bottom. White page, black text, thin lines, line icons, one evergreen button:
-   * no drawing, no Kapi, no boxes of numbers. Each thing is said once: what needs the Keeper is on Today, conversations
-   * are on Messages, the plan is on Account. Someone who came to list a place and has no listing yet gets a first-run
-   * page; renters keep their account page. New class names under .hz (the old .kx / .kh9 rules no longer match). */
-  var NAV = [['overview', 'house', 'Today'], ['listings', 'buildings', 'Listings'], ['messages', 'chat-circle-dots', 'Messages'], ['account', 'user-circle', 'Account']];
+  /* Keeper home: one job at a time (Carl, 10 Dec 2026: "go with B", from a board of two ways designed from what a
+   * Keeper does, after he found the step 5 page "not even user friendly"). The home is four big buttons, each saying
+   * where things stand: Answer renters, Rooms free, My places, My account. A button opens one screen for that one job,
+   * with Back to the four and the job's name at the top. No menu bar: every chat is one tap away from "Answer renters".
+   * A job opened from the home is a step in the browser's history, so a phone's own Back returns to the four buttons.
+   * White page, black text, line icons, one evergreen button per screen, no drawing, no Kapi. */
+  var JOBS = { answer: 'Answer renters', rooms: 'Rooms free', listings: 'My places', messages: 'All chats', account: 'My account' };
+  var lastJob = '';
   function waitingTitle(n) { return n === 1 ? t('1 renter is waiting for your reply.') : t('{n} renters are waiting for your reply.', { n: n }); }
   function paintDash() {
     var d = dash;
     if (!d.keeper && !d.firstRun) { paintRenter(); return; }
-    var first = d.firstRun && d.tab === 'overview', inbox = d.tab === 'messages';
-    var bar = NAV.map(function (o) {
-      var n = o[0] === 'messages' ? d.waiting.length : 0;
-      return '<button type="button" data-tab="' + o[0] + '"' + (d.tab === o[0] ? ' aria-current="page"' : '') + '>' + H.duo(o[1]) + '<span>' + esc(t(o[2])) + '</span>' +
-        (n ? '<b class="hz-n" title="' + esc(waitingTitle(n)) + '">' + n + '</b>' : '') + '</button>';
-    }).join('');
-    var body = first ? firstRun() : d.tab === 'listings' ? tabListings() : inbox ? tabMessages() : d.tab === 'account' ? tabAccount() : tabOverview();
+    var home = d.tab === 'overview', inbox = d.tab === 'messages';
+    var body = home ? (d.firstRun ? firstRun() : homeScreen()) : d.tab === 'answer' ? answerScreen() : d.tab === 'rooms' ? roomsScreen() :
+      d.tab === 'listings' ? placesScreen() : inbox ? '<div class="hz-inbox"></div>' : accountScreen();
+    document.body.classList.toggle('is-hzjob', !home);
     d.host.innerHTML = HV.demoBar() +
-      '<div class="hz hz-' + (first ? 'first' : d.tab) + '">' + (inbox ? body : '<div class="hz-in">' + body + '</div>') +
-        '<nav class="hz-bar" aria-label="' + esc(t('Keeper home')) + '">' + bar + '</nav>' +
+      '<div class="hz ' + (home ? 'hz-home' + (d.firstRun ? ' hz-first' : '') : 'hz-job hz-' + d.tab) + '">' +
+        (home ? '' : jobTop()) + (inbox ? body : '<div class="hz-in">' + body + '</div>') +
       '</div>';
     bindDash($('.hz', d.host));
-    HV.syncTabs();
     if (inbox && window.MsgView) { MsgView.render($('.hz-inbox', d.host), d.open || null, true, d.threads); d.open = null; }
+    // Back on the home: the keyboard is where it was, on the button of the job just left.
+    if (home && lastJob) { var b = $('[data-job="' + lastJob + '"]', d.host); lastJob = ''; if (b) b.focus({ preventScroll: true }); }
   }
-
-  /* The Keeper menu in the site header: the section shown is marked, and Messages carries the number of renters
-   * waiting. app.js draws the menu; this keeps it in step when a section is chosen on the page. */
-  HV.waiting = function () { return dash && dash.keeper ? dash.waiting.length : 0; };
-  HV.syncTabs = function () {
-    var home = /^\/host\/?$/.test(location.pathname), d = dash;
-    $$('.site-header [data-ktab]').forEach(function (a) {
-      var k = a.getAttribute('data-ktab'), on = home ? !!d && k === d.tab : k === 'account';
-      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-      if (k !== 'messages') return;
-      var n = HV.waiting(), b = $('.hz-n', a);
-      if (!n) { if (b) b.remove(); return; }
-      if (!b) { b = document.createElement('b'); b.className = 'hz-n'; a.appendChild(b); }
-      b.textContent = n; b.title = waitingTitle(n);
-    });
-  };
-  // A section chosen in the header menu while Keeper home is open changes in place (no reload), like the bottom bar.
-  document.addEventListener('click', function (e) {
-    var a = e.target.closest('.site-header [data-ktab]');
-    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (!dash || !/^\/host\/?$/.test(location.pathname) || !document.body.contains(dash.host) || !$('.hz', dash.host)) return;
-    e.preventDefault(); e.stopPropagation();
-    pickTab(a.getAttribute('data-ktab'), null);
-  }, true);
-  function pickTab(tab, from) {
-    var d = dash, was = d.tab;
+  // The top of a job's screen: Back to the four buttons, the job's name, and for renters "2 of 3".
+  function jobTop() {
+    var d = dash, pos = d.tab === 'answer' ? answerPos() : '';
+    return '<div class="hz-top">' +
+      '<button type="button" class="hz-backb" data-hzhome aria-label="' + esc(t('Back to Keeper home')) + '">' + H.icon('arrow-left') + '<span>' + esc(t('Keeper home')) + '</span></button>' +
+      '<h1 tabindex="-1">' + esc(t(JOBS[d.tab])) + '</h1>' +
+      '<span class="hz-pos">' + esc(pos) + '</span></div>';
+  }
+  function hzUrl(tab) { return '/host' + (tab === 'overview' ? '' : '?tab=' + tab); }
+  // Open a job. From the home it is a new step in the history; from another job (All chats) it takes that job's place.
+  function openJob(tab) {
+    var d = dash;
     if (TABS.indexOf(tab) < 0) return;
+    if (d.tab === 'overview') { history.pushState({ hz: 1 }, '', hzUrl(tab)); lastJob = tab; }
+    else history.replaceState(history.state, '', hzUrl(tab));
     d.tab = tab;
-    history.replaceState(history.state, '', '/host' + (d.tab === 'overview' ? '' : '?tab=' + d.tab));
-    // Coming back from Messages: read everything again, so a renter just answered is no longer shown as waiting.
-    if (d.keeper && was === 'messages' && d.tab !== 'messages') { loadDash(d.host, d.user); window.scrollTo(0, 0); return; }
+    if (tab === 'answer') d.ans = null;   // starts again from the first renter waiting
     paintDash();
     window.scrollTo(0, 0);
-    // Keyboard focus stays on the section just chosen, in the menu it was chosen from.
-    var on = from ? $('.hz-bar [aria-current="page"]', d.host) : $('.site-header [data-ktab][aria-current="page"]');
-    if (on) on.focus({ preventScroll: true });
+    var h = $('.hz-top h1', d.host); if (h) h.focus({ preventScroll: true });
   }
+  // Back to the four buttons, read again (a renter just answered is no longer waiting, a count just changed shows).
+  function goHome() {
+    if (history.state && history.state.hz) { history.back(); return; }   // the router paints the home again
+    lastJob = lastJob || dash.tab;
+    history.replaceState(history.state, '', '/host');
+    loadDash(dash.host, dash.user);
+    window.scrollTo(0, 0);
+  }
+  function pickTab(tab) { if (tab === 'overview') goHome(); else openJob(tab); }
+  HV.waiting = function () { return dash && dash.keeper ? dash.waiting.length : 0; };
 
   /* Renters (people with no listing who did not come to list a place): their account page, the Airbnb way (Carl,
    * 10 Dec 2026: "go step 4"; Airbnb's Trips + Account): "Your account" with who they are, the rooms they asked about
@@ -502,11 +494,7 @@
   function hzSec(title, inner, more, id) {
     return '<section class="hz-sec"><div class="hz-sec-h"><h2' + (id ? ' id="' + id + '"' : '') + '>' + esc(title) + '</h2>' + (more || '') + '</div>' + inner + '</section>';
   }
-  function hzMore(tab, label) { return '<button type="button" class="hz-more" data-tab="' + tab + '">' + esc(label) + '</button>'; }
-  function hzState(l) {
-    var st = STATUS[l.status] || STATUS.draft;
-    return '<span class="hz-st ' + st.cls + '"><i aria-hidden="true"></i>' + esc(t(st.label)) + '</span>';
-  }
+
   // The Keeper's own pages, as rows: an icon, what it is, a short line, an arrow.
   function linkRows(keeper) {
     var ROW_ICON = { '/host/profile': 'user-circle', '/messages': 'chat-circle-dots', '/listing-standards?from=keeper': 'seal-check', '/help?from=keeper': 'question', '/rooms': 'magnifying-glass', '/host/review': 'list-checks' };
@@ -550,73 +538,68 @@
       (ECS.mode === 'demo' ? outboxRows(dash.out) : '');
   }
 
-  /* ---- Today: a greeting and what is waiting in one line; renters waiting for an answer first, then the other things
-   * that need the Keeper, then the last 30 days as plain numbers, then the listings as rows. ---- */
-  function tabOverview() {
-    var d = dash, rows = [], named = {};
-    var h = manilaHour(), firstName = (d.p.first_name || splitName(d.p, d.user)[0] || '').trim();
-    var part = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
-    // The first thing waiting carries the screen's one evergreen button; the rest are outlined.
-    var tone = function () { return rows.length ? '' : ' hz-btn-main'; };
-    var go = function (href, label) { return '<a class="hz-btn' + tone() + '" href="' + esc(href) + '" data-link>' + esc(t(label)) + '</a>'; };
-    var row = function (lead, top, lines, btn) { rows.push('<li class="hz-row">' + lead + '<span class="hz-row-b">' + top + lines + '</span>' + btn + '</li>'); };
-    var ic = function (name) { return '<span class="hz-ic" aria-hidden="true">' + H.duo(name) + '</span>'; };
-    var nm = function (l) { return l.name || t('Untitled listing'); };
-    d.waiting.slice(0, 5).forEach(function (th) {
-      var last = th.msgs[th.msgs.length - 1], name = th.q.renter_name || t('Renter');
-      row('<span class="hz-av" aria-hidden="true">' + esc(initials(name)) + '</span>',
-        '<span class="hz-row-t"><b>' + esc(name) + '</b><time>' + esc(ago(last.created_at)) + '</time></span>',
-        '<small>' + esc(t('Asked about {room}', { room: th.room.name })) + '</small><span class="hz-row-q">' + esc(last.body || '') + '</span>',
-        '<button type="button" class="hz-btn' + tone() + '" data-thread="' + esc(th.q.id) + '">' + esc(t(th.q.locked ? 'Read' : 'Reply')) + '</button>');
-    });
-    d.ls.filter(function (l) { return l.status === 'changes'; }).forEach(function (l) {
-      named[l.id] = 1;
-      row(ic('warning-circle'), '<b>' + esc(t('{name} needs a few changes', { name: nm(l) })) + '</b>', '<span class="hz-row-q">' + esc(statusNote(l)) + '</span>', go('/host/edit/' + l.id, 'Update listing'));
-    });
-    d.drafts.filter(function (l) { return ECS.ready(l); }).slice(0, 2).forEach(function (l) {
-      named[l.id] = 1;
-      row(ic('paper-plane-tilt'), '<b>' + esc(t('{name} is ready to send', { name: nm(l) })) + '</b>', '<small>' + esc(t('All 6 steps are done. Send it for review.')) + '</small>', go('/host/edit/' + l.id + '?step=contact', 'Send for review'));
-    });
-    // A Keeper whose only listing is an unfinished draft: finishing it is the thing to do.
-    if (!d.main.length) d.drafts.filter(function (l) { return !ECS.ready(l); }).slice(0, 1).forEach(function (l) {
-      named[l.id] = 1;
-      row(ic('pencil-simple'), '<b>' + esc(t('Finish {name}', { name: nm(l) })) + '</b>', '<small>' + esc(figures(l, true)) + '</small>', go('/host/edit/' + l.id, 'Continue'));
-    });
-    // The Verified Keeper mark, while the Keeper's ID is not checked: a check that did not pass, or a Verified or Premium
-    // place that cannot show the mark yet.
-    if (!d.passed && !(d.check && d.check.status === 'waiting') && ownPlaces(d.ls).length) {
-      if (d.check && d.check.status === 'failed') row(ic('identification-card'), '<b>' + esc(t('Your ID check did not pass')) + '</b>', '<span class="hz-row-q">' + esc(d.check.reason || '') + '</span>', go('/host/verify', 'Send again'));
-      else d.ls.filter(function (l) { return ECS.markOn(l, true); }).slice(0, 1).forEach(function (l) {
-        row(ic('seal-check'), '<b>' + esc(t('Show the Verified Keeper mark on {name}', { name: nm(l) })) + '</b>', '<small>' + esc(t('Send your ID. We answer within 2 days.')) + '</small>', go('/host/verify', 'Send your ID'));
-      });
-    }
-    // A live place made before the new renter questions (concept round, 4 Dec): where an answer is missing, its page
-    // says "Ask the Keeper" and the filters on /rooms skip it. One row per place, the missing answers named.
-    d.ls.filter(function (l) { return l.status === 'live' && !named[l.id] && missingAnswers(l).length; }).slice(0, 2).forEach(function (l) {
-      var m = missingAnswers(l);
-      row(ic('chat-circle-dots'), '<b>' + esc(t('Renters want to know more about {name}', { name: nm(l) })) + '</b>',
-        '<small>' + esc(t('Not answered yet: {list}.', { list: m.map(function (x) { return t(x[1]); }).join(', ') })) + '</small>',
-        go('/host/edit/' + l.id + '?step=' + m[0][0], 'Answer them'));
-    });
-    if (!d.p.mobile) row(ic('phone'), '<b>' + esc(t('Add your mobile number')) + '</b>', '<small>' + esc(t('So we can reach you about your listings.')) + '</small>', go('/host/profile', 'Add'));
-
-    var n = d.waiting.length, wrote = 0, live = d.live.length > 0;
-    Object.keys(d.per).forEach(function (k) { wrote += d.per[k].msgs || 0; });
-    var fig = function (val, label) { return '<div><dd>' + esc(val) + '</dd><dt>' + esc(label) + '</dt></div>'; };
-    // A listing already named above (a draft to finish, changes to make) is not listed a second time.
-    var rest = d.main.concat(d.drafts).filter(function (l) { return !named[l.id]; }), show = rest.slice(0, 5);
-    return hzHead(firstName ? t(part + ', {name}', { name: firstName }) : t(part), esc(n ? waitingTitle(n) : t('No one is waiting.'))) +
-      liveNote() +
-      hzSec(t('Waiting for you'),
-        rows.length ? '<ul class="hz-list">' + rows.join('') + '</ul>' + (n > 5 ? '<p class="hz-mute">' + esc(waitingTitle(n)) + '</p>' : '')
-          : '<p class="hz-none">' + H.icon('check') + '<span><b>' + esc(t('No one is waiting.')) + '</b> ' +
-            esc(t(d.kt.length ? 'Every renter has your answer.' : 'When a renter asks about your live listing, the message shows here and we email you.')) + '</span></p>',
-        d.kt.length ? hzMore('messages', t('All messages')) : '') +
-      hzSec(t('Last 30 days'), '<dl class="hz-nums">' +
-          fig(live ? numf(d.views) : '–', t('Views')) + fig(live ? numf(d.saves) : '–', t('Saves')) + fig(numf(wrote), t('Renters who wrote')) + '</dl>' +
-        '<p class="hz-mute">' + esc(live ? t('A view is a renter opening your listing. Each renter counts once a day.') : t('Views and saves count once a listing is live.')) + '</p>') +
-      (show.length || !d.ls.length ? hzSec(t('Your listings'), show.length ? '<ul class="hz-list">' + show.map(function (l) { return listingRow(l); }).join('') + '</ul>' : emptyListings(),
-        rest.length > show.length || d.ls.length > 1 ? hzMore('listings', t('See all {n}', { n: d.ls.length })) : '') : '');
+  /* ---- The home: "Hi Maria", "What do you want to do?", the four jobs as big buttons (each says where things stand, so
+   * the home itself answers "does anything need me?"), a place's first days live under them, then the last 30 days in
+   * one line. ---- */
+  function joinAnd(xs) {
+    if (xs.length < 2) return xs[0] || '';
+    return xs.slice(0, -1).join(', ') + ' ' + t('and') + ' ' + xs[xs.length - 1];
+  }
+  // Free beds and rooms: a bedspace counts beds, a studio units, the other kinds rooms (the listing form's own words).
+  function unitKind(type) { return type === 'Bedspace' ? 'bed' : type === 'Studio' ? 'unit' : 'room'; }
+  function countWord(kind, n) { return n === 1 ? t('1 ' + kind) : t('{n} ' + kind + 's', { n: n }); }
+  function freeWord(type, n) { return t('{what} free', { what: countWord(unitKind(type), n) }); }
+  // The places renters can find (live) or that were on search and are paused: their free counts are the Keeper's to change.
+  function onSearch(l) { return l.status === 'live' || l.status === 'paused'; }
+  // "8 beds and 2 rooms": what is free in these rooms, added up by kind ('' when nothing is).
+  function kindsFree(rooms) {
+    var sum = { bed: 0, room: 0, unit: 0 };
+    rooms.forEach(function (r) { sum[unitKind(r.type)] += r.count || 0; });
+    return joinAnd(['bed', 'room', 'unit'].filter(function (k) { return sum[k] > 0; }).map(function (k) { return countWord(k, sum[k]); }));
+  }
+  function freeLine(ls) {
+    var rooms = [];
+    ls.filter(onSearch).forEach(function (l) { rooms = rooms.concat(l.rooms || []); });
+    if (!rooms.length) return '';
+    var what = kindsFree(rooms);
+    return what ? t('{what} free', { what: what }) : t('Full: nothing free');
+  }
+  function placesLine(ls) {
+    var n = function (s) { return ls.filter(function (l) { return l.status === s; }).length; };
+    var parts = [[n('live'), '1 live', '{n} live'], [n('paused'), '1 paused', '{n} paused'], [n('review'), '1 being checked', '{n} being checked'],
+      [n('changes'), '1 needs a fix', '{n} need a fix'], [n('draft'), '1 not sent', '{n} not sent']];
+    return parts.filter(function (p) { return p[0]; }).map(function (p) { return p[0] === 1 ? t(p[1]) : t(p[2], { n: p[0] }); }).join(' · ');
+  }
+  function planName(l) { return t(l.plan.charAt(0).toUpperCase() + l.plan.slice(1)); }
+  function idLine() {
+    var d = dash, c = d.check, ok = d.passed;
+    if (ok) return t('ID checked');
+    if (c && c.status === 'waiting') return t('ID sent, we answer by {day}', { day: answerBy(c.sent_at) });
+    if (c && c.status === 'failed') return t('ID check did not pass');
+    return t('ID not sent yet');
+  }
+  function homeScreen() {
+    var d = dash, firstName = (d.p.first_name || splitName(d.p, d.user)[0] || '').trim(), n = d.waiting.length;
+    var paid = d.ls.filter(function (l) { return ECS.planOn(l); })[0];
+    var job = function (tab, icon, title, line, badge) {
+      return '<li><button type="button" class="hz-jobb" data-tab="' + tab + '" data-job="' + tab + '">' +
+        '<span class="hz-jobb-ic" aria-hidden="true">' + H.duo(icon) + '</span>' +
+        '<span class="hz-jobb-b"><b>' + esc(title) + '</b><span>' + esc(line) + '</span></span>' +
+        (badge ? '<b class="hz-n" aria-hidden="true">' + badge + '</b>' : '') + H.icon('chev-right') + '</button></li>';
+    };
+    var answer = n === 1 ? t('1 renter is waiting') : n ? t('{n} renters are waiting', { n: n }) : t(d.kt.length ? 'No one is waiting' : 'No messages yet');
+    var acct = [paid ? t('{plan} plan', { plan: planName(paid) }) : t('Free plan')].concat(ownPlaces(d.ls).length ? [idLine()] : [], d.p.mobile ? [] : [t('Add your mobile number')]).join(' · ');
+    var wrote = 0; Object.keys(d.per).forEach(function (k) { wrote += d.per[k].msgs || 0; });
+    var one = function (x, a, b) { return x === 1 ? t(a) : t(b, { n: numf(x) }); };
+    return '<header class="hz-hi"><h1>' + esc(firstName ? t('Hi {name}', { name: firstName }) : t('Hi')) + '</h1><p>' + esc(t('What do you want to do?')) + '</p></header>' +
+      '<ul class="hz-jobs">' +
+        job('answer', 'chat-circle-dots', t('Answer renters'), answer, n) +
+        job('rooms', 'bed', t('Rooms free'), freeLine(d.ls) || t('Shows once a place is live')) +
+        job('listings', 'buildings', t('My places'), placesLine(d.ls) || t('Add your first place')) +
+        job('account', 'user-circle', t('My account'), acct) +
+      '</ul>' + liveNote() +
+      '<p class="hz-30">' + (d.live.length ? '<b>' + esc(t('Last 30 days:')) + '</b> ' + esc([one(d.views, '1 view', '{n} views'), one(d.saves, '1 save', '{n} saves'), one(wrote, '1 renter wrote', '{n} renters wrote')].join(' · '))
+        : esc(t('Views and saves count once a listing is live.'))) + '</p>';
   }
   /* "Your listing is live": once per place, in its first 14 days live, with the two things a Keeper does next (see it as
      renters do, share the link). Closing it, or using either button, keeps it closed on this device. No Kapi here now
@@ -636,13 +619,8 @@
   // The renter questions a listing has not answered, in form order: [the form step, what is missing].
   function missingAnswers(l) { return ECS.missingAnswers(l); }
   function numf(n) { return Number(n || 0).toLocaleString('en-PH'); }
-  function emptyListings() {
-    return '<p class="hz-none"><span>' + esc(t('You have no listing yet.')) + ' <a href="/host/new" data-link>' + esc(t('Add a listing')) + '</a></span></p>';
-  }
 
-  /* ---- A listing. Today: a row (photo, name, where it stands, how it is doing). Listings: a card the way renters see
-   * it, the photo on top with where it stands on it, and what can be done with it; the first listing that needs the
-   * Keeper carries the evergreen button. ---- */
+  /* ---- A listing: what to say about it and where its form opens. ---- */
   function nextStep(l) { var s = ECS.STEPS.filter(function (x) { return !x.done(l); })[0]; return s ? s.label : ''; }
   function figures(l, full) {
     var x = dash.per[l.id] || {}, one = function (n, a, b) { return n === 1 ? t(a) : t(b, { n: numf(n) }); };
@@ -654,94 +632,252 @@
   }
   function needsKeeper(l) { return l.status === 'draft' || l.status === 'changes'; }
   function editHref(l) { return '/host/edit/' + l.id + (l.status === 'draft' && ECS.ready(l) ? '?step=contact' : ''); }
-  function listingRow(l) {
-    var cover = l.photos && l.photos[0], fig = figures(l, false);
-    return '<li><a class="hz-lrow" href="' + editHref(l) + '" data-link>' +
-      '<span class="hz-pic">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : H.icon('image')) + '</span>' +
-      '<span class="hz-row-b"><span class="hz-row-t"><b>' + esc(l.name || t('Untitled listing')) + '</b></span>' + hzState(l) +
-        (fig ? '<small>' + esc(fig) + '</small>' : '') + '</span>' + H.icon('chev-right') + '</a></li>';
+  /* ---- Answer renters: one renter at a time. Their message (and the last few in the chat), then ready answers written
+   * from the Keeper's own listing, or their own words; Send; "Sent to Jessa", then the next renter. ---- */
+  function ans() {
+    var d = dash;
+    if (!d.ans) d.ans = { queue: d.waiting.map(function (th) { return th.q.id; }), done: {}, just: '', mode: '', text: '', note: '', err: '' };
+    return d.ans;
   }
-  function listingCard(l, lead) {
-    var cover = l.photos && l.photos[0], price = ECS.priceFrom(l), name = l.name || t('Untitled listing'), href = editHref(l);
-    var fig = needsKeeper(l) || l.status === 'paused' || l.status === 'removed' ? figures(l, true) : l.status === 'live' ? figures(l, false) : '';
-    var meta = [l.area, price ? t('{p} a month', { p: H.priceText ? H.priceText(l) : H.peso(price) }) : ''].filter(Boolean).join(' · ');
-    var main = l.status === 'draft' ? (ECS.ready(l) ? 'Send for review' : 'Continue') : l.status === 'changes' ? 'Update listing' : 'Edit';
-    // a live place with renter questions not answered: its page says "Ask the Keeper" there, and the filters skip it
+  function threadOf(id) { return dash.kt.filter(function (th) { return th.q.id === id; })[0] || null; }
+  function curThread() { var a = ans(); for (var i = 0; i < a.queue.length; i++) if (!a.done[a.queue[i]]) return threadOf(a.queue[i]); return null; }
+  function leftCount() { var a = ans(); return a.queue.filter(function (id) { return !a.done[id]; }).length; }
+  function answerPos() {
+    var a = ans(), n = a.queue.length;
+    return n > 1 && !a.just && curThread() ? t('{i} of {n}', { i: n - leftCount() + 1, n: n }) : '';
+  }
+  function firstOf(name) { return String(name || t('Renter')).trim().split(/\s+/)[0]; }
+  function locked(th) { return th.role === 'keeper' && th.q.answered === false && !th.q.paid && !!th.q.locked; }
+
+  /* Ready answers for a renter's first message, written from the listing: the price and the money to move in, and
+   * whether the room asked about is still free (from the counts kept on "Rooms free"). The room is the one the message
+   * names, else the only one; when it names none, every room. Price first when the renter asked about money. The
+   * Keeper can change every word before sending. */
+  var ASKS_MONEY = /how much|magkano|price|presyo|\brate\b|deposit|advance|bayad|₱|\bphp\b|monthly|per month/i;
+  var ROOM_WORDS = { 'Bedspace': /bed ?space|\bbeds?\b|kama/i, 'Shared room': /shared|sharing/i, 'Private room': /private|solo|own room|sariling kwarto/i, 'Studio': /studio|\bunit\b/i };
+  function roomName(type) { var s = t(type); return HAVN_I18N.get() === 'en' ? s.toLowerCase() : s; }
+  function monthsOf(n, what) { return n === 1 ? t('1 month ' + what) : t('{n} months ' + what, { n: n }); }
+  function moveIn(r, l) {
+    var adv = r.advance != null ? r.advance : (l.advance_months || 0), dep = r.deposit != null ? r.deposit : (l.deposit_months || 0);
+    return { adv: adv, dep: dep, total: (r.price || 0) * (adv + dep) };
+  }
+  function moneyLine(r, l) {
+    var m = moveIn(r, l);
+    return t('The {room} is {price} a month.', { room: roomName(r.type), price: H.peso(r.price) }) + ' ' + (m.adv + m.dep
+      ? t('To move in: {terms}, {total} in all.', { terms: joinAnd([m.adv ? monthsOf(m.adv, 'advance') : t('no advance'), m.dep ? monthsOf(m.dep, 'deposit') : t('no deposit')]), total: H.peso(m.total) })
+      : t('Nothing to pay before moving in but the first month.'));
+  }
+  function billsLine(l) {
+    var b = l.bills || {}, N = { electric: 'electricity', water: 'water', wifi: 'Wi-Fi' }, inc = [], out = [];
+    var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+    ['electric', 'water', 'wifi'].forEach(function (k) {
+      if (b[k] === 'included') inc.push(t(N[k]));
+      else if (b[k] === 'meter') out.push(cap(t('{x} is on its own meter.', { x: t(N[k]) })));
+      else if (b[k] === 'shared') out.push(cap(t('{x} is split among the tenants.', { x: t(N[k]) })));
+    });
+    return (inc.length ? [cap(t(inc.length === 1 ? '{x} is included.' : '{x} are included.', { x: joinAnd(inc) }))] : []).concat(out).join(' ');
+  }
+  function readyAnswers(th) {
+    var l = dash.ls.filter(function (x) { return x.id === th.q.listing_id; })[0];
+    var full = { label: t('Sorry, it\'s full'), hint: t('Offers to message them when one opens'), text: t('Thanks for asking! It is full for now. I can message you when one opens.') };
+    if (!l || !(l.rooms || []).length) {   // a conversation with no listing of the Keeper's behind it (the demo's example)
+      return [{ label: t('Yes, it\'s still free'), hint: t('Asks when they want to come and see it'), text: t('Yes, it\'s still available. When would you like to see it?') },
+        { label: full.label, hint: full.hint, text: t('Thanks for asking! It\'s taken for now, but I can tell you when a room opens.') }];
+    }
+    var msg = th.msgs[0] ? th.msgs[0].body || '' : '', rooms = l.rooms;
+    var named = rooms.filter(function (r) { return ROOM_WORDS[r.type] && ROOM_WORDS[r.type].test(msg); });
+    var r = named.length === 1 ? named[0] : rooms.length === 1 ? rooms[0] : null;
+    var free = (r ? [r] : rooms).filter(function (x) { return x.count > 0; });
+    var come = ' ' + t('When would you like to come and see it?');
+    var yes = !free.length ? full : r
+      ? { label: t('Yes, it\'s still free'), hint: t('Asks when they want to come and see it'), text: (r.type === 'Bedspace' ? t('Yes, a bed is still free.') : t('Yes, a {room} is still free.', { room: roomName(r.type) })) + come }
+      : { label: t('Yes, there is still room'), hint: t('Asks when they want to come and see it'),
+          text: t('Yes, we still have {what}.', { what: t('{what} free', { what: kindsFree(free) }) }) + come };
+    var priced = (r ? [r] : rooms).filter(function (x) { return x.price; }), bills = billsLine(l), list = [yes];
+    if (priced.length) {
+      var m = r ? moveIn(r, l) : null;
+      var price = { label: t('Send the price and move-in'), note: t('Written from your listing. Change anything you like.'),
+        hint: r ? (m.adv + m.dep ? t('{price} a month, {total} to move in', { price: H.peso(r.price), total: H.peso(m.total) }) : t('{price} a month', { price: H.peso(r.price) }))
+          : t('All {n} kinds of room, with the money to move in', { n: priced.length }),
+        text: priced.map(function (x) { return moneyLine(x, l); }).join(' ') + (bills ? ' ' + bills : '') };
+      if (ASKS_MONEY.test(msg)) list.unshift(price); else list.push(price);
+    }
+    return list;
+  }
+  function answerScreen() {
+    var d = dash, a = ans(), th = curThread();
+    var seeAll = d.kt.length ? '<button type="button" class="hz-linkb hz-all" data-tab="messages">' + esc(t('See all chats')) + '</button>' : '';
+    var big = function (attr, label) { return '<button type="button" class="hz-btn hz-btn-main hz-btn-lg hz-wide" ' + attr + '>' + esc(label) + '</button>'; };
+    if (a.just) {
+      var nx = curThread(), left = leftCount();
+      return '<div class="hz-done" role="status">' + H.duo('check-circle') + '<p class="hz-done-t" tabindex="-1">' + esc(t('Sent to {name}', { name: a.just })) + '</p>' +
+        '<p>' + esc(left === 0 ? t('That was the last one.') : left === 1 ? t('1 more renter is waiting.') : t('{n} more renters are waiting.', { n: left })) + '</p>' +
+        (nx ? big('data-next', t('Next: {name}', { name: firstOf(nx.q.renter_name) })) : big('data-hzhome', t('Back home'))) + '</div>' + seeAll;
+    }
+    if (!th) {
+      return '<div class="hz-done" role="status">' + H.duo('check-circle') + '<p class="hz-done-t" tabindex="-1">' + esc(t(a.queue.length ? 'Everyone has an answer' : 'No one is waiting')) + '</p>' +
+        '<p>' + esc(t('When a renter writes, they show up here first.')) + '</p>' + big('data-hzhome', t('Back home')) + '</div>' + seeAll;
+    }
+    var name = th.q.renter_name || t('Renter'), first = firstOf(name), fresh = !th.msgs.some(function (m) { return m.sender_role === 'keeper'; });
+    var shown = th.msgs.slice(-3), skip = leftCount() > 1 ? '<button type="button" class="hz-linkb" data-skip>' + esc(t('Skip for now')) + '</button>' : '';
+    var who = '<div class="hz-who"><span class="hz-av" aria-hidden="true">' + esc(initials(name)) + '</span><div><b>' + esc(name) + '</b><small>' +
+        esc([th.room.name, th.q.move_in ? t('Move-in: {m}', { m: th.q.move_in }) : ''].filter(Boolean).join(' · ')) + '</small></div></div>' +
+      (th.msgs.length > shown.length ? '<p class="hz-mute">' + esc(t('Earlier messages are in the chat.')) + '</p>' : '') +
+      '<ol class="hz-msgs">' + shown.map(function (m) {
+        var me = m.sender_role === 'keeper';
+        return '<li class="hz-msg' + (me ? ' is-me' : '') + '"><span class="x-sr">' + esc(me ? t('You') : first) + ': </span><p>' + esc(m.body || '') + '</p><time>' + esc(ago(m.created_at)) + '</time></li>';
+      }).join('') + '</ol>';
+    if (locked(th)) {
+      return who + '<div class="hz-lock"><h2>' + esc(t('You have answered 5 new renters this month')) + '</h2>' +
+        '<p>' + esc(t('The Free plan covers 5 new renters a month. You can answer {name} from {date}, or today on a paid plan.', { name: name, date: ECS.quotaResets() })) + '</p>' +
+        '<a class="hz-btn" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div>' + skip + seeAll;
+    }
+    var picking = fresh && !a.mode, body;
+    if (picking) {
+      body = '<h2 class="hz-lbl">' + esc(t('Pick an answer')) + '</h2><div class="hz-picks">' + readyAnswers(th).map(function (c, i) {
+        return '<button type="button" class="hz-pick" data-ready="' + i + '"><b>' + esc(c.label) + '</b><span>' + esc(c.hint) + '</span></button>';
+      }).join('') + '</div><button type="button" class="hz-linkb" data-own>' + esc(t('Write my own answer')) + '</button>';
+    } else {
+      var q = d.quota, gated = th.q.answered === false && !th.q.paid && d.onFree && q, left2 = gated ? Math.max(0, q.limit - q.used) : null;
+      body = '<label class="hz-lbl" for="hz-reply">' + esc(a.note || t(a.mode === 'pick' ? 'Change anything you like before you send.' : 'Your answer')) + '</label>' +
+        '<textarea id="hz-reply" rows="6" maxlength="2000">' + esc(a.text) + '</textarea>' +
+        '<p class="hz-err" role="alert"' + (a.err ? '' : ' hidden') + '>' + esc(a.err) + '</p>' +
+        big('data-send' + (a.text.trim() ? '' : ' disabled'), t('Send to {name}', { name: first })) +
+        (left2 != null ? '<p class="hz-mute">' + esc(left2 === 1 ? t('On the Free plan you can still answer 1 new renter this month.') : t('On the Free plan you can still answer {n} new renters this month.', { n: left2 })) + '</p>' : '') +
+        (fresh ? '<button type="button" class="hz-linkb" data-unpick>' + esc(t('Pick another answer')) + '</button>' : '');
+    }
+    return who + body + skip + seeAll;
+  }
+  function paintAnswer(focus) {
+    paintDash();
+    var el = focus === 'text' ? $('#hz-reply', dash.host) : $('.hz-done-t', dash.host) || $('.hz-top h1', dash.host);
+    if (!el) return;
+    el.focus({ preventScroll: focus !== 'text' });
+    if (focus === 'text') { var n = el.value.length; el.setSelectionRange(n, n); }
+  }
+  function sendAnswer(btn) {
+    var d = dash, a = ans(), th = curThread(), body = (a.text || '').trim();
+    if (!th || !body) return;
+    busy(btn, true, t('Sending'));
+    ECS.sendReply(th.q.id, 'keeper', body).then(function () {
+      a.done[th.q.id] = 'sent'; a.just = firstOf(th.q.renter_name); a.mode = ''; a.text = ''; a.note = ''; a.err = '';
+      if (d.quota && th.q.answered === false) d.quota.used++;
+      paintAnswer();
+    }).catch(function (x) { a.err = x.message || t('Something went wrong. Please try again.'); paintAnswer('text'); });
+  }
+
+  /* ---- Rooms free: each live place, each kind of room with - and +. Each tap saves on its own (a short wait first, so
+   * quick taps make one save) and says what renters now see. Once supabase/pending/20261210120000_free_counts.sql is in,
+   * the place stays on search with no new check (ECS.freeCounts); before that the screen says the truth. ---- */
+  function roomsScreen() {
+    var d = dash, on = d.ls.filter(onSearch), later = d.ls.filter(function (l) { return l.status === 'review' || l.status === 'changes'; });
+    var done = '<button type="button" class="hz-btn hz-btn-main hz-btn-lg hz-wide" data-hzhome>' + esc(t('Done')) + '</button>';
+    if (!on.length) return '<p class="hz-none"><span><b>' + esc(t('Nothing to change yet.')) + '</b> ' + esc(t('Free beds and rooms show here once a place is live.')) + '</span></p>' + done;
+    return '<p class="hz-note">' + esc(ECS.freeCounts() ? t('Each tap saves right away. Your place stays on search, with no new check.') : t('For now each change sends the place to our team to check again, up to 1 day.')) + '</p>' +
+      on.map(function (l) {
+        var cover = l.photos && l.photos[0];
+        return '<section class="hz-place" aria-labelledby="hzp-' + esc(l.id) + '"><div class="hz-place-h"><span class="hz-pic">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : H.icon('image')) + '</span>' +
+          '<div><h2 id="hzp-' + esc(l.id) + '">' + esc(l.name || t('Untitled listing')) + '</h2><small>' + esc([t(l.status === 'paused' ? 'Paused, not on search' : 'On search'), l.area].filter(Boolean).join(' · ')) + '</small></div></div>' +
+          '<ul class="hz-counts">' + (l.rooms || []).map(function (r, i) { return countRow(l, r, i); }).join('') + '</ul></section>';
+      }).join('') +
+      later.map(function (l) { return '<p class="hz-mute">' + esc(t('{name} shows here once it is live.', { name: l.name || t('Untitled listing') })) + '</p>'; }).join('') + done;
+  }
+  function seeLine(r) { return t('Renters see: {what}', { what: r.count > 0 ? freeWord(r.type, r.count) : t('Full') }); }
+  function countRow(l, r, i) {
+    var id = 'hzc-' + l.id + '-' + i, n = r.count || 0, rn = t(r.type);
+    var step = function (by, icon, label, off) {
+      return '<button type="button" class="hz-step" data-cnt="' + by + '" aria-label="' + esc(t(label, { room: rn })) + '" aria-disabled="' + off + '">' + H.duo(icon) + '</button>';
+    };
+    return '<li class="hz-count" data-room="' + esc(l.id) + '|' + i + '">' +
+      '<div class="hz-count-b"><b id="' + esc(id) + '">' + esc(rn) + '</b><small>' + esc(t('{p} a month', { p: H.peso(r.price) })) + '</small><span class="hz-see">' + esc(seeLine(r)) + '</span></div>' +
+      step(-1, 'minus', '{room}: one fewer free', n <= 0) +
+      '<output class="hz-cnt" aria-labelledby="' + esc(id) + '">' + n + '</output>' +
+      step(1, 'plus', '{room}: one more free', n >= ECS.COUNT_MAX) + '</li>';
+  }
+  var countWait = {};
+  function stepCount(btn) {
+    if (btn.getAttribute('aria-disabled') === 'true') return;
+    var row = btn.closest('[data-room]'), k = row.getAttribute('data-room').split('|');
+    var l = dash.ls.filter(function (x) { return x.id === k[0]; })[0], r = l && l.rooms && l.rooms[+k[1]];
+    if (!r) return;
+    var n = Math.max(0, Math.min(ECS.COUNT_MAX, (r.count || 0) + (+btn.getAttribute('data-cnt'))));
+    if (n === r.count) return;
+    r.count = n;
+    $('.hz-cnt', row).textContent = n;
+    $('.hz-see', row).textContent = seeLine(r);
+    $('[data-cnt="-1"]', row).setAttribute('aria-disabled', String(n <= 0));
+    $('[data-cnt="1"]', row).setAttribute('aria-disabled', String(n >= ECS.COUNT_MAX));
+    clearTimeout(countWait[l.id]);
+    countWait[l.id] = setTimeout(function () { saveCounts(l, r); }, 450);
+  }
+  function saveCounts(l, r) {
+    var d = dash;
+    ECS.saveListing({ id: l.id, rooms: l.rooms.map(function (x) { return Object.assign({}, x); }) }).then(function (x) {
+      if (x && x.status && x.status !== l.status) {   // a database without free counts sent it back to review
+        l.status = x.status; H.toast(t('Saved. Our team checks it again before renters see it.'));
+        if (dash === d) paintDash();
+        return;
+      }
+      H.toast(t('Saved. {room}: {what}.', { room: t(r.type), what: r.count > 0 ? freeWord(r.type, r.count) : t('Full') }));
+    }).catch(function (x) { H.toast(x.message || t('Something went wrong. Please try again.')); if (dash === d) loadDash(d.host, d.user); });
+  }
+
+  /* ---- My places: every place with where it stands in plain words and the one thing to do with it; the first place that
+   * needs the Keeper carries the evergreen button. ---- */
+  var PLACE_STATE = { live: 'Live on search', paused: 'Paused, not on search', review: 'Being checked', changes: 'Needs a fix', draft: 'Not sent yet', removed: 'Removed' };
+  function placesScreen() {
+    var d = dash, list = d.main.concat(d.drafts), lead = list.filter(needsKeeper)[0];
+    var add = '<a class="hz-btn hz-btn-lg hz-wide" href="/host/new" data-link>' + H.icon('plus') + '<span>' + esc(t(list.length ? 'Add another place' : 'Add your boarding house')) + '</span></a>';
+    if (!list.length) return '<p class="hz-none"><span>' + esc(t('You have no listing yet.')) + '</span></p>' + add;
+    return '<ul class="hz-places">' + list.map(function (l) { return placeRow(l, l === lead); }).join('') + '</ul>' + add;
+  }
+  function placeRow(l, lead) {
+    var cover = l.photos && l.photos[0], name = l.name || t('Untitled listing'), href = editHref(l), st = STATUS[l.status] || STATUS.draft;
     var miss = l.status === 'live' ? missingAnswers(l) : [];
-    var act = function (attr, icon, label) { return '<button type="button" class="hz-act" ' + attr + ' aria-label="' + esc(t(label) + ': ' + name) + '">' + H.duo(icon) + '<span>' + esc(t(label)) + '</span></button>'; };
-    return '<li class="hz-card" data-status="' + esc(l.status || 'draft') + '">' +
-      '<a class="hz-card-a" href="' + href + '" data-link>' +
-        '<span class="hz-card-pic">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : H.icon('image')) + hzState(l) + '</span>' +
-        '<b class="hz-card-t">' + esc(name) + '</b>' +
-        '<span class="hz-card-m">' + esc(meta || t('No details yet')) + '</span>' +
-        (fig ? '<span class="hz-card-f">' + esc(fig) + '</span>' : '') +
-      '</a>' +
-      (miss.length ? '<p class="hz-ask">' + H.duo('chat-circle-dots') + '<span>' + esc(t('Not answered yet: {list}.', { list: miss.map(function (x) { return t(x[1]); }).join(', ') })) +
-        ' <a href="/host/edit/' + l.id + '?step=' + miss[0][0] + '" data-link>' + esc(t('Answer them')) + '</a></span></p>' : '') +
-      '<div class="hz-card-do">' +
-        (l.status === 'paused' ? '<button type="button" class="hz-btn" data-unpause="' + l.id + '">' + esc(t('Show again')) + '</button><a class="hz-act" href="' + href + '" data-link>' + H.duo('pencil-simple') + '<span>' + esc(t('Edit')) + '</span></a>' :
-          '<a class="hz-btn' + (lead ? ' hz-btn-main' : '') + '" href="' + href + '" data-link>' + esc(t(main)) + '</a>') +
-        (l.status === 'live' ? act('data-go="/room/' + l.id + '?mine=1"', 'eye', 'See it as a renter') + act('data-copy="/room/' + l.id + '"', 'copy', 'Copy link') + act('data-pause="' + l.id + '"', 'timer', 'Pause') : '') +
-        (l.status === 'draft' ? act('data-del="' + l.id + '"', 'x-circle', 'Delete draft') : '') +
+    var note = l.status === 'changes' ? t('Our team asked: {note}', { note: statusNote(l) }) : l.status === 'review' ? t('We are checking it now. You will get an email within 1 day.')
+      : l.status === 'draft' || l.status === 'removed' ? figures(l, true) : l.status === 'live' ? figures(l, false) : '';
+    var main = function (label, attrs) { return '<a class="hz-btn' + (lead ? ' hz-btn-main' : '') + '" href="' + href + '" data-link' + (attrs || '') + '>' + esc(t(label)) + '</a>'; };
+    var small = function (attr, label) { return '<button type="button" class="hz-linkb" ' + attr + ' aria-label="' + esc(t(label) + ': ' + name) + '">' + esc(t(label)) + '</button>'; };
+    var acts = l.status === 'live' ? main('Edit') + small('data-go="/room/' + l.id + '?mine=1"', 'See it as a renter') + small('data-pause="' + l.id + '"', 'Pause')
+      : l.status === 'paused' ? '<button type="button" class="hz-btn" data-unpause="' + l.id + '">' + esc(t('Show again')) + '</button><a class="hz-linkb" href="' + href + '" data-link>' + esc(t('Edit')) + '</a>'
+      : l.status === 'changes' ? main('Fix it')
+      : l.status === 'draft' ? main(ECS.ready(l) ? 'Send for review' : 'Continue') + small('data-del="' + l.id + '"', 'Delete draft') : '';
+    return '<li class="hz-prow" data-status="' + esc(l.status || 'draft') + '">' +
+      '<span class="hz-pic">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : H.duo('buildings')) + '</span>' +
+      '<div class="hz-prow-b"><h2>' + esc(name) + '</h2>' +
+        '<span class="hz-st ' + st.cls + '"><i aria-hidden="true"></i>' + esc(t(PLACE_STATE[l.status] || PLACE_STATE.draft)) + '</span>' +
+        (note ? '<p>' + esc(note) + '</p>' : '') +
+        (miss.length ? '<p class="hz-ask">' + esc(t('Not answered yet: {list}.', { list: miss.map(function (x) { return t(x[1]); }).join(', ') })) +
+          ' <a href="/host/edit/' + l.id + '?step=' + miss[0][0] + '" data-link>' + esc(t('Answer them')) + '</a></p>' : '') +
+        (acts ? '<div class="hz-prow-do">' + acts + '</div>' : '') +
       '</div></li>';
   }
-  function tabListings() {
-    var d = dash, F = [['all', 'All'], ['live', 'Live'], ['review', 'In review'], ['changes', 'Needs changes'], ['paused', 'Paused'], ['draft', 'Drafts']];
-    var n = function (k) { return k === 'all' ? d.ls.length : d.ls.filter(function (l) { return l.status === k; }).length; };
-    if (d.filter !== 'all' && !n(d.filter)) d.filter = 'all';
-    // One listing per boarding house: a second listing is for another place, so this is a quiet button beside the title.
-    var head = '<header class="hz-head hz-head-row"><h1>' + esc(t('Listings')) + '</h1>' +
-      (d.ls.length ? '<a class="hz-btn" href="/host/new" data-link>' + H.icon('plus') + '<span>' + esc(t('Add another place')) + '</span></a>' : '') + '</header>';
-    if (!d.ls.length) return head + emptyListings();
-    var chips = F.filter(function (f) { return f[0] === 'all' || n(f[0]); });
-    var list = d.main.concat(d.drafts).filter(function (l) { return d.filter === 'all' || l.status === d.filter; });
-    var lead = list.filter(needsKeeper)[0];
-    return head +
-      (chips.length > 2 ? '<div class="hz-chips" role="group" aria-label="' + esc(t('Show')) + '">' + chips.map(function (f) { return '<button type="button" aria-pressed="' + (d.filter === f[0]) + '" data-filter="' + f[0] + '">' + esc(t(f[1])) + ' <span>' + n(f[0]) + '</span></button>'; }).join('') + '</div>' : '') +
-      '<ul class="hz-cards">' + list.map(function (l) { return listingCard(l, l === lead); }).join('') + '</ul>';
-  }
 
-  /* ---- Messages: the whole inbox, right here (list, conversation, reply) ---- */
-  function tabMessages() { return '<div class="hz-inbox"></div>'; }
-
-  /* ---- Account, like Airbnb's account page: who is signed in, the plan, the Verified Keeper mark, then the Keeper's
-   * own pages as rows. ---- */
-  function planBlock() {
-    var d = dash, paid = d.ls.filter(function (l) { return ECS.planOn(l); });
-    var used = d.onFree ? Math.min(d.quota.used, d.quota.limit) : 0;
+  /* ---- My account: who is signed in, then one row per thing, each with where it stands: details, the ID check behind
+   * the Verified Keeper mark, the plan, the language, standards and Help, and Log out. ---- */
+  function accountScreen() {
+    var d = dash, name = d.p.full_name || d.user.name || '', mail = d.p.email || d.user.email || '', tl = HAVN_I18N.get() === 'tl';
+    var paid = d.ls.filter(function (l) { return ECS.planOn(l); });
     var until = function (l) { return new Date(l.plan_until + 'T12:00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }); };
-    var rows = paid.map(function (l) {
-      return '<div><dt>' + esc(l.name || t('Untitled listing')) + '</dt><dd>' + esc(t('{plan} plan until {date}', { plan: t(l.plan.charAt(0).toUpperCase() + l.plan.slice(1)), date: until(l) })) + '</dd></div>';
-    }).join('');
-    var free = d.onFree ? '<div class="hz-plan-free"><dt>' + esc(t('Free plan')) + '</dt><dd>' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) +
-        '<span class="hz-meter" aria-hidden="true">' + Array.apply(null, Array(d.quota.limit)).map(function (x, i) { return '<i' + (i < used ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' +
-        '<small>' + esc(t('Starts again on {date}.', { date: ECS.quotaResets() })) + '</small></dd></div>'
-      : paid.length ? '' : '<div class="hz-plan-free"><dt>' + esc(t('Free plan')) + '</dt><dd><small>' + esc(t('One place listed and searchable, 5 photos, and answers to 5 new renters a month. No payment, no time limit.')) + '</small></dd></div>';
-    return hzSec(t('Your plan'), '<dl class="hz-dl">' + rows + free + '</dl>', '<a class="hz-more" href="/host/plans" data-link>' + esc(t('See plans')) + '</a>');
-  }
-  /* The Verified Keeper mark: where the ID check stands, one action, and the mark the way renters see it. */
-  function checkBlock() {
-    var d = dash, c = d.check, ok = d.passed, places = ownPlaces(d.ls), on = places.filter(function (l) { return ECS.markOn(l, true); });
-    var title, text;
-    if (ok) { title = t('Your ID is checked.'); text = t('Checked on {date}.', { date: longDay(ok.decided_at) }) + ' ' + (on.length
-      ? t('The mark shows on {names}.', { names: on.map(function (l) { return l.name || t('Untitled listing'); }).join(', ') })
-      : t('The mark shows on each place you put on the Verified or Premium plan.')); }
-    else if (c && c.status === 'waiting') { title = t('We have your ID.'); text = t('Sent on {date}. We will answer by {day}.', { date: longDay(c.sent_at), day: answerBy(c.sent_at) }); }
-    else if (c && c.status === 'failed') { title = t('Your last check did not pass.'); text = c.reason || ''; }
-    else { title = t('Your ID is not checked yet.'); text = t('Renters see the mark on places whose Keeper we checked. Send your ID; we answer within 2 days. The mark shows on your places on the Verified or Premium plan.'); }
-    var can = !ok && !(c && c.status === 'waiting') && places.length > 0;
-    var sample = places.length ? (places.filter(function (l) { return l.status === 'live'; })[0] || places[0]).name : '';
-    return hzSec(t('Verified Keeper mark'),
-      '<div class="hz-mark"><div class="hz-mark-b"><p><b>' + esc(title) + '</b> ' + esc(text) + '</p>' +
-        (can ? '<a class="hz-btn" href="/host/verify" data-link>' + esc(t(c && c.status === 'failed' ? 'Send again' : 'Send your ID')) + '</a>' : '') + '</div>' +
-        (places.length ? '<div class="hz-seen" aria-hidden="true"><small>' + esc(t('How renters see it')) + '</small><p><b>' + esc(sample || t('Your place')) + '</b><span class="hz-seal">' + H.duo('seal-check') + '</span></p></div>' : '') +
-      '</div>');
-  }
-  function tabAccount() {
-    var d = dash, name = d.p.full_name || d.user.name || '', mail = d.p.email || d.user.email || '';
-    return hzHead(t('Account'), [name ? '<b>' + esc(name) + '</b>' : '', esc(mail)].filter(Boolean).join(', ')) +
-      planBlock() + checkBlock() + hzSec(t('Your account'), linkRows(true)) +
-      (ECS.mode === 'demo' ? outboxRows(d.out) : '');
+    var plan = paid.length ? paid.map(function (l) { return (l.name || t('Untitled listing')) + ': ' + t('{plan} plan until {date}', { plan: planName(l), date: until(l) }); }).join(' · ')
+      : t('Free plan') + (d.onFree ? ' · ' + t('{n} of {max} new renters answered this month', { n: Math.min(d.quota.used, d.quota.limit), max: d.quota.limit }) : '');
+    var row = function (href, icon, label, value, attrs) {
+      var tag = href ? 'a' : 'button';
+      return '<li><' + tag + ' class="hz-arow"' + (href ? ' href="' + esc(href) + '" data-link' : ' type="button" ' + attrs) + '>' + H.duo(icon) +
+        '<span><b>' + esc(label) + '</b>' + (value ? '<small>' + esc(value) + '</small>' : '') + '</span>' + H.icon('chev-right') + '</' + tag + '></li>';
+    };
+    return '<p class="hz-me">' + (name ? '<b>' + esc(name) + '</b>' : '') + '<span>' + esc(mail) + '</span></p>' +
+      '<ul class="hz-arows">' +
+        row('/host/profile', 'user', t('Your details'), d.p.mobile ? [name, ECS.showMobile(d.p.mobile)].filter(Boolean).join(' · ') : t('Add your mobile number')) +
+        (ownPlaces(d.ls).length ? row('/host/verify', 'identification-card', t('Verified Keeper mark'), idLine()) : '') +
+        row('/host/plans', 'wallet', t('Your plan'), plan) +
+        row(null, 'translate', t('Language'), tl ? 'Tagalog · Lumipat sa English' : 'English · Switch to Tagalog', 'data-lang="' + (tl ? 'en' : 'tl') + '"') +
+        row('/listing-standards?from=keeper', 'seal-check', t('Keeper standards'), t('What we check before a listing goes live')) +
+        row('/help?from=keeper', 'question', t('Help'), t('Answers and how to reach us')) +
+        (d.p.role === 'admin' && App.desk() ? row(App.desk(), 'squares-four', t('Admin')) : '') +
+        (d.p.role === 'admin' || ECS.mode === 'demo' ? row('/host/review', 'list-checks', t(ECS.mode === 'demo' ? 'Review queue (try the reviewer side)' : 'Review listings')) : '') +
+        '<li><button type="button" class="hz-arow" data-signout>' + H.icon('logout') + '<span><b>' + esc(t('Log out')) + '</b></span></button></li>' +
+      '</ul>' + (ECS.mode === 'demo' ? outboxRows(d.out) : '');
   }
 
   function renterHome() {
@@ -824,14 +960,28 @@
 
   function bindDash(wrap) {
     var d = dash, again = function () { loadDash(d.host, d.user); };
+    // the answer being written: Send works once there is something to send
+    wrap.addEventListener('input', function (e) {
+      if (e.target.id !== 'hz-reply' || !d.ans) return;
+      d.ans.text = e.target.value;
+      var s = $('[data-send]', wrap); if (s) s.disabled = !d.ans.text.trim();
+    });
     wrap.addEventListener('click', function (e) {
       var b;
-      if ((b = e.target.closest('[data-thread]'))) {
-        d.tab = 'messages'; d.open = b.getAttribute('data-thread');
-        history.replaceState(history.state, '', '/host?tab=messages'); paintDash(); window.scrollTo(0, 0);
+      if ((b = e.target.closest('[data-hzhome]'))) goHome();
+      else if ((b = e.target.closest('[data-tab]'))) pickTab(b.getAttribute('data-tab'));
+      // Answer renters: pick a ready answer, write your own, send, the next renter, or skip one for now
+      else if ((b = e.target.closest('[data-ready]'))) {
+        var th = curThread(), c = th && readyAnswers(th)[+b.getAttribute('data-ready')];
+        if (c) { var a = ans(); a.mode = 'pick'; a.text = c.text; a.note = c.note || ''; a.err = ''; paintAnswer('text'); }
       }
-      else if ((b = e.target.closest('[data-tab]'))) pickTab(b.getAttribute('data-tab'), b);
-      else if ((b = e.target.closest('[data-filter]'))) { d.filter = b.getAttribute('data-filter'); paintDash(); var f = $('.hz-chips [aria-pressed="true"]', d.host); if (f) f.focus(); }
+      else if ((b = e.target.closest('[data-own]'))) { Object.assign(ans(), { mode: 'own', text: '', note: '', err: '' }); paintAnswer('text'); }
+      else if ((b = e.target.closest('[data-unpick]'))) { Object.assign(ans(), { mode: '', text: '', note: '', err: '' }); paintAnswer(); }
+      else if ((b = e.target.closest('[data-send]'))) sendAnswer(b);
+      else if ((b = e.target.closest('[data-next]'))) { ans().just = ''; paintAnswer(); }
+      else if ((b = e.target.closest('[data-skip]'))) { var cur = curThread(); if (cur) ans().done[cur.q.id] = 'skipped'; Object.assign(ans(), { mode: '', text: '', note: '', err: '' }); paintAnswer(); }
+      // Rooms free: - and +
+      else if ((b = e.target.closest('[data-cnt]'))) stepCount(b);
       else if ((b = e.target.closest('[data-live-x]'))) { var lv = b.closest('[data-live]'); liveSeen(lv.getAttribute('data-live')); lv.remove(); }
       else if ((b = e.target.closest('[data-go]'))) { if (b.closest('[data-live]')) liveSeen(b.closest('[data-live]').getAttribute('data-live')); go(b.getAttribute('data-go')); }
       else if ((b = e.target.closest('[data-copy]'))) {
@@ -863,10 +1013,10 @@
     while (i > 1 && NAME_PARTICLES.test(w[i - 1])) i--;
     return [w.slice(0, i).join(' '), w.slice(i).join(' ')];
   }
-  /* Breadcrumb at the top of a page opened from Account (Airbnb: "Account > Personal info"). */
+  /* Breadcrumb at the top of a page opened from My account ("My account > Your details"). */
   HV.crumb = function (here) {
     var keeper = H.store.get('ecs-keeper', false) || (ECS.user && ECS.user.role === 'admin');
-    return '<nav class="hz-crumb" aria-label="' + esc(t('Where you are')) + '"><a href="' + (keeper ? '/host?tab=account' : '/host') + '" data-link>' + esc(t(keeper ? 'Account' : 'Your account')) + '</a>' +
+    return '<nav class="hz-crumb" aria-label="' + esc(t('Where you are')) + '"><a href="' + (keeper ? '/host?tab=account' : '/host') + '" data-link>' + esc(t(keeper ? 'My account' : 'Your account')) + '</a>' +
       H.icon('chev-right') + '<span aria-current="page">' + esc(here) + '</span></nav>';
   };
 

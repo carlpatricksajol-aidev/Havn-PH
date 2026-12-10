@@ -18,6 +18,10 @@ window.HAVN_CONFIG = {
   // Renter ratings (tenants the Keeper confirmed). The database part is in (migrations/20261205120100_ratings.sql,
   // 5 Dec). false = the site asks for no ratings and every room page says "No ratings yet". The demo always has them.
   ratings: true,
+  // Keepers change how many beds or rooms are free without a new check (Keeper home, "Rooms free"). Turn on only
+  // after supabase/pending/20261210120000_free_counts.sql is applied: until then the database still sends a live place
+  // back to review on any change, and the Rooms free screen says so. The demo always has it.
+  freeCounts: false,
   // Number landlords can call or text, as you want it shown (e.g. '0917 123 4567').
   // Empty = the Call / Text buttons are hidden.
   phone: '0995 510 4274',
