@@ -822,11 +822,9 @@
         box.innerHTML = H.loadingRows(6);   // two rows of three on a computer (three rows of two on a small laptop)
       } else if (S.saved) {
         // Saved has its own words. No account is needed: saved rooms are kept in this browser.
-        // Plain, like Airbnb's empty wishlists (Carl, 10 Dec 2026: step 6): no box, no Kapi (he stays on About and the 404).
         box.innerHTML =
-          '<div class="sv0"><h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</p>' +
-            '<p class="sv0-small">' + H.duo('heart') + '<span>' + H.esc(t('Saved rooms stay in this browser. No account needed.')) + '</span></p>' +
-            '<a class="sv0-btn" href="/rooms" data-link>' + H.esc(t('Browse rooms')) + '</a></div>';
+          '<div class="empty empty-saved">' + (window.Scene && Scene.kapiPose ? '<span class="rx-art" aria-hidden="true">' + Scene.kapiPose('bath') + '</span>' : emptyIcon('heart')) + '<h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.icon('heart') + '<span>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</span></p>' +
+            '<a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('Browse rooms')) + '</a></div>';
       } else if (boxOn(S) && results(S, true).length) {
         var c = boxCenter(S.bbox);
         var near = results(S, true).sort(function (a, b) { return H.km(a, c) - H.km(b, c); }).slice(0, 3);
@@ -852,8 +850,8 @@
         var alt = L.near.length ? L.near.slice(0, 6) : HAVN_LISTINGS.filter(function (l) { return l.status !== 'full'; }).slice(0, 3);
         altRooms = alt;
         var typed = S.q && one;   // only a typed search, and nothing is called that
-        // Nothing matches: a plain icon over the note (Kapi stays on About and the 404 only: Carl, 10 Dec 2026).
-        box.innerHTML = '<div class="empty empty-none">' + emptyIcon(typed ? 'magnifying-glass' : 'sliders-horizontal') + '<h2>' + H.esc(typed ? t('Nothing found for “{q}”', { q: S.q }) : t('No boarding houses match your filters')) + '</h2>' +
+        // Nothing matches: Kapi peeks over the note (the one place on /rooms he shows, concept round, 4 Dec).
+        box.innerHTML = '<div class="empty empty-none">' + (window.Scene && Scene.kapiPose ? '<span class="rx-art rx-peek" aria-hidden="true">' + Scene.kapiPose('peek') + '</span>' : emptyIcon(typed ? 'magnifying-glass' : 'sliders-horizontal')) + '<h2>' + H.esc(typed ? t('Nothing found for “{q}”', { q: S.q }) : t('No boarding houses match your filters')) + '</h2>' +
           '<p>' + H.esc(typed ? t('Check the spelling, or search for a school, a mall or a barangay.') : help.length ? t('Take one filter off to see rooms:') : bud ? t('The lowest price listed is {p} a month.', { p: H.peso(bud) }) :
             S.place ? t('Try removing the school filter or raising your budget.') : t('Try fewer filters or a higher budget.')) + '</p>' +
           (help.length ? '<ul class="empty-drop">' + help.map(function (f, i) {
@@ -969,80 +967,6 @@
     document.body.classList.remove('is-pageview', 'is-auth');
   }
 
-  /* "Not found", the Airbnb way (Carl, 10 Dec 2026: "go step 6"): what happened, the error code, then plain links to
-   * where people usually want to go; Kapi beside it (the 404 is one of the two places he stays, with About). The room
-   * page uses it too when a room is gone (no code there: the link was right, the room went). */
-  A.nfHtml = function (title, text, code) {
-    var links = [['/', t('Home'), ' data-home'], ['/rooms', t('See all rooms'), ''], ['/help', t('Help'), ''], ['/list', t('Become a Keeper'), '']];
-    return '<div class="nf nf2"><div class="nf2-txt"><h1>' + H.esc(title) + '</h1><p>' + H.esc(text) + '</p>' +
-      (code ? '<p class="nf2-code">' + H.esc(t('Error code: {n}', { n: code })) + '</p>' : '') +
-      '<p class="nf2-lead">' + H.esc(t('Here are some helpful links instead:')) + '</p><ul class="nf2-links">' + links.map(function (l) {
-        return '<li><a href="' + l[0] + '" data-link' + l[2] + '>' + H.esc(l[1]) + '</a></li>';
-      }).join('') + '</ul></div>' +
-      (window.Scene && Scene.kapi ? '<span class="nf2-kapi" aria-hidden="true">' + Scene.kapi(true) + '</span>' : '') + '</div>';
-  };
-
-  /* Help, the Airbnb way (Carl, 10 Dec 2026: "go step 6"): "How can we help?" with one search over every answer, then
-   * the questions under three tabs (renters, Keepers, your account). Stay safe stays open under them (the footer links
-   * to /help#stay-safe) and "Need to get in touch?" ends the page. The words stay in pages.js / pages.tl.js: this only
-   * arranges them, so the Tagalog page gets the same screen. */
-  var HELP_TABS = [['renters', 'Renters'], ['keepers', 'Keepers'], ['account', 'Your account']];
-  function helpPage(doc) {
-    var secs = $$(':scope > section', doc).filter(function (s) { return s.id !== 'stay-safe'; }).slice(0, HELP_TABS.length);
-    if (secs.length < 2) return;
-    var h1 = $(':scope > h1', doc), safe = $('#stay-safe', doc);
-    var qs = new URLSearchParams(location.search), keys = HELP_TABS.map(function (x) { return x[0]; });
-    var cur = keys.indexOf(qs.get('for')) > -1 ? qs.get('for') : H.store.get('ecs-keeper', false) ? 'keepers' : 'renters';
-    if (h1) h1.textContent = t('How can we help?');
-    var tabs = '<div class="hp-tabs" role="tablist" aria-label="' + H.esc(t('Help topics')) + '">' + secs.map(function (s, i) {
-      var k = HELP_TABS[i][0];
-      return '<button type="button" role="tab" id="hp-t-' + k + '" aria-controls="hp-' + k + '" data-hp="' + k + '">' + H.esc(t(HELP_TABS[i][1])) + '</button>';
-    }).join('') + '</div>';
-    var search = '<form class="hp-search" role="search" action="/help"><label class="x-sr" for="hp-q">' + H.esc(t('Search for an answer')) + '</label>' + H.duo('magnifying-glass') +
-      '<input id="hp-q" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + H.esc(t('Search for an answer')) + '"></form>' +
-      '<p class="x-sr" id="hp-count" aria-live="polite"></p><p class="hp-none" hidden></p>';
-    (h1 || doc.firstChild).insertAdjacentHTML(h1 ? 'afterend' : 'beforebegin', search + tabs);
-    secs.forEach(function (s, i) {
-      var k = HELP_TABS[i][0];
-      s.id = 'hp-' + k; s.classList.add('hp-panel'); s.setAttribute('role', 'tabpanel'); s.setAttribute('aria-labelledby', 'hp-t-' + k);
-      $$('details', s).forEach(function (d) { d._t = norm(d.textContent); });
-    });
-    doc.insertAdjacentHTML('beforeend', '<section class="hp-more"><h2>' + H.esc(t('Need to get in touch?')) + '</h2><p>' + H.esc(t('Tell us what you need. We reply by email.')) + '</p>' +
-      '<a class="hp-btn" href="/contact" data-link>' + H.esc(t('Write to us')) + '</a></section>');
-    if (safe) doc.insertBefore(safe, $('.hp-more', doc));
-    var tabEls = $$('[data-hp]', doc), input = $('#hp-q', doc), none = $('.hp-none', doc), count = $('#hp-count', doc);
-    function pick(k, user) {
-      cur = k;
-      tabEls.forEach(function (b) { var on = b.getAttribute('data-hp') === k; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-      secs.forEach(function (s) { s.hidden = s.id !== 'hp-' + k; });
-      if (user) { var u = new URL(location.href); if (k === 'renters') u.searchParams.delete('for'); else u.searchParams.set('for', k); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
-    }
-    function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
-    // Every word typed must be in the question or its answer; the groups with a match show with their titles.
-    function find() {
-      var words = norm(input.value).split(/\s+/).filter(Boolean), n = 0;
-      doc.classList.toggle('hp-on', !!words.length);
-      if (!words.length) { secs.forEach(function (s) { $$('details', s).forEach(function (d) { d.hidden = false; }); }); none.hidden = true; count.textContent = ''; pick(cur); return; }
-      secs.forEach(function (s) {
-        var any = false;
-        $$('details', s).forEach(function (d) { var ok = words.every(function (w) { return d._t.indexOf(w) > -1; }); d.hidden = !ok; if (ok) { any = true; n++; } });
-        s.hidden = !any;
-      });
-      none.hidden = n > 0;
-      if (!n) none.innerHTML = H.esc(t('No answers for “{q}”.', { q: input.value.trim() })) + ' <a href="/contact" data-link>' + H.esc(t('Write to us')) + '</a>';
-      count.textContent = n === 1 ? t('1 answer') : t('{n} answers', { n: n });
-    }
-    doc.addEventListener('click', function (e) { var b = e.target.closest('[data-hp]'); if (b) pick(b.getAttribute('data-hp'), true); });
-    $('.hp-tabs', doc).addEventListener('keydown', function (e) {
-      var i = keys.indexOf(cur), last = secs.length - 1, to = e.key === 'ArrowRight' ? (i + 1) % (last + 1) : e.key === 'ArrowLeft' ? (i + last) % (last + 1) : e.key === 'Home' ? 0 : e.key === 'End' ? last : -1;
-      if (to < 0) return; e.preventDefault(); pick(keys[to], true); tabEls[to].focus();
-    });
-    input.addEventListener('input', find);
-    input.addEventListener('keydown', function (e) { if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; find(); } });
-    $('.hp-search', doc).addEventListener('submit', function (e) { e.preventDefault(); input.blur(); });
-    pick(cur);
-  }
-
   /* Business pages, landlord screens and "not found": one container, the normal header and footer. */
   var PAGE_PATHS = /^\/(about|help|listing-standards|privacy|terms|contact)\/?$/;
   function showPage(kind, arg) {
@@ -1080,20 +1004,10 @@
         var docEl = $('.doc', inner), heads = docEl ? $$(':scope > h2, :scope > div[lang] > h2', docEl) : [];
         if (docEl && heads.length >= 4 && !/^(about|help|contact)$/.test(arg)) {
           docEl.classList.add('has-toc');
-          var tocList = '<ol>' + heads.map(function (h, i) {
+          docEl.insertAdjacentHTML('beforeend', '<nav class="doc-toc" aria-label="' + H.esc(t('On this page')) + '"><div><p>' + H.esc(t('On this page')) + '</p><ol>' + heads.map(function (h, i) {
             if (!h.id) h.id = 'part-' + (i + 1);
             return '<li><a href="#' + h.id + '">' + H.esc(h.textContent.replace(/^\d+\.\s*/, '')) + '</a></li>';
-          }).join('') + '</ol>';
-          docEl.insertAdjacentHTML('beforeend', '<nav class="doc-toc" aria-label="' + H.esc(t('On this page')) + '"><div><p>' + H.esc(t('On this page')) + '</p>' + tocList + '</div></nav>');
-          // Phones and tablets have no room beside the text: the same list folds open above the first part (step 6).
-          heads[0].insertAdjacentHTML('beforebegin', '<details class="doc-tocm"><summary>' + H.esc(t('On this page')) + '</summary><nav aria-label="' + H.esc(t('On this page')) + '">' + tocList + '</nav></details>');
-          var tocm = $('.doc-tocm', docEl);
-          tocm.addEventListener('click', function (e) {
-            var a = e.target.closest('a[href^="#"]'); if (!a) return;
-            e.preventDefault(); tocm.open = false;
-            var to = document.getElementById(a.getAttribute('href').slice(1));
-            if (to) { history.replaceState(history.state, '', a.getAttribute('href')); window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - 90, behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
-          });
+          }).join('') + '</ol></div></nav>');
           // The list marks the part being read (the last heading that scrolled past the top of the screen).
           if (window.IntersectionObserver) {
             var tocLinks = $$('.doc-toc a', docEl), seen = {};
@@ -1110,7 +1024,6 @@
         $$('[data-duo]', inner).forEach(function (el) { el.outerHTML = H.duo(el.getAttribute('data-duo')); });
         $$('[data-kapi]', inner).forEach(function (el) { el.setAttribute('aria-hidden', 'true'); el.innerHTML = window.Scene && Scene.kapi ? Scene.kapi(true) : ''; });
         if (arg === 'contact') HostView.contactForm($('.doc-form', inner));
-        if (arg === 'help' && docEl) helpPage(docEl);
         var planSlot = $('[data-street-plan]', inner); if (planSlot && window.HomeView && HomeView.streetPlan) planSlot.innerHTML = HomeView.streetPlan();
         meta(P.title, P.description, false);
         var hash = location.hash && document.getElementById(location.hash.slice(1));
@@ -1119,7 +1032,9 @@
       }
     }
     if (kind === 'missing') {
-      inner.innerHTML = A.nfHtml(t('We couldn\'t find that page'), t('The link may be old, or the page has moved.'), 404);
+      inner.innerHTML = '<div class="nf">' + (window.Scene && Scene.kapi ? '<span class="nf-kapi">' + Scene.kapi(true) + '</span>' : '<img src="/assets/capy/kapi.webp" width="180" height="180" alt="">') +
+        '<h1>' + H.esc(t('We couldn\'t find that page')) + '</h1><p>' + H.esc(t('The link may be old, or the page has moved. Kapi can help you find a room instead.')) + '</p>' +
+        '<div class="nf-btns"><a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('See all rooms')) + '</a><a class="btn btn-ghost" href="/" data-link data-home>' + H.esc(t('Go to the home page')) + '</a></div></div>';
       meta(t('Page not found'), '', true);
       window.scrollTo(0, 0);
       return;
@@ -1434,7 +1349,7 @@
       var on = H.saved.toggle(id);
       // Saving gets a short pop of the heart (any heart: a card, a room page's Save); taking it off does not.
       // The first save on this device says where saved rooms go, with Kapi: no account is needed for them.
-      if (on && !H.store.get('ecs-first-save', false)) { H.store.set('ecs-first-save', true); H.toast(t('Saved. Your saved rooms wait under Saved, in this browser. No account needed.')); }
+      if (on && !H.store.get('ecs-first-save', false)) { H.store.set('ecs-first-save', true); H.kapiToast(t('Saved. Your saved rooms wait under Saved, in this browser. No account needed.')); }
       else H.toast(on ? t('Saved') : t('Remove from saved'));
       return;
     }

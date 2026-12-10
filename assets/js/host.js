@@ -2255,7 +2255,7 @@
         [f.message.closest('.field'), msg.replace(aboutText.trim(), '').trim().length >= 5, t('Please write your message.')]])) return;
       err(e, ''); var b = $('button', f); busy(b, true, t('Sending'));
       ECS.sendContact({ name: name, email: mail, topic: f.topic.value, message: msg }).then(function () {
-        el.innerHTML = '<div class="inq-done ct-done"><span class="ct-done-ic" aria-hidden="true">' + H.duo('check-circle') + '</span><h3>' + esc(t('Thanks, we got your message')) + '</h3><p>' + esc(t('We\'ll reply to {email}.', { email: mail })) + '</p></div>';
+        el.innerHTML = '<div class="inq-done"><img src="/assets/capy/kapi.webp" width="120" height="120" alt=""><h3>' + esc(t('Thanks, we got your message')) + '</h3><p>' + esc(t('We\'ll reply to {email}.', { email: mail })) + '</p></div>';
       }).catch(function (x) { busy(b, false); err(e, x.message); });
     });
   };
