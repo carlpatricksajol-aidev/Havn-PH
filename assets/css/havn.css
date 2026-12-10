@@ -9396,3 +9396,198 @@ body:has(.hz) .bottom-nav { background: #fff; }
   .hz-jobb, .hz-step { transition: none; }
   .hz-jobb:active, .hz-step:active { transform: none; }
 }
+
+/* ===== Step 6: the info pages, the Airbnb way (Carl, 10-11 Dec 2026: "go step 6") =====
+ * About, Help, Keeper standards, Contact, Terms, Privacy, "not found" and the empty Saved list: white page, black
+ * text, thin lines, line icons, one evergreen button. No cards, no dark block, no dotted texture, no brass. Kapi only
+ * on About and the 404. The words are the same (pages.js / pages.tl.js); Help gets a search and tabs from app.js. */
+body.is-pageview:has(.doc, .nf2), body.is-pageview:has(.doc, .nf2) .site-header, body.is-pageview:has(.doc, .nf2) #view-page, body.is-pageview:has(.doc, .nf2) .bottom-nav { background: #fff; }
+#main .doc, #main .nf2, #main .sv0 { --d-ink: #1F2622; --d-mut: #5F6763; --d-line: #EBE8E2; --d-box: #B0ACA4; --d-soft: #F4F2EE; }
+#main .doc { padding-top: 40px; padding-bottom: 80px; color: var(--d-ink); font-size: 16px; line-height: 1.6; }
+#main .doc > h1, #main .doc-about > h1 { margin: 0 0 16px; font: 700 clamp(30px, 3.2vw, 40px)/1.12 var(--f-disp); letter-spacing: -.02em; font-variation-settings: normal; color: var(--d-ink); }
+#main .doc h2 { margin: 40px 0 12px; font: 650 clamp(21px, 1.9vw, 24px)/1.25 var(--f-disp); letter-spacing: -.01em; font-variation-settings: normal; color: var(--d-ink); }
+#main .doc h3 { font: 650 17px/1.35 var(--f-text); color: var(--d-ink); }
+#main .doc p, #main .doc li, #main .doc dd { color: var(--d-ink); }
+#main .doc :is(strong, b) { color: var(--d-ink); font-weight: 650; }
+#main .doc a:not(.btn):not(.xb):not(.hp-btn) { color: var(--d-ink); font-weight: 600; text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { #main .doc a:not(.btn):not(.xb):not(.hp-btn):hover { color: var(--e800); } }
+#main .doc .di { --duo-o: 0; }
+#main .doc .doc-lang-note { border-radius: 12px; background: var(--d-soft); color: var(--d-ink); }
+
+/* answers that open: rows between thin lines, a chevron that points down and turns up (like /list's questions) */
+#main .doc details:not(.doc-tocm) { margin: 0; border: 0; border-bottom: 1px solid var(--d-line); border-radius: 0; background: none; box-shadow: none; }
+#main .doc details:not(.doc-tocm)[open] { box-shadow: none; }
+#main .doc details:not(.doc-tocm) > summary { min-height: 64px; padding: 18px 0; border-radius: 0; font: 600 17px/1.35 var(--f-text); color: var(--d-ink); }
+#main .doc details > summary::after { width: 8px; height: 8px; margin: -4px 4px 0 0; border-color: var(--d-ink); border-width: 0 1.75px 1.75px 0; transform: rotate(45deg); transition: transform .2s var(--ease-out); }
+#main .doc details[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+@media (hover: hover) and (pointer: fine) { #main .doc details:not(.doc-tocm):not([open]):hover { box-shadow: none; } #main .doc details:not(.doc-tocm) > summary:hover { text-decoration: underline; text-underline-offset: 3px; } }
+#main .doc details:not(.doc-tocm) > :not(summary) { max-width: 64ch; padding-inline: 0; color: var(--d-ink); }
+#main .doc details:not(.doc-tocm) > :last-child { padding-bottom: 20px; }
+#main .doc details:not(.doc-tocm) > p { margin: 0 0 12px; }
+
+/* "On this page": beside the text on a computer (the part being read gets a black bar), folded above it below that */
+@media (min-width: 1100px) {
+  #main .doc.has-toc > .doc-toc { top: 104px; }
+  #main .doc-toc > div { padding-left: 24px; border-left: 1px solid var(--d-line); }
+  #main .doc-toc p { margin: 0 0 8px; font: 650 14px/1.4 var(--f-text); color: var(--d-ink); }
+  #main .doc .doc-toc li { padding: 0; }
+  #main .doc .doc-toc a:not(.btn):not(.xb):not(.hp-btn) { margin: 0 0 0 -25px; padding: 6px 0 6px 23px; border-left: 2px solid transparent; border-radius: 0; background: none; font: 400 14px/1.4 var(--f-text); color: var(--d-mut); text-decoration: none; }
+  #main .doc .doc-toc a:not(.btn):not(.xb):not(.hp-btn):hover { color: var(--d-ink); text-decoration: underline; }
+  #main .doc .doc-toc a:not(.btn):not(.xb):not(.hp-btn)[aria-current="true"] { border-left-color: var(--d-ink); background: none; color: var(--d-ink); font-weight: 650; text-decoration: none; }
+  #main .doc .doc-tocm { display: none; }
+}
+#main .doc .doc-tocm { margin: 24px 0 8px; border: 1px solid var(--d-line); border-radius: 12px; background: #fff; box-shadow: none; }
+#main .doc .doc-tocm[open] { border-color: var(--d-box); box-shadow: none; }
+#main .doc .doc-tocm > summary { min-height: 52px; padding: 0 16px; border-radius: 12px; font: 650 16px/1.3 var(--f-text); color: var(--d-ink); }
+#main .doc .doc-tocm > nav { padding: 0 16px 6px; }
+#main .doc .doc-tocm ol { list-style: none; margin: 0; padding: 0; }
+#main .doc .doc-tocm li { margin: 0; padding: 0; border-top: 1px solid var(--d-line); }
+#main .doc .doc-tocm a:not(.btn):not(.xb):not(.hp-btn) { display: block; padding: 12px 0; font-weight: 500; text-decoration: none; }
+
+/* ---------- About ---------- */
+#main .doc-about .ab-top { gap: 40px; }
+#main .doc-about .ab-lead .ab-say { margin: 0 0 20px; max-width: 32ch; font: 500 clamp(19px, 1.7vw, 22px)/1.45 var(--f-text); letter-spacing: 0; font-variation-settings: normal; color: var(--d-ink); }
+#main .doc-about .ab-lead > p { color: var(--d-ink); }
+#main .doc-about .ab-lead .ab-now { margin-top: 24px; padding: 16px 18px; border: 0; border-radius: 12px; background: var(--d-soft); box-shadow: none; color: var(--d-ink); font-size: 15px; }
+#main .doc-about .ab-lead .ab-now strong { color: var(--d-ink); }
+#main .doc-about .ab-map .plan { border-radius: 16px; overflow: visible; }
+#main .doc-about .ab-map .plan-map { border-radius: 16px; }
+#main .doc-about .ab-map .plan-cap { padding: 0 2px; }
+#main .doc-about .ab-map .plan-open { color: var(--d-ink); }
+#main .doc-about .ab-two { gap: 0 64px; margin-top: 48px; padding-top: 8px; border-top: 1px solid var(--d-line); }
+#main .doc-about .ab-two > section, #main .doc-about .ab-two > section:nth-child(2) { padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--d-ink); }
+#main .doc-about .ab-two h2, #main .doc-about .ab-two > section:nth-child(2) h2 { margin: 32px 0 8px; padding: 0; border: 0; color: var(--d-ink); }
+#main .doc-about .ab-two > section:nth-child(2) :is(b, strong) { color: var(--d-ink); }
+#main .doc-about .ab-two > section:nth-child(2) a:not(.btn):not(.xb) { color: var(--d-ink); text-decoration-color: currentColor; }
+#main .doc-about .ab-two section > p { color: var(--d-ink); }
+#main .doc-about .ab-steps { margin: 16px 0 20px; }
+#main .doc-about .ab-steps li, #main .doc-about .ab-two > section:nth-child(2) .ab-steps li { grid-template-columns: 32px minmax(0, 1fr); gap: 16px; padding: 10px 0; border: 0; color: var(--d-mut); }
+#main .doc-about .ab-steps li::before, #main .doc-about .ab-two > section:nth-child(2) .ab-steps li::before { display: grid; place-items: center; width: 32px; height: 32px; box-sizing: border-box; border: 1.5px solid var(--d-ink); border-radius: 50%; background: none; font: 650 15px/1 var(--f-text); color: var(--d-ink); }
+#main .doc-about .ab-steps li > span { color: var(--d-mut); }
+#main .doc-about .ab-steps b { margin-bottom: 2px; color: var(--d-ink); font-weight: 650; }
+#main .doc-about > h2 { max-width: none; margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--d-line); }
+#main .doc-about .ab-pledge { gap: 40px; margin-top: 24px; }
+#main .doc-about .ab-pledge > div { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#main .doc-about .ab-pledge dt { gap: 14px; font: 650 18px/1.3 var(--f-text); color: var(--d-ink); }
+#main .doc-about .ab-pledge dt .di { width: 48px; height: 48px; padding: 11px; border-radius: 12px; background: var(--d-soft); color: var(--d-ink); --duo-o: 0; }
+#main .doc-about .ab-pledge dd { margin-top: 6px; font-size: 16px; color: var(--d-mut); }
+#main .doc-about .ab-meet { grid-template-columns: 160px minmax(0, 1fr); gap: 32px; margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--d-line); }
+#main .doc-about .ab-meet h2 { margin: 0 0 6px; padding: 0; border: 0; }
+#main .doc-about .ab-meet p { color: var(--d-mut); }
+#main .doc-about .ab-kapi svg { width: 160px; }
+#main .doc-about > p:last-child { margin-top: 40px; color: var(--d-mut); }
+@media (max-width: 559px) { #main .doc-about .ab-meet { grid-template-columns: 104px minmax(0, 1fr); gap: 16px; } #main .doc-about .ab-kapi svg { width: 104px; } }
+
+/* ---------- Help: the search, the three tabs, the questions, Stay safe, then "Need to get in touch?" ---------- */
+/* the browser's own jump to /help#stay-safe (and to a part of Terms) lands where app.js scrolls: under the header */
+html:has(#main .doc) { scroll-padding-top: 0; }
+#main .doc.doc-help { display: block; }
+#main .doc.doc-help > * { max-width: 760px; }
+#main .doc-help [hidden] { display: none !important; }
+#main .hp-search { position: relative; display: flex; align-items: center; margin: 8px 0 32px; }
+#main .hp-search .di { position: absolute; left: 20px; width: 20px; height: 20px; color: var(--d-ink); pointer-events: none; }
+#main .hp-search input { width: 100%; height: 60px; padding: 0 20px 0 52px; border: 1px solid var(--d-box); border-radius: 999px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .06); font: 500 16px var(--f-text); color: var(--d-ink); -webkit-appearance: none; appearance: none; }
+#main .hp-search input::placeholder { color: var(--d-mut); }
+#main .hp-search input::-webkit-search-cancel-button { filter: grayscale(1) brightness(.35); cursor: pointer; }
+#main .hp-search input:focus { outline: 0; border-color: var(--d-ink); box-shadow: 0 0 0 1px var(--d-ink), 0 2px 8px rgba(0, 0, 0, .06); }
+#main .hp-tabs { display: flex; gap: 28px; margin: 0 0 8px; border-bottom: 1px solid var(--d-line); overflow-x: auto; scrollbar-width: none; }
+#main .hp-tabs::-webkit-scrollbar { display: none; }
+#main .hp-tabs button { flex: none; position: relative; min-height: 48px; padding: 12px 0 14px; border: 0; background: none; font: 600 16px/1.2 var(--f-text); color: var(--d-mut); cursor: pointer; white-space: nowrap; }
+#main .hp-tabs button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--d-ink); transform: scaleX(0); transition: transform .2s var(--ease-out); }
+#main .hp-tabs button[aria-selected="true"] { color: var(--d-ink); }
+#main .hp-tabs button[aria-selected="true"]::after { transform: none; }
+@media (hover: hover) and (pointer: fine) { #main .hp-tabs button:hover { color: var(--d-ink); } }
+#main .hp-tabs button:focus-visible { outline: 2px solid var(--d-ink); outline-offset: 2px; border-radius: 4px; }
+/* the tab names the group, so its title is for screen readers; while searching, the groups show their titles */
+#main .doc-help .hp-panel > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+#main .doc-help.hp-on .hp-tabs { display: none; }
+#main .doc-help.hp-on .hp-panel > h2 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; margin: 28px 0 0; font: 650 14px/1.4 var(--f-text); color: var(--d-mut); }
+#main .doc-help.hp-on .hp-panel:first-of-type > h2 { margin-top: 0; }
+#main .doc-help .hp-none { margin: 8px 0 0; padding: 18px 0; color: var(--d-ink); }
+/* Stay safe: three numbered steps side by side on a computer; the report line in a grey note */
+#main .doc-help #stay-safe { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--d-line); max-width: none; }
+#main .doc-help #stay-safe > h2 { margin-top: 32px; }
+#main .doc-help #stay-safe > p:first-of-type { max-width: 62ch; color: var(--d-mut); }
+#main .doc #stay-safe .ss-steps { display: grid; gap: 28px; max-width: none; margin: 28px 0 28px; padding: 0; }
+#main .doc #stay-safe .ss-steps li { display: block; padding: 0; border: 0; color: var(--d-mut); }
+#main .doc #stay-safe .ss-steps li::before { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 14px; box-sizing: border-box; border: 1.5px solid var(--d-ink); border-radius: 50%; background: none; font: 650 15px/1 var(--f-text); color: var(--d-ink); }
+#main .doc #stay-safe .ss-steps li > span { color: var(--d-mut); }
+#main .doc #stay-safe .ss-steps b { display: block; margin-bottom: 4px; font: 650 18px/1.3 var(--f-text); color: var(--d-ink); }
+#main .doc #stay-safe .ss-report { max-width: none; margin: 0; padding: 16px 18px; border: 0; border-radius: 12px; background: var(--d-soft); box-shadow: none; color: var(--d-ink); }
+@media (min-width: 900px) { #main .doc #stay-safe .ss-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; } }
+#main .doc-help .hp-more { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--d-line); max-width: none; }
+#main .doc-help .hp-more h2 { margin: 0 0 6px; }
+#main .doc-help .hp-more p { margin: 0 0 20px; color: var(--d-mut); }
+#main .hp-btn, #main .doc a.hp-btn:not(.btn):not(.xb), #main .sv0-btn, #main .doc-contact .contact-form button[type=submit] { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 24px; border: 0; border-radius: 8px; background: var(--e800); box-shadow: none; color: #fff; font: 600 16px/1 var(--f-text); text-decoration: none; cursor: pointer; transition: background-color .2s, transform .12s var(--ease-out); }
+#main .hp-btn:active, #main .sv0-btn:active, #main .doc-contact .contact-form button[type=submit]:active { transform: scale(.98); }
+@media (hover: hover) and (pointer: fine) { #main .hp-btn:hover, #main .sv0-btn:hover, #main .doc-contact .contact-form button[type=submit]:hover { background: var(--e900); } }
+/* the answers open smoothly where the browser can (Chrome 131+); elsewhere they open at once */
+@supports (interpolate-size: allow-keywords) {
+  #main .doc-help { interpolate-size: allow-keywords; }
+  #main .doc-help details::details-content { block-size: 0; overflow: hidden; transition: block-size .25s var(--ease-out), content-visibility .25s allow-discrete; }
+  #main .doc-help details[open]::details-content { block-size: auto; }
+}
+
+/* ---------- Keeper standards: plain lists, a check for what must be there, a cross for what is not allowed ---------- */
+#main .doc-listing-standards > ul { margin: 12px 0 8px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+#main .doc-listing-standards > ul > li { padding: 10px 0 10px 36px; border: 0; color: var(--d-ink); }
+#main .doc-listing-standards > ul > li::before { top: 12px; width: 22px; height: 22px; border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%231F2622' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 22px no-repeat; }
+#main .doc-listing-standards > ul:nth-of-type(3) > li::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11' fill='none' stroke='%23B9452F' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / 22px no-repeat; }
+
+/* ---------- Contact: what the form is for, then the form in the sign-in box's fields ---------- */
+#main .doc-contact .doc-intro > p:first-child { color: var(--d-ink); }
+#main .doc-contact .doc-intro ul { gap: 0; margin: 16px 0 24px; border-top: 1px solid var(--d-line); }
+#main .doc-contact .ct-t { gap: 14px; min-height: 56px; padding: 12px 0; border-bottom: 1px solid var(--d-line); font: 500 16px/1.4 var(--f-text); color: var(--d-ink); }
+#main .doc-contact .ct-t .di { width: 24px; height: 24px; padding: 0; border-radius: 0; background: none; color: var(--d-ink); --duo-o: 0; }
+#main .doc-contact .ct-talk { margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--d-ink); }
+#main .doc-contact .ct-talk a { font-weight: 600; }
+#main .doc-contact .ct-safe { margin: 20px 0 0; padding: 16px 18px; border-radius: 12px; background: var(--d-soft); box-shadow: none; font-size: 15px; color: var(--d-ink); }
+#main .doc-contact .doc-form { margin-top: 32px; padding: 24px; border: 1px solid var(--d-line); border-radius: 16px; background: #fff; box-shadow: none; }
+#main .doc-contact .contact-form .field { margin: 0 0 18px; }
+#main .doc-contact .contact-form .field > span { display: block; margin-bottom: 6px; font: 600 14px/1.4 var(--f-text); color: var(--d-ink); }
+#main .doc-contact .contact-form .field > span small { font-weight: 400; color: var(--d-mut); }
+#main .doc-contact .contact-form :is(input, select, textarea) { width: 100%; border: 1px solid var(--d-box); border-radius: 8px; background-color: #fff; box-shadow: none; font: 500 16px var(--f-text); color: var(--d-ink); }
+#main .doc-contact .contact-form :is(input, select) { height: 52px; padding: 0 14px; }
+#main .doc-contact .contact-form textarea { min-height: 150px; padding: 12px 14px; line-height: 1.5; }
+#main .doc-contact .contact-form :is(input, select, textarea):focus { outline: 0; border-color: var(--d-ink); box-shadow: 0 0 0 1px var(--d-ink); }
+#main .doc-contact .contact-form .is-bad :is(input, select, textarea) { border-color: #B9452F; box-shadow: 0 0 0 1px #B9452F; }
+#main .doc-contact .contact-form button[type=submit] { width: 100%; margin-top: 6px; }
+#main .doc-contact .ct-done { padding: 24px 0 8px; text-align: left; }
+#main .doc-contact .ct-done-ic .di { width: 40px; height: 40px; color: var(--e800); --duo-o: 0; }
+#main .doc-contact .ct-done h3 { margin: 12px 0 0; font: 650 22px/1.25 var(--f-disp); color: var(--d-ink); }
+#main .doc-contact .ct-done p { margin: 8px 0 0; color: var(--d-mut); }
+@media (min-width: 1100px) { #main .doc-contact .doc-form { margin-top: 0; padding: 28px; } }
+@media (max-width: 559px) { #main .doc-contact .doc-form { margin-top: 28px; padding: 0; border: 0; border-radius: 0; } }
+
+/* ---------- Not found: what happened, the code, helpful links; Kapi beside it ---------- */
+#main .nf2 { display: grid; gap: 24px; width: min(100% - 2 * var(--gut), var(--wrap)); max-width: none; margin: 0 auto; padding: 48px 0 88px; text-align: left; color: var(--d-ink); }
+#main .nf2 h1 { margin: 0 0 12px; max-width: 24ch; font: 700 clamp(32px, 3.6vw, 44px)/1.1 var(--f-disp); letter-spacing: -.025em; color: var(--d-ink); }
+#main .nf2 p { margin: 0; max-width: 42ch; font-size: 18px; line-height: 1.5; color: var(--d-ink); }
+#main .nf2 .nf2-code { margin-top: 16px; font: 600 14px/1.4 var(--f-text); color: var(--d-mut); }
+#main .nf2 .nf2-lead { margin-top: 28px; font-size: 16px; color: var(--d-mut); }
+#main .nf2-links { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+#main .nf2-links a { display: inline-block; padding: 4px 0; font: 600 16px/1.4 var(--f-text); color: var(--d-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { #main .nf2-links a:hover { color: var(--e800); } }
+#main .nf2-kapi { order: -1; display: block; width: 168px; }
+#main .nf2-kapi svg { display: block; width: 100%; height: auto; }
+@media (min-width: 768px) {
+  #main .nf2 { grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 48px; align-items: center; padding: 80px 0 112px; }
+  #main .nf2-kapi { order: 0; width: 100%; }
+}
+
+/* ---------- Saved, nothing yet: plain words under the title, no box and no Kapi ---------- */
+#main .sv0 { padding: 8px 0 48px; max-width: 560px; color: var(--d-ink); }
+#main .sv0 h2 { margin: 0 0 8px; font: 650 22px/1.3 var(--f-disp); color: var(--d-ink); }
+#main .sv0 p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--d-ink); }
+#main .sv0 .sv0-small { display: flex; align-items: center; gap: 8px; margin: 12px 0 24px; font-size: 14px; color: var(--d-mut); }
+/* the sample note says nothing when nothing is saved; the footer runs edge to edge like on every other page */
+#main .browse.is-saved:has(.sv0) #sample-slot { display: none; }
+@media (min-width: 1024px) { #main .browse.is-saved .results > .results-foot { margin-inline: -24px; } }
+#main .sv0 .sv0-small .di { flex: none; width: 18px; height: 18px; color: var(--d-mut); --duo-o: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  #main .doc details > summary::after, #main .hp-tabs button::after { transition: none; }
+  #main .doc-help details::details-content { transition: none; }
+}

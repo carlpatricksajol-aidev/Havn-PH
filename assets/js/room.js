@@ -141,9 +141,8 @@
       return;
     }
     if (!l) {
-      host.innerHTML = '<div class="nf room-missing rp-missing">' + missingArt() +
-        '<h1>' + esc(t('Room not found')) + '</h1><p>' + esc(t('This room is no longer listed. The Keeper may have filled it or taken it down.')) + '</p>' +
-        nfBtns() + '</div>' +
+      host.innerHTML = (window.App && App.nfHtml ? App.nfHtml(t('Room not found'), t('This room is no longer listed. The Keeper may have filled it or taken it down.')).replace('class="nf nf2"', 'class="nf nf2 rp-missing"') :
+        '<div class="nf room-missing rp-missing">' + missingArt() + '<h1>' + esc(t('Room not found')) + '</h1><p>' + esc(t('This room is no longer listed. The Keeper may have filled it or taken it down.')) + '</p>' + nfBtns() + '</div>') +
         (window.App && App.footHtml ? App.footHtml() : '');
       setMeta(t('Room not found') + ' · ECStay', '', '/');
       return;
