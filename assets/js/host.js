@@ -414,78 +414,68 @@
     }).catch(function (x) { host.innerHTML = HV.demoBar() + '<div class="host-wrap"><p class="host-error">' + esc(x.message) + '</p></div>'; });
   }
 
-  /* The page. Keepers: their sections in a column on the left (wide screens) or in a bar at the bottom (phones and
-   * tablets), and one column of content. Each thing is said once: what needs the Keeper is on Home, conversations
-   * are on Messages, the plan is on Account. Someone who came to list a place and has no listing yet gets a
-   * first-run page; renters keep their account page. */
-  /* The first section is named "Keeper home" in full, here and in the site's own bottom bar (app.js renderNav), so
-   * "Home" is only ever the public home page. Someone on the first-run page gets the same sections: the bar on a
-   * phone is their way around, and the first-run page is their Keeper home until a listing exists. */
-  var NAV = [['overview', 'house', 'Keeper home'], ['listings', 'buildings', 'Listings'], ['messages', 'chat-circle-dots', 'Messages'], ['account', 'user-circle', 'Account']];
+  /* Keeper home, the Airbnb way (Carl, 10 Dec 2026: "go step 5"; Airbnb's hosting pages). On a computer the four
+   * sections are a plain menu in the site header (app.js draws it: Today, Listings, Messages, Account); on phones and
+   * tablets they stay in the bar at the bottom. White page, black text, thin lines, line icons, one evergreen button:
+   * no drawing, no Kapi, no boxes of numbers. Each thing is said once: what needs the Keeper is on Today, conversations
+   * are on Messages, the plan is on Account. Someone who came to list a place and has no listing yet gets a first-run
+   * page; renters keep their account page. New class names under .hz (the old .kx / .kh9 rules no longer match). */
+  var NAV = [['overview', 'house', 'Today'], ['listings', 'buildings', 'Listings'], ['messages', 'chat-circle-dots', 'Messages'], ['account', 'user-circle', 'Account']];
+  function waitingTitle(n) { return n === 1 ? t('1 renter is waiting for your reply.') : t('{n} renters are waiting for your reply.', { n: n }); }
   function paintDash() {
     var d = dash;
     if (!d.keeper && !d.firstRun) { paintRenter(); return; }
-    var first = d.firstRun && d.tab === 'overview';
-    var title = first ? t('Your first listing') : d.tab === 'listings' ? t('Listings') : d.tab === 'messages' ? t('Messages') : d.tab === 'account' ? t('Account') : t('Keeper home');
-    var nav = function () {
-      return NAV.map(function (o) {
-        var n = o[0] === 'messages' ? d.waiting.length : 0;
-        return '<button type="button" data-tab="' + o[0] + '"' + (d.tab === o[0] ? ' aria-current="page"' : '') + '>' + H.duo(o[1]) + '<span>' + esc(t(o[2])) + '</span>' +
-          (n ? '<b class="kx-n" title="' + esc(n === 1 ? t('1 renter is waiting for your reply.') : t('{n} renters are waiting for your reply.', { n: n })) + '">' + n + '</b>' : '') + '</button>';
-      }).join('');
-    };
-    // One listing per boarding house: a second listing is for another place, so this is a quiet button on Listings
-    // only. The main action of a screen is the thing that is waiting (a reply, a draft to finish).
-    var add = d.tab === 'listings' && d.ls.length ? '<a class="btn btn-ghost btn-sm kx-add" href="/host/new" data-link>' + H.icon('plus') + '<span>' + esc(t('Add another place')) + '</span></a>' : '';
-    var inbox = d.tab === 'messages';
+    var first = d.firstRun && d.tab === 'overview', inbox = d.tab === 'messages';
+    var bar = NAV.map(function (o) {
+      var n = o[0] === 'messages' ? d.waiting.length : 0;
+      return '<button type="button" data-tab="' + o[0] + '"' + (d.tab === o[0] ? ' aria-current="page"' : '') + '>' + H.duo(o[1]) + '<span>' + esc(t(o[2])) + '</span>' +
+        (n ? '<b class="hz-n" title="' + esc(waitingTitle(n)) + '">' + n + '</b>' : '') + '</button>';
+    }).join('');
     var body = first ? firstRun() : d.tab === 'listings' ? tabListings() : inbox ? tabMessages() : d.tab === 'account' ? tabAccount() : tabOverview();
     d.host.innerHTML = HV.demoBar() +
-      '<div class="kx kh9 kx-tab-' + (first ? 'first' : d.tab) + (first ? ' kx-first' : '') + (inbox ? ' kx-msgs' : '') + '">' +
-        (first ? '' : '<aside class="kx-side"><nav class="kx-nav" aria-label="' + esc(t('Keeper home')) + '">' + nav() + '</nav>' +
-          '<p class="kx-side-foot"><a href="/help?from=keeper" data-link>' + esc(t('Help')) + '</a><span>' + esc(ECS.who(d.user)) + '</span></p></aside>') +
-        '<div class="kx-main">' +
-          (inbox ? '' : d.tab === 'overview' && !first ? hello() : '<header class="kx-head"><h1>' + esc(title) + '</h1>' + add + '</header>') +
-          body +
-        '</div>' +
-        '<nav class="kx-bar" aria-label="' + esc(t('Keeper home')) + '">' + nav() + '</nav>' +
+      '<div class="hz hz-' + (first ? 'first' : d.tab) + '">' + (inbox ? body : '<div class="hz-in">' + body + '</div>') +
+        '<nav class="hz-bar" aria-label="' + esc(t('Keeper home')) + '">' + bar + '</nav>' +
       '</div>';
-    bindDash($('.kx', d.host));
-    if (d.tab === 'overview' && !first) bindHello(d.host);
-    if (inbox && window.MsgView) { MsgView.render($('.kx-inbox', d.host), d.open || null, true, d.threads); d.open = null; }
+    bindDash($('.hz', d.host));
+    HV.syncTabs();
+    if (inbox && window.MsgView) { MsgView.render($('.hz-inbox', d.host), d.open || null, true, d.threads); d.open = null; }
   }
 
-  /* The top of Keeper home (redesign, Dec 2026): a greeting by the time of day in Davao over a small painted scene
-   * (night after 6 pm), what is waiting in one line, then four numbers with what each one is: views and saves in
-   * the last 30 days, renters who wrote, and where the Verified Keeper mark stands. Views and saves count only once
-   * a listing is live. */
-  function hello() {
-    var d = dash, h = manilaHour(), first = (d.p.first_name || splitName(d.p, d.user)[0] || '').trim();
-    var part = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
-    var n = d.waiting.length, wrote = 0;
-    Object.keys(d.per).forEach(function (k) { wrote += d.per[k].msgs || 0; });
-    var live = d.live.length > 0;
-    var tile = function (icon, label, val, note, count) {
-      return '<div class="kh9-ks"><span class="kh9-top"><i>' + H.duo(icon) + '</i>' + esc(label) + '</span>' +
-        '<b' + (count != null ? ' data-count="' + count + '">0' : '>' + esc(val)) + '</b><span class="kh9-note">' + note + '</span></div>';
-    };
-    var mark = d.passed ? tile('seal-check', t('Verified Keeper mark'), t('ID checked'), esc(t('It shows on your Verified and Premium places.')))
-      : d.check && d.check.status === 'waiting' ? tile('seal-check', t('Verified Keeper mark'), t('ID sent'), esc(t('We have your ID.')))
-      : tile('seal-check', t('Verified Keeper mark'), t('Not yet'), ownPlaces(d.ls).length ? '<a href="/host/verify" data-link>' + esc(t('Send your ID')) + '</a>' : esc(t('Add a listing first.')));
-    return '<div class="kh9-hello" id="kh9-hello"><div class="kh9-hi">' +
-        '<h1>' + esc(first ? t(part + ', {name}', { name: first }) : t(part)) + '</h1>' +
-        '<p>' + esc(n ? (n === 1 ? t('1 renter is waiting for your reply.') : t('{n} renters are waiting for your reply.', { n: n })) : t('No one is waiting.')) + '</p>' +
-      '</div></div>' +
-      '<div class="kh9-stats">' +
-        tile('eye', t('Views, last 30 days'), '\u2013', esc(live ? t('Each renter counts once a day.') : t('Counts once a listing is live')), live ? d.views : null) +
-        tile('heart', t('Saves, last 30 days'), '\u2013', esc(live ? t('Renters who saved your place.') : t('Counts once a listing is live')), live ? d.saves : null) +
-        tile('chat-circle-dots', t('Renters who wrote, 30 days'), '', esc(n ? t('{n} waiting for you', { n: n }) : t('No one is waiting.')), wrote) +
-        mark +
-      '</div>';
-  }
-  function bindHello(host) {
-    var el = $('#kh9-hello', host); if (!el || !window.Scene) return;
-    Scene.mount(el, { seed: 31, land: .44, landMax: 120, houses: [.66, .77, .88], palms: [.6, .82, .97], apo: .8, parallax: false });
-    $$('.kh9-stats [data-count]', host).forEach(function (b) { Scene.onSeen(b, function () { Scene.countUp(b, +b.getAttribute('data-count'), 1100); }, '0px'); });
+  /* The Keeper menu in the site header: the section shown is marked, and Messages carries the number of renters
+   * waiting. app.js draws the menu; this keeps it in step when a section is chosen on the page. */
+  HV.waiting = function () { return dash && dash.keeper ? dash.waiting.length : 0; };
+  HV.syncTabs = function () {
+    var home = /^\/host\/?$/.test(location.pathname), d = dash;
+    $$('.site-header [data-ktab]').forEach(function (a) {
+      var k = a.getAttribute('data-ktab'), on = home ? !!d && k === d.tab : k === 'account';
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (k !== 'messages') return;
+      var n = HV.waiting(), b = $('.hz-n', a);
+      if (!n) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('b'); b.className = 'hz-n'; a.appendChild(b); }
+      b.textContent = n; b.title = waitingTitle(n);
+    });
+  };
+  // A section chosen in the header menu while Keeper home is open changes in place (no reload), like the bottom bar.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('.site-header [data-ktab]');
+    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!dash || !/^\/host\/?$/.test(location.pathname) || !document.body.contains(dash.host) || !$('.hz', dash.host)) return;
+    e.preventDefault(); e.stopPropagation();
+    pickTab(a.getAttribute('data-ktab'), null);
+  }, true);
+  function pickTab(tab, from) {
+    var d = dash, was = d.tab;
+    if (TABS.indexOf(tab) < 0) return;
+    d.tab = tab;
+    history.replaceState(history.state, '', '/host' + (d.tab === 'overview' ? '' : '?tab=' + d.tab));
+    // Coming back from Messages: read everything again, so a renter just answered is no longer shown as waiting.
+    if (d.keeper && was === 'messages' && d.tab !== 'messages') { loadDash(d.host, d.user); window.scrollTo(0, 0); return; }
+    paintDash();
+    window.scrollTo(0, 0);
+    // Keyboard focus stays on the section just chosen, in the menu it was chosen from.
+    var on = from ? $('.hz-bar [aria-current="page"]', d.host) : $('.site-header [data-ktab][aria-current="page"]');
+    if (on) on.focus({ preventScroll: true });
   }
 
   /* Renters (people with no listing who did not come to list a place): their account page, the Airbnb way (Carl,
@@ -507,182 +497,23 @@
     }
   }
 
-  /* ---- First run: signed in to list a place, nothing added yet. One start, the six steps, what to have ready. ---- */
-  function firstRun() {
-    var what = { place: 'The name, the type of place and who can stay', location: 'The barangay, the street and a pin on the map', rooms: 'Each kind of room with its monthly price, advance and deposit',
-      amenities: 'What renters get, the curfew and visitors', photos: 'At least 5 photos of the place', contact: 'Your mobile number, then a last look before you send it' };
-    var prep = ['At least 5 recent photos of the rooms, the CR and the outside', 'Monthly price for each room type, plus advance and deposit', 'The exact location, so renters see the walk to school or work', 'A mobile number where renters can reach you'];
-    return '<p class="kx-lead">' + esc(t('You have no listing yet. Add your place in six short steps, about 10 minutes. It saves as you type, so you can stop and come back.')) + '</p>' +
-      '<a class="btn btn-primary btn-lg kx-start" href="/host/new" data-link>' + H.icon('plus') + '<span>' + esc(t('Add your boarding house')) + '</span></a>' +
-      '<div class="kx-two">' +
-        '<section class="kx-sec"><h2>' + esc(t('The six steps')) + '</h2><ol class="kx-card kx-steps">' + ECS.STEPS.map(function (s, i) {
-          return '<li><span>' + (i + 1) + '</span><div><b>' + esc(t(s.label)) + '</b><small>' + esc(t(what[s.id])) + '</small></div></li>';
-        }).join('') + '</ol></section>' +
-        '<section class="kx-sec"><h2>' + esc(t('What to have ready')) + '</h2><ul class="kx-card kx-prep">' + prep.map(function (x) { return '<li>' + H.icon('check') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul>' +
-          '<p class="kx-muted">' + esc(t('We check every listing ourselves before renters see it. This takes up to 1 day.')) + '</p></section>' +
-      '</div>' +
-      '<section class="kx-sec"><h2>' + esc(t('Your account')) + '</h2>' + linkRows(false) + '</section>' +
-      (ECS.mode === 'demo' ? outboxHtml(dash.out, true) : '');
+  /* ---- Pieces the Keeper's screens share: a heading with a line under it, a section, a status with its dot ---- */
+  function hzHead(title, line) { return '<header class="hz-head"><h1>' + esc(title) + '</h1>' + (line ? '<p>' + line + '</p>' : '') + '</header>'; }
+  function hzSec(title, inner, more, id) {
+    return '<section class="hz-sec"><div class="hz-sec-h"><h2' + (id ? ' id="' + id + '"' : '') + '>' + esc(title) + '</h2>' + (more || '') + '</div>' + inner + '</section>';
   }
-
-  /* ---- Home: what needs the Keeper now, as one list at the top; then every listing as a row with its figures. ---- */
-  function tabOverview() {
-    var d = dash, rows = [], named = {};
-    var row = function (top, lines, btn) { rows.push('<li class="kx-row"><div class="kx-row-b"><p class="kx-row-t">' + top + '</p>' + lines + '</div>' + btn + '</li>'); };
-    // The first thing waiting carries the screen's one dark button; the rest are quiet.
-    var tone = function () { return rows.length ? 'btn-ghost' : 'btn-primary'; };
-    var go = function (href, label) { return '<a class="btn ' + tone() + ' btn-sm" href="' + esc(href) + '" data-link>' + esc(t(label)) + '</a>'; };
-    var nm = function (l) { return l.name || t('Untitled listing'); };
-    d.waiting.slice(0, 5).forEach(function (th) {
-      var last = th.msgs[th.msgs.length - 1], name = th.q.renter_name || t('Renter');
-      row('<span class="kh9-av" aria-hidden="true">' + esc(initials(name)) + '</span><b>' + esc(name) + '</b><time>' + esc(ago(last.created_at)) + '</time>',
-        '<p class="kx-row-s">' + esc(t('Asked about {room}', { room: th.room.name })) + '</p><p class="kx-row-q">' + esc(last.body || '') + '</p>',
-        '<button type="button" class="btn ' + tone() + ' btn-sm" data-thread="' + esc(th.q.id) + '">' + esc(t(th.q.locked ? 'Read' : 'Reply')) + '</button>');
-    });
-    d.ls.filter(function (l) { return l.status === 'changes'; }).forEach(function (l) {
-      named[l.id] = 1;
-      row('<b>' + esc(t('{name} needs a few changes', { name: nm(l) })) + '</b>', '<p class="kx-row-q">' + esc(statusNote(l)) + '</p>', go('/host/edit/' + l.id, 'Update listing'));
-    });
-    d.drafts.filter(function (l) { return ECS.ready(l); }).slice(0, 2).forEach(function (l) {
-      named[l.id] = 1;
-      row('<b>' + esc(t('{name} is ready to send', { name: nm(l) })) + '</b>', '<p class="kx-row-s">' + esc(t('All 6 steps are done. Send it for review.')) + '</p>', go('/host/edit/' + l.id + '?step=contact', 'Send for review'));
-    });
-    // A Keeper whose only listing is an unfinished draft: finishing it is the thing to do.
-    if (!d.main.length) d.drafts.filter(function (l) { return !ECS.ready(l); }).slice(0, 1).forEach(function (l) {
-      named[l.id] = 1;
-      row('<b>' + esc(t('Finish {name}', { name: nm(l) })) + '</b>', '<p class="kx-row-s">' + esc(figures(l, true)) + '</p>', go('/host/edit/' + l.id, 'Continue'));
-    });
-    // The Verified Keeper mark, while the Keeper's ID is not checked: a check that did not pass, or a Verified or Premium
-    // place that cannot show the mark yet.
-    if (!d.passed && !(d.check && d.check.status === 'waiting') && ownPlaces(d.ls).length) {
-      if (d.check && d.check.status === 'failed') row('<b>' + esc(t('Your ID check did not pass')) + '</b>', '<p class="kx-row-q">' + esc(d.check.reason || '') + '</p>', go('/host/verify', 'Send again'));
-      else d.ls.filter(function (l) { return ECS.markOn(l, true); }).slice(0, 1).forEach(function (l) {
-        row('<b>' + esc(t('Show the Verified Keeper mark on {name}', { name: nm(l) })) + '</b>', '<p class="kx-row-s">' + esc(t('Send your ID. We answer within 2 days.')) + '</p>', go('/host/verify', 'Send your ID'));
-      });
-    }
-    // A live place made before the new renter questions (concept round, 4 Dec): where an answer is missing, its page
-    // says "Ask the Keeper" and the new filters on /rooms skip it. One row per place, the missing answers named.
-    d.ls.filter(function (l) { return l.status === 'live' && !named[l.id] && missingAnswers(l).length; }).slice(0, 2).forEach(function (l) {
-      var m = missingAnswers(l);
-      row('<b>' + esc(t('Renters want to know more about {name}', { name: nm(l) })) + '</b>',
-        '<p class="kx-row-s">' + esc(t('Not answered yet: {list}.', { list: m.map(function (x) { return t(x[1]); }).join(', ') })) + '</p>',
-        go('/host/edit/' + l.id + '?step=' + m[0][0], 'Answer them'));
-    });
-    if (!d.p.mobile) row('<b>' + esc(t('Add your mobile number')) + '</b>', '<p class="kx-row-s">' + esc(t('So we can reach you about your listings.')) + '</p>', go('/host/profile', 'Add'));
-    // A listing already named above (a draft to finish, changes to make) is not listed a second time.
-    var rest = d.main.concat(d.drafts).filter(function (l) { return !named[l.id]; }), show = rest.slice(0, 5);
-    return liveNote() + '<section class="kx-sec"><div class="kx-sec-h"><h2>' + esc(t('Waiting for you')) + '</h2>' +
-        (d.kt.length ? '<button type="button" class="kx-more" data-tab="messages">' + esc(t('All messages')) + '</button>' : '') + '</div>' +
-        (rows.length ? '<ul class="kx-card kx-rows">' + rows.join('') + '</ul>' +
-          (d.waiting.length > 5 ? '<p class="kx-muted">' + esc(t('{n} renters are waiting for your reply.', { n: d.waiting.length })) + '</p>' : '') :
-          '<p class="kx-card kx-none">' + H.icon('check') + '<span><b>' + esc(t('No one is waiting.')) + '</b> ' +
-            esc(t(d.kt.length ? 'Every renter has your answer.' : 'When a renter asks about your live listing, the message shows here and we email you.')) + '</span></p>') +
-      '</section>' +
-      (show.length || !d.ls.length ? '<section class="kx-sec"><div class="kx-sec-h"><h2>' + esc(t('Your listings')) + '</h2>' +
-        (rest.length > show.length ? '<button type="button" class="kx-more" data-tab="listings">' + esc(t('See all {n}', { n: d.ls.length })) + '</button>' : '') + '</div>' +
-        (show.length ? '<ul class="kx-card kl-list">' + show.map(function (l) { return listingRow(l, false); }).join('') + '</ul>' : emptyListings()) +
-      '</section>' : '');
+  function hzMore(tab, label) { return '<button type="button" class="hz-more" data-tab="' + tab + '">' + esc(label) + '</button>'; }
+  function hzState(l) {
+    var st = STATUS[l.status] || STATUS.draft;
+    return '<span class="hz-st ' + st.cls + '"><i aria-hidden="true"></i>' + esc(t(st.label)) + '</span>';
   }
-  /* Kapi's "your listing is live" moment: once per place, in its first 14 days live, with the two things a Keeper does
-     next (see it as renters do, share the link). Closing it, or using either button, keeps it closed on this device. */
-  function liveNote() {
-    var seen = H.store.get('ecs-live-seen', {}) || {};
-    var l = dash.ls.filter(function (x) { return x.status === 'live' && !seen[x.id] && x.published_at && Date.now() - new Date(x.published_at).getTime() < 14 * 864e5; })[0];
-    if (!l) return '';
-    return '<div class="kx-live" role="region" data-live="' + esc(l.id) + '" aria-labelledby="kx-live-t"><span class="kx-live-k" aria-hidden="true">' + (window.Scene && Scene.kapi ? Scene.kapi(true) : '') + '</span>' +
-      '<div class="kx-live-b"><h2 id="kx-live-t">' + esc(t('{name} is live', { name: l.name || t('Untitled listing') })) + '</h2>' +
-        '<p>' + esc(t('Renters can find it in search now. See it the way they do, or send the link to people looking for a room.')) + '</p>' +
-        '<div class="kx-live-do"><button type="button" class="btn btn-ghost btn-sm" data-go="/room/' + esc(l.id) + '?mine=1">' + H.duo('eye') + '<span>' + esc(t('See it as a renter')) + '</span></button>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-copy="/room/' + esc(l.id) + '">' + H.duo('copy') + '<span>' + esc(t('Copy link')) + '</span></button></div></div>' +
-      '<button type="button" class="kx-live-x" data-live-x aria-label="' + esc(t('Close')) + '">' + H.icon('x') + '</button></div>';
-  }
-  function liveSeen(id) { var s = H.store.get('ecs-live-seen', {}) || {}; s[id] = 1; H.store.set('ecs-live-seen', s); }
-  // The renter questions a listing has not answered, in form order: [the form step, what is missing].
-  function missingAnswers(l) { return ECS.missingAnswers(l); }
-  function numf(n) { return Number(n || 0).toLocaleString('en-PH'); }
-  function emptyListings() {
-    return '<p class="kx-card kx-none"><span>' + esc(t('You have no listing yet.')) + ' <a href="/host/new" data-link>' + esc(t('Add a listing')) + '</a></span></p>';
-  }
-
-  /* ---- A listing as a row: photo, name and where it stands. The two screens say different things about it, so a
-   * Keeper with one house does not read the same card twice. Home: how it is doing (views, saves and renters who
-   * wrote, or that we are checking it). Listings: what it is (area, price) and what can be done with it; the first
-   * listing that needs the Keeper carries the dark button. ---- */
-  function nextStep(l) { var s = ECS.STEPS.filter(function (x) { return !x.done(l); })[0]; return s ? s.label : ''; }
-  function figures(l, full) {
-    var x = dash.per[l.id] || {}, one = function (n, a, b) { return n === 1 ? t(a) : t(b, { n: numf(n) }); };
-    if (l.status === 'live') return [one(x.views || 0, '1 view', '{n} views'), one(x.saves || 0, '1 save', '{n} saves'), one(x.msgs || 0, '1 renter wrote', '{n} renters wrote'), t('last 30 days')].join(' · ');
-    if (l.status === 'draft') return ECS.ready(l) ? t('All 6 steps are done. Send it for review.') : t('{n} of 6 steps done', { n: ECS.stepsDone(l) }) + ' · ' + t('Next step: {step}', { step: t(nextStep(l)) });
-    if (l.status === 'review') return t('We are checking it now. You will get an email within 1 day.');
-    if (l.status === 'changes') return full ? statusNote(l) : '';   // on Home the note is in "Waiting for you", once
-    return statusNote(l);
-  }
-  function needsKeeper(l) { return l.status === 'draft' || l.status === 'changes'; }
-  // each status with its own icon (redesign): live, being checked, needs changes, a draft, paused, taken down
-  var ST_ICON = { live: 'check-circle', review: 'clock', changes: 'warning-circle', draft: 'pencil-simple', paused: 'timer', removed: 'x-circle' };
-  function listingRow(l, full, lead) {
-    var st = STATUS[l.status] || STATUS.draft, cover = l.photos && l.photos[0], price = ECS.priceFrom(l), name = l.name || t('Untitled listing');
-    var fig = full ? (needsKeeper(l) || l.status === 'paused' || l.status === 'removed' ? figures(l, true) : '') : figures(l, false);
-    var meta = [l.area, price ? t('{p} a month', { p: H.priceText ? H.priceText(l) : H.peso(price) }) : ''].filter(Boolean).join(' · ');
-    var href = '/host/edit/' + l.id + (l.status === 'draft' && ECS.ready(l) ? '?step=contact' : '');
-    var done = ECS.stepsDone(l), ring = '<svg class="kh9-ring" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="25" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="6"/><circle cx="32" cy="32" r="25" fill="none" stroke="#CEA265" stroke-width="6" stroke-linecap="round" stroke-dasharray="157.1" stroke-dashoffset="' + (157.1 * (1 - done / 6)).toFixed(1) + '" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="800" fill="#F6EFE2" font-family="Figtree, sans-serif">' + done + '/6</text></svg>';
-    var tag = '<span class="kx-tag ' + st.cls + '">' + H.duo(ST_ICON[l.status] || 'pencil-simple') + '<span>' + esc(t(st.label)) + '</span></span>';
-    // On Listings each place is a card the way renters see it: the photo on top with where it stands on it.
-    var inner = '<span class="kl-img' + (!cover && l.status === 'draft' ? ' kh9-draft' : '') + '">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : l.status === 'draft' ? ring : H.icon('image')) + (full ? tag : '') + '</span>' +
-      '<span class="kl-b"><span class="kl-t"><b>' + esc(name) + '</b>' + (full ? '' : tag) + '</span>' +
-        (full || !fig ? '<span class="kl-m">' + esc(meta || t('No details yet')) + '</span>' : '') +
-        (fig ? '<span class="kl-f">' + esc(fig) + '</span>' : '') + '</span>';
-    if (!full) return '<li><a class="kl" href="' + href + '" data-link>' + inner + H.icon('chev-right') + '</a></li>';
-    var main = l.status === 'draft' ? (ECS.ready(l) ? 'Send for review' : 'Continue') : l.status === 'changes' ? 'Update listing' : 'Edit';
-    var ACT_ICON = { 'See it as a renter': 'eye', 'Copy link': 'copy', 'Pause': 'timer', 'Delete draft': 'x-circle' };
-    // a live place with renter questions not answered: its page says "Ask the Keeper" there, and the filters skip it
-    var miss = l.status === 'live' ? missingAnswers(l) : [];
-    var ask = miss.length ? '<p class="kl-ask">' + H.duo('chat-circle-dots') + '<span>' + esc(t('Not answered yet: {list}.', { list: miss.map(function (x) { return t(x[1]); }).join(', ') })) +
-      ' <a href="/host/edit/' + l.id + '?step=' + miss[0][0] + '" data-link>' + esc(t('Answer them')) + '</a></span></p>' : '';
-    var act = function (attr, label) { return '<button type="button" class="kl-do" ' + attr + ' aria-label="' + esc(t(label) + ': ' + name) + '">' + (ACT_ICON[label] ? H.duo(ACT_ICON[label]) : '') + '<span>' + esc(t(label)) + '</span></button>'; };
-    return '<li class="kl-full" data-status="' + esc(l.status || 'draft') + '"><a class="kl" href="' + href + '" data-link>' + inner + '</a>' + ask +
-      '<div class="kl-act">' +
-        (l.status === 'paused' ? '<button type="button" class="btn btn-ghost btn-sm" data-unpause="' + l.id + '">' + esc(t('Show again')) + '</button><a class="kl-do" href="' + href + '" data-link>' + esc(t('Edit')) + '</a>' :
-          '<a class="btn ' + (lead ? 'btn-primary' : 'btn-ghost') + ' btn-sm" href="' + href + '" data-link>' + esc(t(main)) + '</a>') +
-        (l.status === 'live' ? act('data-go="/room/' + l.id + '?mine=1"', 'See it as a renter') + act('data-copy="/room/' + l.id + '"', 'Copy link') + act('data-pause="' + l.id + '"', 'Pause') : '') +
-        (l.status === 'draft' ? act('data-del="' + l.id + '"', 'Delete draft') : '') +
-      '</div></li>';
-  }
-  function tabListings() {
-    var d = dash, F = [['all', 'All'], ['live', 'Live'], ['review', 'In review'], ['changes', 'Needs changes'], ['paused', 'Paused'], ['draft', 'Drafts']];
-    var n = function (k) { return k === 'all' ? d.ls.length : d.ls.filter(function (l) { return l.status === k; }).length; };
-    if (d.filter !== 'all' && !n(d.filter)) d.filter = 'all';
-    if (!d.ls.length) return '<section class="kx-sec">' + emptyListings() + '</section>';
-    var chips = F.filter(function (f) { return f[0] === 'all' || n(f[0]); });
-    var list = d.main.concat(d.drafts).filter(function (l) { return d.filter === 'all' || l.status === d.filter; });
-    var lead = list.filter(needsKeeper)[0];
-    return '<section class="kx-sec">' +
-      (chips.length > 2 ? '<div class="kx-chips" role="group" aria-label="' + esc(t('Show')) + '">' + chips.map(function (f) { return '<button type="button" aria-pressed="' + (d.filter === f[0]) + '" data-filter="' + f[0] + '">' + esc(t(f[1])) + ' <span>' + n(f[0]) + '</span></button>'; }).join('') + '</div>' : '') +
-      '<ul class="kl-list kl-cards">' + list.map(function (l) { return listingRow(l, true, l === lead); }).join('') + '</ul></section>';
-  }
-
-  /* ---- Messages: the whole inbox, right here (list, conversation, reply) ---- */
-  function tabMessages() { return '<div class="kx-inbox"></div>'; }
-
-  /* ---- Account: the plan, then the Keeper's own pages ---- */
-  function planBlock() {
-    var d = dash, paid = d.ls.filter(function (l) { return ECS.planOn(l); });
-    var used = d.onFree ? Math.min(d.quota.used, d.quota.limit) : 0;
-    return '<section class="kx-sec"><h2>' + esc(t('Your plan')) + '</h2><div class="kx-card kx-pad kx-plan"><span class="kx-ic kx-ic-lg">' + H.duo('crown-simple') + '</span>' +
-      paid.map(function (l) { return '<p class="kx-plan-row"><b>' + esc(l.name || t('Untitled listing')) + '</b><span>' + esc(t('{plan} plan until {date}', { plan: l.plan.charAt(0).toUpperCase() + l.plan.slice(1), date: new Date(l.plan_until + 'T12:00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) })) + '</span></p>'; }).join('') +
-      (d.onFree ? '<p class="kx-plan-name">' + esc(t('Free plan')) + '</p>' +
-        // the Free plan's answers a month as seats, one per renter: filled for the renters already answered
-        '<div class="kx-meter kx-seats" role="img" aria-label="' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) + '">' +
-          Array.apply(null, Array(d.quota.limit)).map(function (x, i) { return '<i class="' + (i < used ? 'on' : '') + '">' + H.duo('user') + '</i>'; }).join('') + '</div>' +
-        '<p class="kx-muted">' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) + '. ' + esc(t('Starts again on {date}.', { date: ECS.quotaResets() })) + '</p>' :
-        paid.length ? '' : '<p class="kx-plan-name">' + esc(t('Free plan')) + '</p>' +
-          '<p class="kx-muted">' + esc(t('One place listed and searchable, 5 photos, and answers to 5 new renters a month. No payment, no time limit.')) + '</p>') +
-      '<a class="btn btn-ghost btn-sm" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div></section>';
-  }
+  // The Keeper's own pages, as rows: an icon, what it is, a short line, an arrow.
   function linkRows(keeper) {
     var ROW_ICON = { '/host/profile': 'user-circle', '/messages': 'chat-circle-dots', '/listing-standards?from=keeper': 'seal-check', '/help?from=keeper': 'question', '/rooms': 'magnifying-glass', '/host/review': 'list-checks' };
-    var d = dash, r = function (href, label, sub) { return '<li><a href="' + esc(href) + '" data-link><span class="kx-ic">' + H.duo(ROW_ICON[href] || 'squares-four') + '</span><div><b>' + esc(t(label)) + '</b>' + (sub ? '<small>' + esc(t(sub)) + '</small>' : '') + '</div>' + H.icon('chev-right') + '</a></li>'; };
-    return '<ul class="kx-card kx-links">' +
+    var d = dash, r = function (href, label, sub) {
+      return '<li><a class="hz-link" href="' + esc(href) + '" data-link>' + H.duo(ROW_ICON[href] || 'squares-four') + '<span><b>' + esc(t(label)) + '</b>' + (sub ? '<small>' + esc(t(sub)) + '</small>' : '') + '</span>' + H.icon('chev-right') + '</a></li>';
+    };
+    return '<ul class="hz-links">' +
       r('/host/profile', 'Your details', 'Name, mobile number, how renters reach you') +
       (keeper ? '' : r('/messages', 'Messages', 'Every conversation in one inbox')) +
       r('/listing-standards?from=keeper', 'Keeper standards', 'What we check before a listing goes live') +
@@ -690,31 +521,227 @@
       (keeper ? '' : r('/rooms', 'Find a room', 'Near your school or work')) +
       (d.p.role === 'admin' && App.desk() ? r(App.desk(), 'Admin') : '') +
       (d.p.role === 'admin' || ECS.mode === 'demo' ? r('/host/review', ECS.mode === 'demo' ? 'Review queue (try the reviewer side)' : 'Review listings') : '') +
-      '<li><button type="button" data-signout><span class="kx-ic">' + H.icon('logout') + '</span><div><b>' + esc(t('Log out')) + '</b></div></button></li>' +
+      '<li><button type="button" class="hz-link" data-signout>' + H.icon('logout') + '<span><b>' + esc(t('Log out')) + '</b></span></button></li>' +
       '</ul>';
   }
-  /* ---- Account: the Verified Keeper mark: where the ID check stands, one action ---- */
+  /* Demo only: the emails the service would have sent, openable as they would look. */
+  function outboxRows(out) {
+    return hzSec(t('Emails in this demo'), out.length ? '<p class="hz-mute">' + esc(t('On the real service these go to the inbox. Here you can open them as they would look.')) + '</p><ul class="hz-list hz-outbox">' + out.map(function (m) {
+      return '<li class="hz-row"><span class="hz-row-b"><b>' + esc(EMAIL_NAMES[m.template] || m.template) + '</b><small>' + esc(m.to) + ' · ' + esc(new Date(m.at).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })) + '</small></span>' +
+        '<button type="button" class="hz-btn" data-email="' + esc(m.id) + '">' + esc(t('Open')) + '</button></li>';
+    }).join('') + '</ul>' : '<p class="hz-mute">' + esc(t('None yet.')) + '</p>');
+  }
+
+  /* ---- First run: signed in to list a place, nothing added yet. One start, the six steps, what to have ready. ---- */
+  function firstRun() {
+    var what = { place: 'The name, the type of place and who can stay', location: 'The barangay, the street and a pin on the map', rooms: 'Each kind of room with its monthly price, advance and deposit',
+      amenities: 'What renters get, the curfew and visitors', photos: 'At least 5 photos of the place', contact: 'Your mobile number, then a last look before you send it' };
+    var prep = ['At least 5 recent photos of the rooms, the CR and the outside', 'Monthly price for each room type, plus advance and deposit', 'The exact location, so renters see the walk to school or work', 'A mobile number where renters can reach you'];
+    return hzHead(t('Your first listing'), esc(t('You have no listing yet. Add your place in six short steps, about 10 minutes. It saves as you type, so you can stop and come back.'))) +
+      '<a class="hz-btn hz-btn-main hz-btn-lg hz-start" href="/host/new" data-link>' + H.icon('plus') + '<span>' + esc(t('Add your boarding house')) + '</span></a>' +
+      '<div class="hz-two">' +
+        hzSec(t('The six steps'), '<ol class="hz-steps">' + ECS.STEPS.map(function (s, i) {
+          return '<li><span class="hz-num">' + (i + 1) + '</span><span><b>' + esc(t(s.label)) + '</b><small>' + esc(t(what[s.id])) + '</small></span></li>';
+        }).join('') + '</ol>') +
+        hzSec(t('What to have ready'), '<ul class="hz-prep">' + prep.map(function (x) { return '<li>' + H.icon('check') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul>' +
+          '<p class="hz-mute">' + esc(t('We check every listing ourselves before renters see it. This takes up to 1 day.')) + '</p>') +
+      '</div>' +
+      hzSec(t('Your account'), linkRows(false)) +
+      (ECS.mode === 'demo' ? outboxRows(dash.out) : '');
+  }
+
+  /* ---- Today: a greeting and what is waiting in one line; renters waiting for an answer first, then the other things
+   * that need the Keeper, then the last 30 days as plain numbers, then the listings as rows. ---- */
+  function tabOverview() {
+    var d = dash, rows = [], named = {};
+    var h = manilaHour(), firstName = (d.p.first_name || splitName(d.p, d.user)[0] || '').trim();
+    var part = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
+    // The first thing waiting carries the screen's one evergreen button; the rest are outlined.
+    var tone = function () { return rows.length ? '' : ' hz-btn-main'; };
+    var go = function (href, label) { return '<a class="hz-btn' + tone() + '" href="' + esc(href) + '" data-link>' + esc(t(label)) + '</a>'; };
+    var row = function (lead, top, lines, btn) { rows.push('<li class="hz-row">' + lead + '<span class="hz-row-b">' + top + lines + '</span>' + btn + '</li>'); };
+    var ic = function (name) { return '<span class="hz-ic" aria-hidden="true">' + H.duo(name) + '</span>'; };
+    var nm = function (l) { return l.name || t('Untitled listing'); };
+    d.waiting.slice(0, 5).forEach(function (th) {
+      var last = th.msgs[th.msgs.length - 1], name = th.q.renter_name || t('Renter');
+      row('<span class="hz-av" aria-hidden="true">' + esc(initials(name)) + '</span>',
+        '<span class="hz-row-t"><b>' + esc(name) + '</b><time>' + esc(ago(last.created_at)) + '</time></span>',
+        '<small>' + esc(t('Asked about {room}', { room: th.room.name })) + '</small><span class="hz-row-q">' + esc(last.body || '') + '</span>',
+        '<button type="button" class="hz-btn' + tone() + '" data-thread="' + esc(th.q.id) + '">' + esc(t(th.q.locked ? 'Read' : 'Reply')) + '</button>');
+    });
+    d.ls.filter(function (l) { return l.status === 'changes'; }).forEach(function (l) {
+      named[l.id] = 1;
+      row(ic('warning-circle'), '<b>' + esc(t('{name} needs a few changes', { name: nm(l) })) + '</b>', '<span class="hz-row-q">' + esc(statusNote(l)) + '</span>', go('/host/edit/' + l.id, 'Update listing'));
+    });
+    d.drafts.filter(function (l) { return ECS.ready(l); }).slice(0, 2).forEach(function (l) {
+      named[l.id] = 1;
+      row(ic('paper-plane-tilt'), '<b>' + esc(t('{name} is ready to send', { name: nm(l) })) + '</b>', '<small>' + esc(t('All 6 steps are done. Send it for review.')) + '</small>', go('/host/edit/' + l.id + '?step=contact', 'Send for review'));
+    });
+    // A Keeper whose only listing is an unfinished draft: finishing it is the thing to do.
+    if (!d.main.length) d.drafts.filter(function (l) { return !ECS.ready(l); }).slice(0, 1).forEach(function (l) {
+      named[l.id] = 1;
+      row(ic('pencil-simple'), '<b>' + esc(t('Finish {name}', { name: nm(l) })) + '</b>', '<small>' + esc(figures(l, true)) + '</small>', go('/host/edit/' + l.id, 'Continue'));
+    });
+    // The Verified Keeper mark, while the Keeper's ID is not checked: a check that did not pass, or a Verified or Premium
+    // place that cannot show the mark yet.
+    if (!d.passed && !(d.check && d.check.status === 'waiting') && ownPlaces(d.ls).length) {
+      if (d.check && d.check.status === 'failed') row(ic('identification-card'), '<b>' + esc(t('Your ID check did not pass')) + '</b>', '<span class="hz-row-q">' + esc(d.check.reason || '') + '</span>', go('/host/verify', 'Send again'));
+      else d.ls.filter(function (l) { return ECS.markOn(l, true); }).slice(0, 1).forEach(function (l) {
+        row(ic('seal-check'), '<b>' + esc(t('Show the Verified Keeper mark on {name}', { name: nm(l) })) + '</b>', '<small>' + esc(t('Send your ID. We answer within 2 days.')) + '</small>', go('/host/verify', 'Send your ID'));
+      });
+    }
+    // A live place made before the new renter questions (concept round, 4 Dec): where an answer is missing, its page
+    // says "Ask the Keeper" and the filters on /rooms skip it. One row per place, the missing answers named.
+    d.ls.filter(function (l) { return l.status === 'live' && !named[l.id] && missingAnswers(l).length; }).slice(0, 2).forEach(function (l) {
+      var m = missingAnswers(l);
+      row(ic('chat-circle-dots'), '<b>' + esc(t('Renters want to know more about {name}', { name: nm(l) })) + '</b>',
+        '<small>' + esc(t('Not answered yet: {list}.', { list: m.map(function (x) { return t(x[1]); }).join(', ') })) + '</small>',
+        go('/host/edit/' + l.id + '?step=' + m[0][0], 'Answer them'));
+    });
+    if (!d.p.mobile) row(ic('phone'), '<b>' + esc(t('Add your mobile number')) + '</b>', '<small>' + esc(t('So we can reach you about your listings.')) + '</small>', go('/host/profile', 'Add'));
+
+    var n = d.waiting.length, wrote = 0, live = d.live.length > 0;
+    Object.keys(d.per).forEach(function (k) { wrote += d.per[k].msgs || 0; });
+    var fig = function (val, label) { return '<div><dd>' + esc(val) + '</dd><dt>' + esc(label) + '</dt></div>'; };
+    // A listing already named above (a draft to finish, changes to make) is not listed a second time.
+    var rest = d.main.concat(d.drafts).filter(function (l) { return !named[l.id]; }), show = rest.slice(0, 5);
+    return hzHead(firstName ? t(part + ', {name}', { name: firstName }) : t(part), esc(n ? waitingTitle(n) : t('No one is waiting.'))) +
+      liveNote() +
+      hzSec(t('Waiting for you'),
+        rows.length ? '<ul class="hz-list">' + rows.join('') + '</ul>' + (n > 5 ? '<p class="hz-mute">' + esc(waitingTitle(n)) + '</p>' : '')
+          : '<p class="hz-none">' + H.icon('check') + '<span><b>' + esc(t('No one is waiting.')) + '</b> ' +
+            esc(t(d.kt.length ? 'Every renter has your answer.' : 'When a renter asks about your live listing, the message shows here and we email you.')) + '</span></p>',
+        d.kt.length ? hzMore('messages', t('All messages')) : '') +
+      hzSec(t('Last 30 days'), '<dl class="hz-nums">' +
+          fig(live ? numf(d.views) : '–', t('Views')) + fig(live ? numf(d.saves) : '–', t('Saves')) + fig(numf(wrote), t('Renters who wrote')) + '</dl>' +
+        '<p class="hz-mute">' + esc(live ? t('A view is a renter opening your listing. Each renter counts once a day.') : t('Views and saves count once a listing is live.')) + '</p>') +
+      (show.length || !d.ls.length ? hzSec(t('Your listings'), show.length ? '<ul class="hz-list">' + show.map(function (l) { return listingRow(l); }).join('') + '</ul>' : emptyListings(),
+        rest.length > show.length || d.ls.length > 1 ? hzMore('listings', t('See all {n}', { n: d.ls.length })) : '') : '');
+  }
+  /* "Your listing is live": once per place, in its first 14 days live, with the two things a Keeper does next (see it as
+     renters do, share the link). Closing it, or using either button, keeps it closed on this device. No Kapi here now
+     (Carl, 10 Dec 2026: Kapi only on About and the 404). */
+  function liveNote() {
+    var seen = H.store.get('ecs-live-seen', {}) || {};
+    var l = dash.ls.filter(function (x) { return x.status === 'live' && !seen[x.id] && x.published_at && Date.now() - new Date(x.published_at).getTime() < 14 * 864e5; })[0];
+    if (!l) return '';
+    return '<div class="hz-live" role="region" data-live="' + esc(l.id) + '" aria-labelledby="hz-live-t">' + H.duo('check-circle') +
+      '<div class="hz-live-b"><h2 id="hz-live-t">' + esc(t('{name} is live', { name: l.name || t('Untitled listing') })) + '</h2>' +
+        '<p>' + esc(t('Renters can find it in search now. See it the way they do, or send the link to people looking for a room.')) + '</p>' +
+        '<div class="hz-live-do"><button type="button" class="hz-btn" data-go="/room/' + esc(l.id) + '?mine=1">' + H.duo('eye') + '<span>' + esc(t('See it as a renter')) + '</span></button>' +
+        '<button type="button" class="hz-btn" data-copy="/room/' + esc(l.id) + '">' + H.duo('copy') + '<span>' + esc(t('Copy link')) + '</span></button></div></div>' +
+      '<button type="button" class="hz-x" data-live-x aria-label="' + esc(t('Close')) + '">' + H.icon('x') + '</button></div>';
+  }
+  function liveSeen(id) { var s = H.store.get('ecs-live-seen', {}) || {}; s[id] = 1; H.store.set('ecs-live-seen', s); }
+  // The renter questions a listing has not answered, in form order: [the form step, what is missing].
+  function missingAnswers(l) { return ECS.missingAnswers(l); }
+  function numf(n) { return Number(n || 0).toLocaleString('en-PH'); }
+  function emptyListings() {
+    return '<p class="hz-none"><span>' + esc(t('You have no listing yet.')) + ' <a href="/host/new" data-link>' + esc(t('Add a listing')) + '</a></span></p>';
+  }
+
+  /* ---- A listing. Today: a row (photo, name, where it stands, how it is doing). Listings: a card the way renters see
+   * it, the photo on top with where it stands on it, and what can be done with it; the first listing that needs the
+   * Keeper carries the evergreen button. ---- */
+  function nextStep(l) { var s = ECS.STEPS.filter(function (x) { return !x.done(l); })[0]; return s ? s.label : ''; }
+  function figures(l, full) {
+    var x = dash.per[l.id] || {}, one = function (n, a, b) { return n === 1 ? t(a) : t(b, { n: numf(n) }); };
+    if (l.status === 'live') return [one(x.views || 0, '1 view', '{n} views'), one(x.saves || 0, '1 save', '{n} saves'), one(x.msgs || 0, '1 renter wrote', '{n} renters wrote'), t('last 30 days')].join(' · ');
+    if (l.status === 'draft') return ECS.ready(l) ? t('All 6 steps are done. Send it for review.') : t('{n} of 6 steps done', { n: ECS.stepsDone(l) }) + ' · ' + t('Next step: {step}', { step: t(nextStep(l)) });
+    if (l.status === 'review') return t('We are checking it now. You will get an email within 1 day.');
+    if (l.status === 'changes') return full ? statusNote(l) : '';   // on Today the note is in "Waiting for you", once
+    return statusNote(l);
+  }
+  function needsKeeper(l) { return l.status === 'draft' || l.status === 'changes'; }
+  function editHref(l) { return '/host/edit/' + l.id + (l.status === 'draft' && ECS.ready(l) ? '?step=contact' : ''); }
+  function listingRow(l) {
+    var cover = l.photos && l.photos[0], fig = figures(l, false);
+    return '<li><a class="hz-lrow" href="' + editHref(l) + '" data-link>' +
+      '<span class="hz-pic">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : H.icon('image')) + '</span>' +
+      '<span class="hz-row-b"><span class="hz-row-t"><b>' + esc(l.name || t('Untitled listing')) + '</b></span>' + hzState(l) +
+        (fig ? '<small>' + esc(fig) + '</small>' : '') + '</span>' + H.icon('chev-right') + '</a></li>';
+  }
+  function listingCard(l, lead) {
+    var cover = l.photos && l.photos[0], price = ECS.priceFrom(l), name = l.name || t('Untitled listing'), href = editHref(l);
+    var fig = needsKeeper(l) || l.status === 'paused' || l.status === 'removed' ? figures(l, true) : l.status === 'live' ? figures(l, false) : '';
+    var meta = [l.area, price ? t('{p} a month', { p: H.priceText ? H.priceText(l) : H.peso(price) }) : ''].filter(Boolean).join(' · ');
+    var main = l.status === 'draft' ? (ECS.ready(l) ? 'Send for review' : 'Continue') : l.status === 'changes' ? 'Update listing' : 'Edit';
+    // a live place with renter questions not answered: its page says "Ask the Keeper" there, and the filters skip it
+    var miss = l.status === 'live' ? missingAnswers(l) : [];
+    var act = function (attr, icon, label) { return '<button type="button" class="hz-act" ' + attr + ' aria-label="' + esc(t(label) + ': ' + name) + '">' + H.duo(icon) + '<span>' + esc(t(label)) + '</span></button>'; };
+    return '<li class="hz-card" data-status="' + esc(l.status || 'draft') + '">' +
+      '<a class="hz-card-a" href="' + href + '" data-link>' +
+        '<span class="hz-card-pic">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : H.icon('image')) + hzState(l) + '</span>' +
+        '<b class="hz-card-t">' + esc(name) + '</b>' +
+        '<span class="hz-card-m">' + esc(meta || t('No details yet')) + '</span>' +
+        (fig ? '<span class="hz-card-f">' + esc(fig) + '</span>' : '') +
+      '</a>' +
+      (miss.length ? '<p class="hz-ask">' + H.duo('chat-circle-dots') + '<span>' + esc(t('Not answered yet: {list}.', { list: miss.map(function (x) { return t(x[1]); }).join(', ') })) +
+        ' <a href="/host/edit/' + l.id + '?step=' + miss[0][0] + '" data-link>' + esc(t('Answer them')) + '</a></span></p>' : '') +
+      '<div class="hz-card-do">' +
+        (l.status === 'paused' ? '<button type="button" class="hz-btn" data-unpause="' + l.id + '">' + esc(t('Show again')) + '</button><a class="hz-act" href="' + href + '" data-link>' + H.duo('pencil-simple') + '<span>' + esc(t('Edit')) + '</span></a>' :
+          '<a class="hz-btn' + (lead ? ' hz-btn-main' : '') + '" href="' + href + '" data-link>' + esc(t(main)) + '</a>') +
+        (l.status === 'live' ? act('data-go="/room/' + l.id + '?mine=1"', 'eye', 'See it as a renter') + act('data-copy="/room/' + l.id + '"', 'copy', 'Copy link') + act('data-pause="' + l.id + '"', 'timer', 'Pause') : '') +
+        (l.status === 'draft' ? act('data-del="' + l.id + '"', 'x-circle', 'Delete draft') : '') +
+      '</div></li>';
+  }
+  function tabListings() {
+    var d = dash, F = [['all', 'All'], ['live', 'Live'], ['review', 'In review'], ['changes', 'Needs changes'], ['paused', 'Paused'], ['draft', 'Drafts']];
+    var n = function (k) { return k === 'all' ? d.ls.length : d.ls.filter(function (l) { return l.status === k; }).length; };
+    if (d.filter !== 'all' && !n(d.filter)) d.filter = 'all';
+    // One listing per boarding house: a second listing is for another place, so this is a quiet button beside the title.
+    var head = '<header class="hz-head hz-head-row"><h1>' + esc(t('Listings')) + '</h1>' +
+      (d.ls.length ? '<a class="hz-btn" href="/host/new" data-link>' + H.icon('plus') + '<span>' + esc(t('Add another place')) + '</span></a>' : '') + '</header>';
+    if (!d.ls.length) return head + emptyListings();
+    var chips = F.filter(function (f) { return f[0] === 'all' || n(f[0]); });
+    var list = d.main.concat(d.drafts).filter(function (l) { return d.filter === 'all' || l.status === d.filter; });
+    var lead = list.filter(needsKeeper)[0];
+    return head +
+      (chips.length > 2 ? '<div class="hz-chips" role="group" aria-label="' + esc(t('Show')) + '">' + chips.map(function (f) { return '<button type="button" aria-pressed="' + (d.filter === f[0]) + '" data-filter="' + f[0] + '">' + esc(t(f[1])) + ' <span>' + n(f[0]) + '</span></button>'; }).join('') + '</div>' : '') +
+      '<ul class="hz-cards">' + list.map(function (l) { return listingCard(l, l === lead); }).join('') + '</ul>';
+  }
+
+  /* ---- Messages: the whole inbox, right here (list, conversation, reply) ---- */
+  function tabMessages() { return '<div class="hz-inbox"></div>'; }
+
+  /* ---- Account, like Airbnb's account page: who is signed in, the plan, the Verified Keeper mark, then the Keeper's
+   * own pages as rows. ---- */
+  function planBlock() {
+    var d = dash, paid = d.ls.filter(function (l) { return ECS.planOn(l); });
+    var used = d.onFree ? Math.min(d.quota.used, d.quota.limit) : 0;
+    var until = function (l) { return new Date(l.plan_until + 'T12:00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }); };
+    var rows = paid.map(function (l) {
+      return '<div><dt>' + esc(l.name || t('Untitled listing')) + '</dt><dd>' + esc(t('{plan} plan until {date}', { plan: t(l.plan.charAt(0).toUpperCase() + l.plan.slice(1)), date: until(l) })) + '</dd></div>';
+    }).join('');
+    var free = d.onFree ? '<div class="hz-plan-free"><dt>' + esc(t('Free plan')) + '</dt><dd>' + esc(t('{n} of {max} new renters answered this month', { n: used, max: d.quota.limit })) +
+        '<span class="hz-meter" aria-hidden="true">' + Array.apply(null, Array(d.quota.limit)).map(function (x, i) { return '<i' + (i < used ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' +
+        '<small>' + esc(t('Starts again on {date}.', { date: ECS.quotaResets() })) + '</small></dd></div>'
+      : paid.length ? '' : '<div class="hz-plan-free"><dt>' + esc(t('Free plan')) + '</dt><dd><small>' + esc(t('One place listed and searchable, 5 photos, and answers to 5 new renters a month. No payment, no time limit.')) + '</small></dd></div>';
+    return hzSec(t('Your plan'), '<dl class="hz-dl">' + rows + free + '</dl>', '<a class="hz-more" href="/host/plans" data-link>' + esc(t('See plans')) + '</a>');
+  }
+  /* The Verified Keeper mark: where the ID check stands, one action, and the mark the way renters see it. */
   function checkBlock() {
     var d = dash, c = d.check, ok = d.passed, places = ownPlaces(d.ls), on = places.filter(function (l) { return ECS.markOn(l, true); });
-    var line = function (icon, title, text) { return '<p class="kx-chk-line">' + H.icon(icon) + '<span><b>' + esc(title) + '</b>' + (text ? ' ' + esc(text) : '') + '</span></p>'; };
-    var body;
-    if (ok) body = line('shield', t('Your ID is checked.'), t('Checked on {date}.', { date: longDay(ok.decided_at) }) + ' ' + (on.length
+    var title, text;
+    if (ok) { title = t('Your ID is checked.'); text = t('Checked on {date}.', { date: longDay(ok.decided_at) }) + ' ' + (on.length
       ? t('The mark shows on {names}.', { names: on.map(function (l) { return l.name || t('Untitled listing'); }).join(', ') })
-      : t('The mark shows on each place you put on the Verified or Premium plan.')));
-    else if (c && c.status === 'waiting') body = line('clock', t('We have your ID.'), t('Sent on {date}. We will answer by {day}.', { date: longDay(c.sent_at), day: answerBy(c.sent_at) }));
-    else if (c && c.status === 'failed') body = line('info', t('Your last check did not pass.'), c.reason || '');
-    else body = '<p class="kx-muted">' + esc(t('Renters see the mark on places whose Keeper we checked. Send your ID; we answer within 2 days. The mark shows on your places on the Verified or Premium plan.')) + '</p>';
+      : t('The mark shows on each place you put on the Verified or Premium plan.')); }
+    else if (c && c.status === 'waiting') { title = t('We have your ID.'); text = t('Sent on {date}. We will answer by {day}.', { date: longDay(c.sent_at), day: answerBy(c.sent_at) }); }
+    else if (c && c.status === 'failed') { title = t('Your last check did not pass.'); text = c.reason || ''; }
+    else { title = t('Your ID is not checked yet.'); text = t('Renters see the mark on places whose Keeper we checked. Send your ID; we answer within 2 days. The mark shows on your places on the Verified or Premium plan.'); }
     var can = !ok && !(c && c.status === 'waiting') && places.length > 0;
-    return '<section class="kx-sec"><h2>' + esc(t('Verified Keeper mark')) + '</h2><div class="kx-card kx-pad kx-chk">' + (places.length ? markSample((places.filter(function (l) { return l.status === 'live'; })[0] || places[0]).name) : '<span class="kx-ic kx-ic-lg">' + H.duo('seal-check') + '</span>') + body +
-      (can ? '<a class="btn btn-ghost btn-sm" href="/host/verify" data-link>' + esc(t(c && c.status === 'failed' ? 'Send again' : 'Send your ID')) + '</a>' : '') +
-      '</div></section>';
-  }
-  // the mark the way renters see it on a room card: the brass seal right after the place's name
-  function markSample(name) {
-    return '<div class="kx-mark" aria-hidden="true"><p><b>' + esc(name || t('Your place')) + '</b><span class="kx-seal">' + H.duo('seal-check') + '</span></p><small>' + esc(t('How renters see it')) + '</small></div>';
+    var sample = places.length ? (places.filter(function (l) { return l.status === 'live'; })[0] || places[0]).name : '';
+    return hzSec(t('Verified Keeper mark'),
+      '<div class="hz-mark"><div class="hz-mark-b"><p><b>' + esc(title) + '</b> ' + esc(text) + '</p>' +
+        (can ? '<a class="hz-btn" href="/host/verify" data-link>' + esc(t(c && c.status === 'failed' ? 'Send again' : 'Send your ID')) + '</a>' : '') + '</div>' +
+        (places.length ? '<div class="hz-seen" aria-hidden="true"><small>' + esc(t('How renters see it')) + '</small><p><b>' + esc(sample || t('Your place')) + '</b><span class="hz-seal">' + H.duo('seal-check') + '</span></p></div>' : '') +
+      '</div>');
   }
   function tabAccount() {
-    return planBlock() + checkBlock() + '<section class="kx-sec"><h2>' + esc(t('Your account')) + '</h2>' + linkRows(true) + '</section>' + (ECS.mode === 'demo' ? outboxHtml(dash.out, true) : '');
+    var d = dash, name = d.p.full_name || d.user.name || '', mail = d.p.email || d.user.email || '';
+    return hzHead(t('Account'), [name ? '<b>' + esc(name) + '</b>' : '', esc(mail)].filter(Boolean).join(', ')) +
+      planBlock() + checkBlock() + hzSec(t('Your account'), linkRows(true)) +
+      (ECS.mode === 'demo' ? outboxRows(d.out) : '');
   }
 
   function renterHome() {
@@ -797,27 +824,14 @@
 
   function bindDash(wrap) {
     var d = dash, again = function () { loadDash(d.host, d.user); };
-    // The menu stays in view under the site header.
-    var hdr = document.querySelector('.site-header'); if (hdr) { ['--kh', '--kx'].forEach(function (v) { wrap.style.setProperty(v + '-top', hdr.offsetHeight + 'px'); wrap.style.setProperty(v + '-extra', Math.max(0, Math.round(wrap.getBoundingClientRect().top + window.scrollY - hdr.offsetHeight)) + 'px'); }); }
     wrap.addEventListener('click', function (e) {
       var b;
       if ((b = e.target.closest('[data-thread]'))) {
         d.tab = 'messages'; d.open = b.getAttribute('data-thread');
         history.replaceState(history.state, '', '/host?tab=messages'); paintDash(); window.scrollTo(0, 0);
       }
-      else if ((b = e.target.closest('[data-tab]'))) {
-        var was = d.tab;
-        d.tab = b.getAttribute('data-tab');
-        history.replaceState(history.state, '', '/host' + (d.tab === 'overview' ? '' : '?tab=' + d.tab));
-        // Coming back from Messages: read everything again, so a renter just answered is no longer shown as waiting.
-        if (d.keeper && was === 'messages' && d.tab !== 'messages') { again(); window.scrollTo(0, 0); return; }
-        paintDash();
-        window.scrollTo(0, 0);
-        // Keyboard focus stays on the section just chosen, in the menu it was chosen from.
-        var menu = b.closest('.kx-nav') ? '.kx-nav' : b.closest('.kx-bar') ? '.kx-bar' : '';
-        var on = menu && $(menu + ' [aria-current="page"]', d.host); if (on) on.focus({ preventScroll: true });
-      }
-      else if ((b = e.target.closest('[data-filter]'))) { d.filter = b.getAttribute('data-filter'); paintDash(); var f = $('.kx-chips [aria-pressed="true"]', d.host); if (f) f.focus(); }
+      else if ((b = e.target.closest('[data-tab]'))) pickTab(b.getAttribute('data-tab'), b);
+      else if ((b = e.target.closest('[data-filter]'))) { d.filter = b.getAttribute('data-filter'); paintDash(); var f = $('.hz-chips [aria-pressed="true"]', d.host); if (f) f.focus(); }
       else if ((b = e.target.closest('[data-live-x]'))) { var lv = b.closest('[data-live]'); liveSeen(lv.getAttribute('data-live')); lv.remove(); }
       else if ((b = e.target.closest('[data-go]'))) { if (b.closest('[data-live]')) liveSeen(b.closest('[data-live]').getAttribute('data-live')); go(b.getAttribute('data-go')); }
       else if ((b = e.target.closest('[data-copy]'))) {
@@ -849,6 +863,122 @@
     while (i > 1 && NAME_PARTICLES.test(w[i - 1])) i--;
     return [w.slice(0, i).join(' '), w.slice(i).join(' ')];
   }
+  /* Breadcrumb at the top of a page opened from Account (Airbnb: "Account > Personal info"). */
+  HV.crumb = function (here) {
+    var keeper = H.store.get('ecs-keeper', false) || (ECS.user && ECS.user.role === 'admin');
+    return '<nav class="hz-crumb" aria-label="' + esc(t('Where you are')) + '"><a href="' + (keeper ? '/host?tab=account' : '/host') + '" data-link>' + esc(t(keeper ? 'Account' : 'Your account')) + '</a>' +
+      H.icon('chev-right') + '<span aria-current="page">' + esc(here) + '</span></nav>';
+  };
+
+  /* Your details, like Airbnb's "Personal info" (Carl, 10 Dec 2026: "go step 5"): one row per detail with its value and
+   * Edit; Edit opens only that row, with Save, and the other rows wait until it is saved or cancelled. Beside it, a
+   * plain box with who sees what. The emails switch saves as soon as it is flipped. */
+  function detailsPage(host, p, user, keeper) {
+    var cur = { first: splitName(p, user)[0], last: splitName(p, user)[1], mobile: p.mobile || user.phone || '', pref: p.contact_pref || 'either', mail: p.email || user.email || '', tips: p.marketing_ok === true };
+    var PREF = { text: 'Text me', call: 'Call me', either: 'Either' };
+    var whoSees = keeper ? 'Renters see this number only if your listing is on a paid plan, which adds Call and Text buttons for signed-in renters.'
+      : 'It is never shown on the site. A Keeper gets a number from you only when you message them about a room.';
+    var value = {
+      name: function () { return [cur.first, cur.last].filter(Boolean).join(' '); },
+      mobile: function () { return ECS.showMobile(cur.mobile); },
+      pref: function () { return t(PREF[cur.pref] || 'Either'); }
+    };
+    var field = function (name, label, val, more) { return '<label class="dz-field"><span>' + esc(label) + '</span><input name="' + name + '" value="' + esc(val) + '"' + (more || '') + '></label>'; };
+    var EDIT = {
+      name: '<div class="dz-pair">' + field('first_name', t('First name'), cur.first, ' autocomplete="given-name" autocapitalize="words" maxlength="40" required') +
+        field('last_name', t('Last name'), cur.last, ' autocomplete="family-name" autocapitalize="words" maxlength="40" required') + '</div>' +
+        (keeper ? '<p class="dz-hint">' + esc(t('Renters see your first name only, on your listings.')) + '</p>' : ''),
+      mobile: field('mobile', t('Mobile number'), ECS.showMobile(cur.mobile), ' type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="0917 123 4567" required aria-describedby="dz-mob-who"') +
+        '<p class="dz-hint" id="dz-mob-who">' + esc(t(whoSees)) + '</p>',
+      pref: '<fieldset class="dz-radios"><legend class="x-sr">' + esc(t(keeper ? 'How should our team reach you?' : 'How should Keepers and our team reach you?')) + '</legend>' +
+        ['text', 'call', 'either'].map(function (k) { return '<label><input type="radio" name="contact_pref" value="' + k + '"' + (cur.pref === k ? ' checked' : '') + '><span>' + esc(t(PREF[k])) + '</span></label>'; }).join('') + '</fieldset>'
+    };
+    var row = function (k, label, hint) {
+      var v = value[k](), id = 'dz-' + k;
+      return '<div class="dz-row" data-row="' + k + '"><div class="dz-top"><div><h2 id="' + id + '">' + esc(label) + '</h2>' +
+          '<p class="dz-val' + (v ? '' : ' none') + '" data-val>' + esc(v || t('Not added yet')) + '</p>' + (hint ? '<p class="dz-sub" data-sub>' + esc(hint) + '</p>' : '') + '</div>' +
+          '<button type="button" class="dz-edit" data-edit="' + k + '" aria-describedby="' + id + '" aria-expanded="false">' + esc(t(v ? 'Edit' : 'Add')) + '</button></div>' +
+        '<form class="dz-form" novalidate hidden>' + EDIT[k] + '<p class="dz-err" role="alert" hidden></p>' +
+          '<button type="submit" class="hz-btn hz-btn-main">' + esc(t('Save')) + '</button></form></div>';
+    };
+    var see = keeper ? '<aside class="dz-see" aria-labelledby="dz-see-t">' + H.duo('eye') + '<h2 id="dz-see-t">' + esc(t('What renters see')) + '</h2>' +
+        '<div class="dz-kp" aria-hidden="true"><span class="dz-av" data-pf-av>' + esc(initials(cur.first || t('Keeper'))) + '</span><span><b data-pf-first>' + esc(cur.first || t('Keeper')) + '</b><small>' + esc(t('On ECStay since {year}', { year: new Date().getFullYear() })) + '</small></span></div>' +
+        '<ul class="dz-who"><li>' + H.duo('user') + '<span>' + esc(t('Your first name, on your listings')) + '</span></li>' +
+          '<li>' + H.duo('phone') + '<span>' + esc(t('Your mobile number, only on a paid plan: the Call and Text buttons, for signed-in renters')) + '</span></li></ul></aside>'
+      : '<aside class="dz-see" aria-labelledby="dz-see-t">' + H.duo('lock-key') + '<h2 id="dz-see-t">' + esc(t('Who sees your number')) + '</h2><p>' + esc(t(whoSees)) + '</p></aside>';
+    host.innerHTML = HV.demoBar() + '<div class="hz hz-page dz' + (keeper ? ' dz-keeper' : '') + '"><div class="hz-in">' + HV.crumb(t('Your details')) + '<h1 class="hz-h1">' + esc(t('Your details')) + '</h1>' +
+      '<div class="dz-grid"><div class="dz-main">' +
+        row('name', t('Name')) +
+        (cur.mail ? '<div class="dz-row"><div class="dz-top"><div><h2>' + esc(t('Email')) + '</h2><p class="dz-val">' + esc(cur.mail) + '</p><p class="dz-sub">' + esc(t('You sign in with this email.')) + '</p></div></div></div>' : '') +
+        row('mobile', t('Mobile number'), '') +
+        row('pref', t(keeper ? 'How our team reaches you' : 'How Keepers and our team reach you'), '') +
+        (keeper ? '<div class="dz-row dz-switch-row"><div class="dz-top"><div><h2 id="dz-tips">' + esc(t('Tips and reminders by email')) + '</h2><p class="dz-sub">' + esc(t('About your listings. You can turn this off anytime.')) + '</p></div>' +
+          '<button type="button" class="dz-switch" role="switch" aria-checked="' + cur.tips + '" aria-labelledby="dz-tips" data-tips><i></i></button></div></div>' : '') +
+        '<div class="dz-end"><button type="button" class="hz-btn" data-signout>' + H.icon('logout') + '<span>' + esc(t('Log out')) + '</span></button>' +
+          '<p class="hz-mute">' + t('To delete your account and listings, {link}. We\'ll confirm by email.', { link: '<a href="/contact?topic=privacy" data-link>' + esc(t('send us a request')) + '</a>' }) + '</p></div>' +
+      '</div>' + see + '</div></div></div>';
+
+    var root = $('.dz', host), open = null;
+    var close = function (k) {
+      var r = $('[data-row="' + k + '"]', root); if (!r) return;
+      $('.dz-form', r).hidden = true; r.classList.remove('is-open');
+      var b = $('[data-edit]', r); b.setAttribute('aria-expanded', 'false'); b.textContent = t(value[k]() ? 'Edit' : 'Add');
+      $$('[data-edit]', root).forEach(function (x) { x.disabled = false; });
+      open = null;
+    };
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-edit]');
+      if (b) {
+        var k = b.getAttribute('data-edit'), r = b.closest('.dz-row');
+        if (open === k) { close(k); b.focus(); return; }
+        if (open) return;
+        open = k; r.classList.add('is-open');
+        var f = $('.dz-form', r); f.hidden = false; f.reset(); err($('.dz-err', f), '');
+        $$('.f-msg', f).forEach(function (x) { x.parentNode.removeChild(x); }); $$('.is-bad', f).forEach(function (x) { x.classList.remove('is-bad'); });
+        b.setAttribute('aria-expanded', 'true'); b.textContent = t('Cancel');
+        $$('[data-edit]', root).forEach(function (x) { if (x !== b) x.disabled = true; });
+        var first = $('input:not([type=radio]), input[type=radio]:checked', f); if (first) first.focus();
+        return;
+      }
+      var sw = e.target.closest('[data-tips]');
+      if (sw) {
+        var on = sw.getAttribute('aria-checked') !== 'true';
+        sw.setAttribute('aria-checked', String(on)); sw.disabled = true;
+        ECS.saveProfile({ marketing_ok: on }).then(function () { cur.tips = on; H.toast(t(on ? 'Emails on' : 'Emails off')); })
+          .catch(function (x) { sw.setAttribute('aria-checked', String(!on)); H.toast(x.message); })
+          .then(function () { sw.disabled = false; });
+      }
+    });
+    root.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var f = ev.target, r = f.closest('.dz-row'), k = r.getAttribute('data-row'), e = $('.dz-err', f), save = {};
+      var tidy = function (v) { return v.trim().replace(/\s+/g, ' '); };
+      if (k === 'name') {
+        var first = tidy(f.first_name.value), last = tidy(f.last_name.value);
+        if (markFields([[f.first_name.closest('.dz-field'), !!first, t('Please enter your first name.')], [f.last_name.closest('.dz-field'), !!last, t('Please enter your last name.')]])) return;
+        save = { first_name: first, last_name: last, full_name: (first + ' ' + last).slice(0, 80) };
+      } else if (k === 'mobile') {
+        var mob = ECS.mobile(f.mobile.value);
+        if (markFields([[f.mobile.closest('.dz-field'), !!mob, t('Please enter a mobile number like 0917 123 4567.')]])) return;
+        save = { mobile: mob };
+      } else save = { contact_pref: (f.querySelector('[name=contact_pref]:checked') || {}).value || 'either' };
+      err(e, '');
+      var b = $('button[type=submit]', f); busy(b, true, t('Saving'));
+      ECS.saveProfile(save).then(function () {
+        if (save.full_name) { cur.first = save.first_name; cur.last = save.last_name; if (ECS.user) ECS.user.name = save.full_name; document.dispatchEvent(new CustomEvent('ecs:auth')); }
+        if (save.mobile) cur.mobile = save.mobile;
+        if (save.contact_pref) cur.pref = save.contact_pref;
+        // the form starts from the saved values next time
+        if (k === 'name') { f.first_name.defaultValue = cur.first; f.last_name.defaultValue = cur.last; }
+        if (k === 'mobile') f.mobile.defaultValue = ECS.showMobile(cur.mobile);
+        if (k === 'pref') $$('[name=contact_pref]', f).forEach(function (x) { x.defaultChecked = x.value === cur.pref; });
+        var v = $('[data-val]', r); v.textContent = value[k]() || t('Not added yet'); v.classList.toggle('none', !value[k]());
+        if (k === 'name' && $('[data-pf-first]', root)) { $('[data-pf-first]', root).textContent = cur.first || t('Keeper'); $('[data-pf-av]', root).textContent = initials(cur.first || t('Keeper')); }
+        busy(b, false); close(k); $('[data-edit]', r).focus(); H.toast(t('Saved'));
+      }).catch(function (x) { busy(b, false); err(e, x.message); });
+    });
+  }
+
   HV.profile = function (host) {
     needUser(host, function (user) {
       var welcome = /[?&]welcome=1/.test(location.search), next = nextParam();
@@ -858,13 +988,13 @@
         // later, by whether they have listings. It picks the wording and the welcome email.
         var keeper = welcome ? keeperNext(next) : !!(H.store.get('ecs-keeper', false) || p.joined_as === 'keeper');
         var nm = splitName(p, user);
+        if (!welcome) { detailsPage(host, p, user, keeper); return; }
         // Who gets the number, said once and the same everywhere: our team; renters only through the Call and Text
         // buttons of a listing on a paid plan (and only when signed in). A renter's number is never on the site.
         var whoSees = keeper ? 'Renters see this number only if your listing is on a paid plan, which adds Call and Text buttons for signed-in renters.'
           : 'It is never shown on the site. A Keeper gets a number from you only when you message them about a room.';
         var form =
-            (welcome ? '<p class="lg-sub">' + esc(keeper ? t('So our team can reach you about your listing.') : t('So Keepers and our team can reach you.')) + '</p>'
-              : HV.back('account') + '<h1>' + esc(t('Your details')) + '</h1>') +
+            '<p class="lg-sub">' + esc(keeper ? t('So our team can reach you about your listing.') : t('So Keepers and our team can reach you.')) + '</p>' +
             '<form class="host-form" novalidate>' +
               '<div class="field-pair">' +
                 '<label class="field"><span>' + esc(t('First name')) + '</span><input name="first_name" autocomplete="given-name" autocapitalize="words" maxlength="40" value="' + esc(nm[0]) + '" required></label>' +
@@ -881,22 +1011,9 @@
               '<button type="submit" class="btn btn-primary ' + (welcome ? 'btn-block' : 'btn-lg') + '">' + esc(t(welcome ? (keeper ? 'Continue to my listing' : 'Continue') : 'Save')) + '</button>' +
             '</form>' +
             (welcome ? '<p class="lg-legal">' + esc(t('Signed in as {email}', { email: p.email || ECS.who(user) })) + ' · <button type="button" class="btn-link" data-signout>' + esc(t('Log out')) + '</button></p>' : '') +
-            (welcome ? '' : '<section class="host-sec"><h2>' + esc(t('Account')) + '</h2>' +
-              '<button type="button" class="btn btn-ghost" data-signout>' + H.icon('logout') + '<span>' + esc(t('Log out')) + '</span></button>' +
-              '<p class="host-muted">' + t('To delete your account and listings, {link}. We\'ll confirm by email.', { link: '<a href="/contact?topic=privacy" data-link>' + esc(t('send us a request')) + '</a>' }) + '</p></section>');
-        // A Keeper sees, beside the form, what renters see of them: the first name only (the listing takes the first word
-        // of the name when it is sent for review), and the number only on a paid plan, through Call and Text.
-        var see = keeper && !welcome ? '<aside class="pf-see" aria-labelledby="pf-see-t"><h2 id="pf-see-t">' + esc(t('What renters see')) + '</h2>' +
-            '<div class="pf-kp" aria-hidden="true"><span class="avatar" data-pf-av>' + esc(initials(nm[0] || t('Keeper'))) + '</span><div><b data-pf-first>' + esc(nm[0] || t('Keeper')) + '</b><span>' + esc(t('On ECStay since {year}', { year: new Date().getFullYear() })) + '</span></div></div>' +
-            '<ul class="pf-who"><li>' + H.duo('user') + '<span>' + esc(t('Your first name, on your listings')) + '</span></li>' +
-              '<li>' + H.duo('phone') + '<span>' + esc(t('Your mobile number, only on a paid plan: the Call and Text buttons, for signed-in renters')) + '</span></li></ul></aside>' : '';
-        if (welcome) { host.innerHTML = HV.demoBar() + authShell(keeper, 1, 'lg-details', false); $('.lg-body', host).innerHTML = form; authHead(host, t('A few details first')); }
-        else host.innerHTML = HV.demoBar() + '<div class="host-wrap host-narrow kx-sub pf' + (see ? ' pf-has-see' : '') + '">' + form.replace('<form class="host-form" novalidate>', '<div class="pf-grid"><form class="host-form pf-form" novalidate>').replace('</form>', '</form>' + see + '</div>') + '</div>';
+            '';
+        host.innerHTML = HV.demoBar() + authShell(keeper, 1, 'lg-details', false); $('.lg-body', host).innerHTML = form; authHead(host, t('A few details first'));
         var f = $('form', host), e = $('.field-err', f);
-        if (see) f.first_name.addEventListener('input', function () {
-          var v = f.first_name.value.trim().split(/\s+/)[0] || t('Keeper');
-          $('[data-pf-first]', host).textContent = v; $('[data-pf-av]', host).textContent = initials(v);
-        });
         f.addEventListener('submit', function (ev) {
           ev.preventDefault();
           var tidy = function (v) { return v.trim().replace(/\s+/g, ' '); };
@@ -2102,28 +2219,31 @@
   function ownPlaces(ls) { return (ls || []).filter(function (l) { return l.status !== 'removed'; }); }
   var PLACE_ORDER = { live: 0, paused: 1, review: 2, changes: 3, draft: 4 };
 
+  /* The ID check, the Airbnb way (Carl, 10 Dec 2026: "go step 5"): a white page with the steps as plain sections, photo
+   * boxes with a thin dashed line, and a plain box beside it with how renters see the mark and how the ID stays
+   * private. New class names under .iv (the old .vf rules no longer match). */
   HV.verify = function (host) {
     needUser(host, function (user) {
       Promise.all([ECS.profile().catch(function () { return {}; }), ECS.myListings(), ECS.myChecks().catch(function () { return []; })]).then(function (r) {
         var p = r[0] || {}, checks = r[2] || [], last = checks[0] || null, passed = ECS.idPassed(checks), email = p.email || user.email || '';
         var ls = ownPlaces(r[1]).sort(function (a, b) { return (PLACE_ORDER[a.status] || 0) - (PLACE_ORDER[b.status] || 0); });   // live places first
         var waiting = last && last.status === 'waiting' ? last : null;
-        var head = HV.back('account') + '<h1>' + esc(t('Get the Verified Keeper mark')) + '</h1>' +
-          '<p class="vf-lede">' + esc(t('Send us photos of your government ID. We check them within 2 days and email you.')) + '</p>';
+        var head = HV.crumb(t('Verified Keeper mark')) + '<h1 class="hz-h1">' + esc(t('Get the Verified Keeper mark')) + '</h1>' +
+          '<p class="iv-lede">' + esc(t('Send us photos of your government ID. We check them within 2 days and email you.')) + '</p>';
         var state = function (cls, icon, title, text, btn) {
-          return '<div class="vf-state' + (cls ? ' ' + cls : '') + '">' + H.icon(icon) + '<div><b>' + esc(title) + '</b>' + (text ? '<p>' + esc(text) + '</p>' : '') + (btn || '') + '</div></div>';
+          return '<div class="iv-state' + (cls ? ' ' + cls : '') + '">' + H.duo(icon) + '<div><b>' + esc(title) + '</b>' + (text ? '<p>' + esc(text) + '</p>' : '') + (btn || '') + '</div></div>';
         };
-        var paint = function (inner) { host.innerHTML = HV.demoBar() + '<div class="host-wrap host-narrow kx-sub vf">' + head + inner + '</div>'; };
+        var paint = function (inner) { host.innerHTML = HV.demoBar() + '<div class="hz hz-page iv"><div class="hz-in">' + head + inner + '</div></div>'; };
 
         if (passed) {
           // Checked: where the mark shows now, and where it would with the plan
           var shows = ls.filter(function (l) { return ECS.markOn(l, true); });
-          paint(state('is-ok', 'check', t('Your ID is checked'), t('Checked on {date}. You do not need to send it again.', { date: longDay(passed.decided_at) }),
-              shows.length ? '' : '<a class="btn btn-primary btn-sm" href="/host/plans" data-link>' + esc(t('See plans')) + '</a>') +
-            (ls.length ? '<section class="vf-sec"><h2>' + esc(t('Your places')) + '</h2><ul class="vf-done">' + ls.map(function (l) {
+          paint(state('is-ok', 'check-circle', t('Your ID is checked'), t('Checked on {date}. You do not need to send it again.', { date: longDay(passed.decided_at) }),
+              shows.length ? '' : '<a class="hz-btn hz-btn-main" href="/host/plans" data-link>' + esc(t('See plans')) + '</a>') +
+            (ls.length ? '<section class="iv-sec"><h2>' + esc(t('Your places')) + '</h2><ul class="hz-list iv-done">' + ls.map(function (l) {
               var on = ECS.markOn(l, true);
-              return '<li class="' + (on ? 'is-on' : '') + '">' + H.icon(on ? 'shield' : 'building') + '<div><b>' + esc(l.name || t('Untitled listing')) + '</b>' +
-                '<small>' + esc(on ? t('The Verified Keeper mark shows on this listing.') : t('The mark shows once this place is on the Verified or Premium plan.')) + '</small></div></li>';
+              return '<li class="hz-row' + (on ? ' is-on' : '') + '"><span class="hz-ic" aria-hidden="true">' + H.duo(on ? 'seal-check' : 'buildings') + '</span><span class="hz-row-b"><b>' + esc(l.name || t('Untitled listing')) + '</b>' +
+                '<small>' + esc(on ? t('The Verified Keeper mark shows on this listing.') : t('The mark shows once this place is on the Verified or Premium plan.')) + '</small></span></li>';
             }).join('') + '</ul></section>' : ''));
           return;
         }
@@ -2132,80 +2252,80 @@
           return;
         }
         if (!ls.length) {
-          paint(state('', 'building', t('Add your place first'), t('The mark shows on your places on ECStay. Add your place, then come back here.'),
-            '<a class="btn btn-primary btn-sm" href="/host/new" data-link>' + esc(t('Add your place')) + '</a>'));
+          paint(state('', 'buildings', t('Add your place first'), t('The mark shows on your places on ECStay. Add your place, then come back here.'),
+            '<a class="hz-btn hz-btn-main" href="/host/new" data-link>' + esc(t('Add your place')) + '</a>'));
           return;
         }
         var failed = last && last.status === 'failed';
 
         var n = 0;
         var drop = function (kind, label, hint, optional) {
-          var id = 'vf-' + (++n);
-          return '<div class="field vf-file" data-key="' + esc(kind) + '">' +
-            '<span id="' + id + '">' + esc(label) + (optional ? ' <em>' + esc(t('if it has one')) + '</em>' : '') + '<small>' + esc(hint) + '</small></span>' +
-            '<label class="vf-drop"><input type="file" class="vh" accept="image/*,application/pdf" aria-labelledby="' + id + '">' +
-              '<span class="vf-pick">' + H.icon('image') + '<b>' + esc(t('Choose a photo')) + '</b><small>' + esc(t('or take one now')) + '</small></span>' +
-              '<span class="vf-got" hidden><span class="vf-thumb"></span><span class="vf-name"></span><small>' + esc(t('Change')) + '</small></span></label></div>';
+          var id = 'iv-' + (++n);
+          return '<div class="iv-file" data-key="' + esc(kind) + '">' +
+            '<p class="iv-label" id="' + id + '"><b>' + esc(label) + '</b>' + (optional ? ' <span>' + esc(t('if it has one')) + '</span>' : '') + '<small>' + esc(hint) + '</small></p>' +
+            '<label class="iv-drop"><input type="file" class="vh" accept="image/*,application/pdf" aria-labelledby="' + id + '">' +
+              '<span class="iv-pick">' + H.duo('camera') + '<b>' + esc(t('Choose a photo')) + '</b><small>' + esc(t('or take one now')) + '</small></span>' +
+              '<span class="iv-got" hidden><span class="iv-thumb"></span><span class="iv-name"></span><small>' + esc(t('Change')) + '</small></span></label></div>';
         };
         var fact = function (icon, text) { return '<li>' + H.duo(icon) + '<span>' + esc(text) + '</span></li>'; };
-        var aside = '<aside class="vf-aside">' +
-          '<section class="vf-box"><h2>' + esc(t('How renters see it')) + '</h2><p class="vf-name"><b>' + esc(ls[0].name || t('Your place')) + '</b><span class="kx-seal">' + H.duo('seal-check') + '</span></p>' +
-            '<p class="vf-line">' + H.duo('identification-card') + '<span><b>' + esc(t('Verified Keeper')) + '</b> ' + esc(t('On {date} ECStay checked the Keeper\'s government ID.', { date: longDay(new Date()) })) + '</span></p></section>' +
-          '<section class="vf-box"><h2>' + esc(t('Your ID stays private')) + '</h2><ul class="vf-facts">' +
+        var aside = '<aside class="iv-aside">' +
+          '<section class="iv-box"><h2>' + esc(t('How renters see it')) + '</h2><p class="iv-place"><b>' + esc(ls[0].name || t('Your place')) + '</b><span class="hz-seal">' + H.duo('seal-check') + '</span></p>' +
+            '<p class="iv-line">' + H.duo('identification-card') + '<span><b>' + esc(t('Verified Keeper')) + '</b> ' + esc(t('On {date} ECStay checked the Keeper\'s government ID.', { date: longDay(new Date()) })) + '</span></p></section>' +
+          '<section class="iv-box"><h2>' + esc(t('Your ID stays private')) + '</h2><ul class="iv-facts">' +
             fact('lock-key', t('Only the ECStay team can open your photos')) + fact('timer', t('We delete them once we answer, within 2 days')) +
             fact('eye', t('Renters see only the mark and the date we checked it')) + '</ul></section></aside>';
-        paint('<div class="vf-grid"><div class="vf-main">' + (failed ? state('is-bad', 'info', t('Your last check did not pass'), last.reason || '', '<p class="vf-again">' + esc(t('Send your ID again below.')) + '</p>') : '') +
-          '<form class="host-form vf-form" novalidate>' +
-            '<section class="vf-sec"><h2><i>1</i>' + esc(t('Your ID')) + '</h2>' +
-              '<label class="field"><span>' + esc(t('Type of ID')) + '<small>' + esc(t('One government ID with your photo, not expired')) + '</small></span><select name="id_type" required><option value="">' + esc(t('Choose one')) + '</option>' +
-                ECS.ID_TYPES.map(function (o) { return '<option value="' + o[0] + '">' + esc(t(o[1])) + '</option>'; }).join('') + '</select></label>' +
-              '<div class="vf-two">' + drop('id_front', t('Front of the ID'), t('All four corners in the photo, the words easy to read')) +
+        paint('<div class="iv-grid"><div class="iv-main">' + (failed ? state('is-bad', 'warning-circle', t('Your last check did not pass'), last.reason || '', '<p class="iv-again">' + esc(t('Send your ID again below.')) + '</p>') : '') +
+          '<form class="iv-form" novalidate>' +
+            '<section class="iv-sec"><h2>' + esc(t('Your ID')) + '</h2>' +
+              '<label class="iv-field"><span><b>' + esc(t('Type of ID')) + '</b><small>' + esc(t('One government ID with your photo, not expired')) + '</small></span><span class="iv-select"><select name="id_type" required><option value="">' + esc(t('Choose one')) + '</option>' +
+                ECS.ID_TYPES.map(function (o) { return '<option value="' + o[0] + '">' + esc(t(o[1])) + '</option>'; }).join('') + '</select>' + H.icon('chev-down') + '</span></label>' +
+              '<div class="iv-two">' + drop('id_front', t('Front of the ID'), t('All four corners in the photo, the words easy to read')) +
                 drop('id_back', t('Back of the ID'), t('Skip this for a passport'), true) + '</div>' +
               drop('selfie', t('You, holding the ID'), t('Hold it next to your face. We match your face to the photo on the ID.')) +
             '</section>' +
-            '<section class="vf-sec"><h2><i>2</i>' + esc(t('Anything we should know?')) + '</h2>' +
-              '<label class="field"><span>' + esc(t('Note')) + ' <em>' + esc(t('optional')) + '</em><small>' + esc(t('For example, if the name on your ID is not the name on your account.')) + '</small></span><textarea name="note" rows="3" maxlength="500"></textarea></label>' +
+            '<section class="iv-sec"><h2>' + esc(t('Anything we should know?')) + '</h2>' +
+              '<label class="iv-field"><span><b>' + esc(t('Note')) + '</b> ' + esc(t('optional')) + '<small>' + esc(t('For example, if the name on your ID is not the name on your account.')) + '</small></span><textarea name="note" rows="3" maxlength="500"></textarea></label>' +
             '</section>' +
-            '<label class="check vf-consent"><input type="checkbox" name="consent"><span>' + t('I agree that ECStay looks at these photos to check my ID. Only the ECStay team can open them, and they are deleted once the team answers. ECStay keeps only the result: the type of ID and its last 4 characters. {link}', { link: '<a href="/privacy#papers" data-link>' + esc(t('Privacy notice')) + '</a>' }) + '</span></label>' +
-            '<p class="field-err" role="alert" hidden></p>' +
-            '<button type="submit" class="btn btn-primary btn-lg">' + esc(t('Send for checking')) + '</button>' +
-            '<p class="vf-fine">' + esc(t('We answer within 2 days, by email to {email}.', { email: email || t('your email') })) + '</p>' +
+            '<label class="iv-consent"><input type="checkbox" name="consent"><span>' + t('I agree that ECStay looks at these photos to check my ID. Only the ECStay team can open them, and they are deleted once the team answers. ECStay keeps only the result: the type of ID and its last 4 characters. {link}', { link: '<a href="/privacy#papers" data-link>' + esc(t('Privacy notice')) + '</a>' }) + '</span></label>' +
+            '<p class="iv-err" role="alert" hidden></p>' +
+            '<button type="submit" class="hz-btn hz-btn-main hz-btn-lg">' + esc(t('Send for checking')) + '</button>' +
+            '<p class="hz-mute">' + esc(t('We answer within 2 days, by email to {email}.', { email: email || t('your email') })) + '</p>' +
           '</form></div>' + aside + '</div>');
 
-        var f = $('form', host), e = $('.field-err', f), chosen = {};
+        var f = $('form', host), e = $('.iv-err', f), chosen = {};
         // A chosen file shows in its box: a small picture of a photo, the name of a PDF.
         f.addEventListener('change', function (ev) {
           var input = ev.target; if (input.type !== 'file') return;
-          var box = input.closest('.vf-file'), key = box.getAttribute('data-key'), file = input.files && input.files[0];
+          var box = input.closest('.iv-file'), key = box.getAttribute('data-key'), file = input.files && input.files[0];
           if (!file) return;
           if (!/^image\//.test(file.type) && file.type !== 'application/pdf') { markFields([[box, false, t('Please choose a photo or a PDF.')]]); input.value = ''; return; }
           if (file.type === 'application/pdf' && file.size > ECS.PAPER_MAX) { markFields([[box, false, t('That file is too big. Use a photo, or a PDF under 10 MB.')]]); input.value = ''; return; }
           chosen[key] = file; markFields([[box, true, '']]);
-          var got = $('.vf-got', box), thumb = $('.vf-thumb', box);
+          var got = $('.iv-got', box), thumb = $('.iv-thumb', box);
           if (thumb.dataset.url) URL.revokeObjectURL(thumb.dataset.url);
           if (/^image\//.test(file.type)) { thumb.dataset.url = URL.createObjectURL(file); thumb.innerHTML = '<img src="' + thumb.dataset.url + '" alt="">'; }
           else { delete thumb.dataset.url; thumb.innerHTML = H.icon('external'); }
-          $('.vf-name', box).textContent = file.name || t('Photo');
-          $('.vf-pick', box).hidden = true; got.hidden = false; box.classList.add('has-file');
+          $('.iv-name', box).textContent = file.name || t('Photo');
+          $('.iv-pick', box).hidden = true; got.hidden = false; box.classList.add('has-file');
         });
         f.addEventListener('submit', function (ev) {
           ev.preventDefault();
           var box = function (k) { return $('[data-key="' + k + '"]', f); };
-          var marks = [[f.id_type.closest('.field'), !!f.id_type.value, t('Choose the type of ID.')],
+          var marks = [[f.id_type.closest('.iv-field'), !!f.id_type.value, t('Choose the type of ID.')],
             [box('id_front'), !!chosen.id_front, t('Add a photo of the front of your ID.')],
             [box('selfie'), !!chosen.selfie, t('Add a photo of you holding the ID.')]];
           if (markFields(marks)) { err(e, ''); return; }
-          var consent = $('.vf-consent', f); consent.classList.toggle('is-bad', !f.consent.checked);
+          var consent = $('.iv-consent', f); consent.classList.toggle('is-bad', !f.consent.checked);
           if (!f.consent.checked) { err(e, t('Please tick the box to agree, so we can look at your photos.')); f.consent.focus(); return; }
           err(e, '');
           var files = [{ kind: 'id_front', file: chosen.id_front }].concat(chosen.id_back ? [{ kind: 'id_back', file: chosen.id_back }] : [])
             .concat([{ kind: 'selfie', file: chosen.selfie }]);
           var b = $('button[type=submit]', f); busy(b, true, t('Sending your photos'));
           ECS.sendCheck({ idType: f.id_type.value, note: f.note.value.trim(), files: files }).then(function () {
-            $$('.vf-thumb', f).forEach(function (x) { if (x.dataset.url) URL.revokeObjectURL(x.dataset.url); });
-            paint('<div class="co-done vf-sent">' + H.icon('check') + '<h2>' + esc(t('We got your ID')) + '</h2>' +
+            $$('.iv-thumb', f).forEach(function (x) { if (x.dataset.url) URL.revokeObjectURL(x.dataset.url); });
+            paint('<div class="iv-sent">' + H.duo('check-circle') + '<h2>' + esc(t('We got your ID')) + '</h2>' +
               '<p>' + esc(t('We will check them and email you by {day}, at {email}. Only our team can open them, and we delete them once we answer.', { day: answerBy(new Date()), email: email || t('your email') })) + '</p>' +
-              '<a class="btn btn-primary" href="/host?tab=account" data-link>' + esc(t('Back to Keeper home')) + '</a></div>');
+              '<a class="hz-btn hz-btn-main" href="/host?tab=account" data-link>' + esc(t('Back to Keeper home')) + '</a></div>');
             window.scrollTo(0, 0);
           }).catch(function (x) { busy(b, false); err(e, x.message || t('Something went wrong. Please try again.')); });
         });
@@ -2228,6 +2348,10 @@
     needUser(host, function (user) {
       Promise.all([ECS.profile().catch(function () { return {}; }), ECS.myListings().catch(function () { return []; }), ECS.myChecks().catch(function () { return []; })]).then(function (r) {
         var p = r[0] || {}, ls = r[1] || [], idOk = !!ECS.idPassed(r[2]), term = 6;
+        var crumb = function (here, mid) {
+          return '<nav class="hz-crumb" aria-label="' + esc(t('Where you are')) + '"><a href="/host?tab=account" data-link>' + esc(t('Account')) + '</a>' + H.icon('chev-right') +
+            (mid ? '<a href="/host/plans" data-link>' + esc(t('Plans')) + '</a>' + H.icon('chev-right') : '') + '<span aria-current="page">' + esc(here) + '</span></nav>';
+        };
         /* The order: what was chosen, for which place, what it costs, and one button to pay. With PayMongo connected
          * (HAVN_CONFIG.payments) the button goes to its checkout page; until then the order reaches the team. */
         function order(c, months) {
@@ -2235,21 +2359,20 @@
           var places = ls.filter(function (l) { return l.status !== 'draft'; }).sort(function (a, b) { return (a.status === 'live' ? 0 : 1) - (b.status === 'live' ? 0 : 1); }), until = new Date(); until.setMonth(until.getMonth() + months);
           var row = function (k, v, cls) { return '<div' + (cls ? ' class="' + cls + '"' : '') + '><dt>' + esc(t(k)) + '</dt><dd>' + v + '</dd></div>'; };
           host.innerHTML = HV.demoBar() +
-            '<div class="pp pn-page co">' +
-              '<a class="kh-back" href="/host/plans" data-link>' + H.icon('arrow-left') + '<span>' + esc(t('Plans')) + '</span></a>' +
-              '<h1>' + esc(t('Your order')) + '</h1>' +
-              '<dl class="co-sum">' +
-                row('Plan', '<b>' + esc(name) + '</b><span>' + esc(t(c.line)) + '</span><ul>' + c.points.map(function (x) { return '<li>' + esc(t(x)) + '</li>'; }).join('') + '</ul>') +
-                row('For', places.length > 1 ? '<select name="co_listing" aria-label="' + esc(t('For')) + '">' + places.map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.name || t('Untitled listing')) + '</option>'; }).join('') + '</select>'
+            '<div class="hz hz-page ox"><div class="hz-in">' + crumb(t('Your order'), true) +
+              '<h1 class="hz-h1">' + esc(t('Your order')) + '</h1>' +
+              '<dl class="ox-sum">' +
+                row('Plan', '<b>' + esc(name) + '</b><span>' + esc(t(c.line)) + '</span><ul>' + c.points.map(function (x) { return '<li>' + H.duo('check') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul>') +
+                row('For', places.length > 1 ? '<span class="iv-select"><select name="co_listing" aria-label="' + esc(t('For')) + '">' + places.map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.name || t('Untitled listing')) + '</option>'; }).join('') + '</select>' + H.icon('chev-down') + '</span>'
                   : esc(places[0] ? places[0].name || t('Untitled listing') : t('Your first listing, once it is live'))) +
                 row('Term', esc(t('{n} months, until {date}', { n: months, date: until.toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }) }))) +
-                row('Total', '<b>' + H.peso(total) + '</b><span>' + esc(t('paid once, {amt} a month', { amt: H.peso(total / months) })) + '</span>', 'co-total') +
+                row('Total', '<b>' + H.peso(total) + '</b><span>' + esc(t('paid once, {amt} a month', { amt: H.peso(total / months) })) + '</span>', 'ox-total') +
               '</dl>' +
-              (PAY ? '' : '<p class="co-note">' + H.icon('info') + '<span>' + esc(t('Online payment is being connected. Place your order and we will text and email you the payment link.')) + '</span></p>') +
-              '<p class="field-err" role="alert" hidden></p>' +
-              '<button type="button" class="btn btn-primary btn-lg" data-pay>' + esc(PAY ? t('Pay {amt}', { amt: H.peso(total) }) : t('Place order: {amt}', { amt: H.peso(total) })) + '</button>' +
-              '<p class="co-fine">' + esc(t('Paid once by GCash or Maya. Nothing renews by itself: when the term ends, your listing goes back to the Free plan and stays on ECStay.')) + '</p>' +
-            '</div>';
+              (PAY ? '' : '<p class="ox-note">' + H.duo('info') + '<span>' + esc(t('Online payment is being connected. Place your order and we will text and email you the payment link.')) + '</span></p>') +
+              '<p class="iv-err" role="alert" hidden></p>' +
+              '<button type="button" class="hz-btn hz-btn-main hz-btn-lg" data-pay>' + esc(PAY ? t('Pay {amt}', { amt: H.peso(total) }) : t('Place order: {amt}', { amt: H.peso(total) })) + '</button>' +
+              '<p class="hz-mute">' + esc(t('Paid once by GCash or Maya. Nothing renews by itself: when the term ends, your listing goes back to the Free plan and stays on ECStay.')) + '</p>' +
+            '</div></div>';
           $('[data-pay]', host).addEventListener('click', function () {
             var b = this, sel = $('[name=co_listing]', host), l = places.filter(function (x) { return !sel || x.id === sel.value; })[0];
             busy(b, true, t('Please wait'));
@@ -2258,80 +2381,83 @@
                 if (res && res.url) { location.href = res.url; return; }
                 // Verified and Premium carry the mark: the ID check can start now, while the payment is on its way.
                 var mark = (c.id === 'verified' || c.id === 'premium') && !idOk;
-                $('.co', host).innerHTML = '<div class="co-done">' + H.icon('check') + '<h1>' + esc(t('Order received')) + '</h1>' +
+                $('.ox .hz-in', host).innerHTML = '<div class="iv-sent ox-done">' + H.duo('check-circle') + '<h1>' + esc(t('Order received')) + '</h1>' +
                   '<p>' + esc(t('We will text and email you the payment link for {amt}. Your {plan} plan starts when it is paid.', { amt: H.peso(total), plan: name })) + '</p>' +
                   (mark ? '<p>' + esc(t('Next, send us your ID, so the Verified Keeper mark can show. We check it within 2 days.')) + '</p>' +
-                    '<div class="co-btns"><a class="btn btn-primary" href="/host/verify" data-link>' + esc(t('Send your ID')) + '</a><a class="btn btn-ghost" href="/host" data-link>' + esc(t('Back to Keeper home')) + '</a></div>'
-                    : '<a class="btn btn-primary" href="/host" data-link>' + esc(t('Back to Keeper home')) + '</a>') + '</div>';
+                    '<div class="ox-btns"><a class="hz-btn hz-btn-main" href="/host/verify" data-link>' + esc(t('Send your ID')) + '</a><a class="hz-btn" href="/host" data-link>' + esc(t('Back to Keeper home')) + '</a></div>'
+                    : '<a class="hz-btn hz-btn-main" href="/host" data-link>' + esc(t('Back to Keeper home')) + '</a>') + '</div>';
                 window.scrollTo(0, 0);
-              }).catch(function (x) { busy(b, false); err($('.co .field-err', host), x.message || t('Something went wrong. Please try again.')); });
+              }).catch(function (x) { busy(b, false); err($('.ox .iv-err', host), x.message || t('Something went wrong. Please try again.')); });
           });
           window.scrollTo(0, 0);
         }
-        var paidNow = ls.filter(function (l) { return ECS.planOn(l); });
+        var paidNow = ls.filter(function (l) { return ECS.planOn(l); }), mine = {};
+        paidNow.forEach(function (l) { if (!mine[l.plan]) mine[l.plan] = l; });
         var want = new URLSearchParams(location.search), pick = PLAN_CARDS.filter(function (c) { return c.id === want.get('plan'); })[0];
         if (pick) { order(pick, [3, 6, 12].indexOf(+want.get('term')) >= 0 ? +want.get('term') : 6); return; }
-        var Y = '<span class="pl-yes">' + esc(t('Yes')) + '</span>', N = '<span class="pl-no">' + esc(t('No')) + '</span>';
-        // Each cell carries its plan's name, so on a phone the table can read as one short list per feature.
+        var Y = H.icon('check') + '<span class="x-sr">' + esc(t('Yes')) + '</span>', N = '<span aria-hidden="true">–</span><span class="x-sr">' + esc(t('No')) + '</span>';
         var PLAN_COLS = ['Free', 'Basic', 'Verified', 'Premium'];
-        var row = function (label, cells) { return '<tr><th scope="row">' + esc(t(label)) + '</th>' + cells.map(function (c, i) { return '<td data-plan="' + esc(t(PLAN_COLS[i])) + '">' + (c === true ? Y : c === false ? N : esc(t(c))) + '</td>'; }).join('') + '</tr>'; };
-        var group = function (label) { return '<tr class="pl-group"><th colspan="5">' + esc(t(label)) + '</th></tr>'; };
-        var head = function (cols) { return '<thead><tr>' + cols.map(function (c) { return '<th>' + esc(t(c)) + '</th>'; }).join('') + '</tr></thead>'; };
-        // One plan, one row: what it is, what it adds, what it costs, and one button that says what it does.
+        var row = function (label, cells) { return '<tr><th scope="row">' + esc(t(label)) + '</th>' + cells.map(function (c, i) { return '<td data-plan="' + esc(t(PLAN_COLS[i])) + '"' + (c === true ? ' class="y"' : c === false ? ' class="n"' : '') + '>' + (c === true ? Y : c === false ? N : esc(t(c))) + '</td>'; }).join('') + '</tr>'; };
+        var group = function (label) { return '<tr class="pz-group"><th colspan="5" scope="colgroup">' + esc(t(label)) + '</th></tr>'; };
+        var head = function (cols) { return '<thead><tr>' + cols.map(function (c) { return '<th scope="col">' + esc(t(c)) + '</th>'; }).join('') + '</tr></thead>'; };
+        var until = function (l) { return new Date(l.plan_until + 'T12:00:00').toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }); };
+        // One plan, one card: what it is, what it costs, one button, then what it adds. The plan a place is on is marked.
         var plan = function (c) {
-          return '<li class="pn pn-' + c.id + '">' +
-            '<div class="pn-what"><span class="pn-ic">' + H.duo({ basic: 'chat-circle-dots', verified: 'seal-check', premium: 'crown-simple' }[c.id] || 'star') + '</span><h3>' + esc(t(c.name)) + '</h3><p>' + esc(t(c.line)) + '</p>' +
-              '<ul>' + c.points.map(function (x) { return '<li>' + H.duo('check-circle') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul></div>' +
-            '<div class="pn-cost"><p class="pn-price"><b data-price="' + c.id + '"></b> ' + esc(t('a month')) + '</p>' +
-              '<p class="pn-total" data-total="' + c.id + '"></p>' +
-              '<a class="btn btn-primary" data-get="' + c.id + '" href="/host/plans?plan=' + c.id + '&term=6" data-link>' + esc(t('Get {plan}', { plan: t(c.name) })) + '</a></div>' +
+          var on = mine[c.id];
+          return '<li class="pz-card pz-' + c.id + (on ? ' is-mine' : '') + '">' +
+            '<div class="pz-top">' + H.duo({ basic: 'chat-circle-dots', verified: 'seal-check', premium: 'crown-simple' }[c.id] || 'star') + '<h3>' + esc(t(c.name)) + '</h3>' +
+              (on ? '<span class="pz-mine">' + esc(t('Your plan')) + '</span>' : '') + '</div>' +
+            '<p class="pz-line">' + esc(t(c.line)) + '</p>' +
+            '<p class="pz-price"><b data-price="' + c.id + '"></b> ' + esc(t('a month')) + '</p>' +
+            '<p class="pz-total" data-total="' + c.id + '"></p>' +
+            (on ? '<p class="pz-until">' + esc(t('{plan} plan until {date}', { plan: t(c.name), date: until(on) })) + '</p>' : '') +
+            '<a class="hz-btn pz-get" data-get="' + c.id + '" href="/host/plans?plan=' + c.id + '&term=6" data-link>' + esc(t('Get {plan}', { plan: t(c.name) })) + '</a>' +
+            '<ul class="pz-points">' + c.points.map(function (x) { return '<li>' + H.icon('check') + '<span>' + esc(t(x)) + '</span></li>'; }).join('') + '</ul>' +
           '</li>';
         };
-        var faq = function (q, a) { return '<details class="pp-q"><summary>' + esc(t(q)) + H.icon('chev-right') + '</summary><p>' + esc(t(a)) + '</p></details>'; };
-        var rank = function (n, cls, title, text, plan) {
-          return '<li class="pp-rank-' + cls + '"><i>' + n + '</i><div><b>' + esc(t(title)) + '</b><small>' + esc(t(text)) + '</small></div><em>' + esc(t(plan)) + '</em></li>';
+        var faq = function (q, a) { return '<details class="pz-q"><summary>' + esc(t(q)) + H.icon('chev-down') + '</summary><p>' + esc(t(a)) + '</p></details>'; };
+        var rank = function (n, title, text, planName) {
+          return '<li><span class="hz-num">' + n + '</span><span class="hz-row-b"><b>' + esc(t(title)) + '</b><small>' + esc(t(text)) + '</small></span><span class="pz-tag">' + esc(t(planName)) + '</span></li>';
         };
 
         host.innerHTML = HV.demoBar() +
-          '<div class="pp pn-page">' +
-            '<header class="pp-top">' + HV.back('account') +
-              '<h1>' + esc(t('Plans for Keepers')) + '</h1>' +
-              '<p class="pp-lede">' + esc(t('Listing is free and stays free. A paid plan lets you answer every renter and puts your place higher in search.')) + '</p>' +
-            '</header>' +
+          '<div class="hz hz-page pz"><div class="hz-in">' + crumb(t('Plans')) +
+            '<h1 class="hz-h1">' + esc(t('Plans for Keepers')) + '</h1>' +
+            '<p class="pz-lede">' + esc(t('Listing is free and stays free. A paid plan lets you answer every renter and puts your place higher in search.')) + '</p>' +
 
-            '<section class="pp-sec pn-now"><h2>' + esc(t('Your plan now')) + '</h2>' +
-              '<div class="pn-free"><div><h3>' + esc(paidNow.length ? t('{plan} plan', { plan: t(paidNow[0].plan.charAt(0).toUpperCase() + paidNow[0].plan.slice(1)) }) : t('Free plan')) + '</h3>' +
-              '<p>' + esc(paidNow.length ? t('Until {date}. After that your listing goes back to the Free plan and stays on ECStay.', { date: new Date(paidNow[0].plan_until + 'T12:00:00').toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }) })
+            '<section class="pz-now" aria-labelledby="pz-now-t"><div><h2 id="pz-now-t">' + esc(t('Your plan now')) + '</h2>' +
+              '<p><b>' + esc(paidNow.length ? t('{plan} plan', { plan: t(paidNow[0].plan.charAt(0).toUpperCase() + paidNow[0].plan.slice(1)) }) : t('Free plan')) + '</b> ' +
+              esc(paidNow.length ? t('Until {date}. After that your listing goes back to the Free plan and stays on ECStay.', { date: until(paidNow[0]) })
                 : t('One place listed and searchable, 5 photos, and answers to 5 new renters a month. No payment, no time limit.')) + '</p></div>' +
-              '<p class="pn-zero"><b>' + H.peso(0) + '</b> ' + esc(t('always')) + '</p></div></section>' +
+              (paidNow.length ? '' : '<p class="pz-zero"><b>' + H.peso(0) + '</b> ' + esc(t('always')) + '</p>') + '</section>' +
 
-            '<section class="pp-sec"><div class="pn-head"><h2>' + esc(t('Paid plans')) + '</h2>' +
-              '<div class="pp-term" role="group" aria-label="' + esc(t('How long')) + '">' +
+            '<section class="pz-sec"><div class="pz-head"><h2>' + esc(t('Paid plans')) + '</h2>' +
+              '<div class="pz-term" role="group" aria-label="' + esc(t('How long')) + '">' +
                 [[3, '3 months', ''], [6, '6 months', '11% less'], [12, '12 months', '22% less']].map(function (o) {
-                  return '<button type="button" data-term="' + o[0] + '" aria-pressed="' + (o[0] === term) + '">' + esc(t(o[1])) + (o[2] ? ' <em>' + esc(t(o[2])) + '</em>' : '') + '</button>';
+                  return '<button type="button" data-term="' + o[0] + '" aria-pressed="' + (o[0] === term) + '">' + esc(t(o[1])) + (o[2] ? ' <small>' + esc(t(o[2])) + '</small>' : '') + '</button>';
                 }).join('') + '</div></div>' +
-              '<ul class="pn-list">' + PLAN_CARDS.map(plan).join('') + '</ul>' +
-              '<p class="pp-sub">' + esc(t('Prices are per location, for up to 3 rooms, paid once for the whole term by GCash or Maya.')) + '</p></section>' +
+              '<ul class="pz-cards">' + PLAN_CARDS.map(plan).join('') + '</ul>' +
+              '<p class="hz-mute">' + esc(t('Prices are per location, for up to 3 rooms, paid once for the whole term by GCash or Maya.')) + '</p></section>' +
 
-            '<section class="pp-sec"><h2>' + esc(t('Where renters see you')) + '</h2>' +
-            '<p class="pp-sub">' + esc(t('Search results show rooms in this order, top to bottom.')) + '</p>' +
-            '<ol class="pp-rank">' +
-              rank(1, 'premium', 'Featured rooms', 'On top of every search, with a brass pin on the map', 'Premium') +
-              rank(2, 'verified', 'Verified Keepers', 'Next in line, with the Verified Keeper mark', 'Verified') +
-              rank(3, 'basic', 'Basic listings', 'Above every free listing', 'Basic') +
-              rank(4, 'free', 'Free listings', 'Listed and searchable, after the paid plans', 'Free') +
+            '<section class="pz-sec"><h2>' + esc(t('Where renters see you')) + '</h2>' +
+            '<p class="hz-mute">' + esc(t('Search results show rooms in this order, top to bottom.')) + '</p>' +
+            '<ol class="pz-rank">' +
+              rank(1, 'Featured rooms', 'On top of every search, with a brass pin on the map', 'Premium') +
+              rank(2, 'Verified Keepers', 'Next in line, with the Verified Keeper mark', 'Verified') +
+              rank(3, 'Basic listings', 'Above every free listing', 'Basic') +
+              rank(4, 'Free listings', 'Listed and searchable, after the paid plans', 'Free') +
             '</ol></section>' +
 
-            '<section class="pp-sec"><h2>' + esc(t('Extras')) + '</h2>' +
-            '<p class="pp-sub">' + esc(t('One-time add-ons, on any plan.')) + '</p>' +
-            '<div class="pp-extras">' +
+            '<section class="pz-sec"><h2>' + esc(t('Extras')) + '</h2>' +
+            '<p class="hz-mute">' + esc(t('One-time add-ons, on any plan.')) + '</p>' +
+            '<ul class="pz-extras">' +
               [['Photo shoot', 500, 'one time', 'We photograph up to 5 rooms and the shared areas. ₱100 for each extra room. Davao City only.'],
                ['Full-house renewal', 450, 'for 3 months', 'For when all your rooms are taken at the end of a term. Your listing stays up marked "Full" and keeps its place in search.']].map(function (x) {
-                return '<article class="pp-extra"><div><h3>' + esc(t(x[0])) + '</h3><p>' + esc(t(x[3])) + '</p></div><p class="pp-xprice"><b>' + H.peso(x[1]) + '</b><span>' + esc(t(x[2])) + '</span></p></article>';
-              }).join('') + '</div></section>' +
+                return '<li><span class="hz-row-b"><b>' + esc(t(x[0])) + '</b><small>' + esc(t(x[3])) + '</small></span><span class="pz-xprice"><b>' + H.peso(x[1]) + '</b><small>' + esc(t(x[2])) + '</small></span></li>';
+              }).join('') + '</ul></section>' +
 
-            '<section class="pp-sec"><details class="pp-compare"><summary><span>' + esc(t('Compare every feature')) + '</span>' + H.icon('chev-right') + '</summary>' +
-            '<div class="tbl-wrap"><table class="tbl pl-tbl">' + head(['', 'Free', 'Basic', 'Verified', 'Premium']) + '<tbody>' +
+            '<section class="pz-sec"><details class="pz-compare"><summary><span>' + esc(t('Compare every feature')) + '</span>' + H.icon('chev-down') + '</summary>' +
+            '<div class="pz-tbl-wrap"><table class="pz-tbl">' + head(['', 'Free', 'Basic', 'Verified', 'Premium']) + '<tbody>' +
               group('Talking to renters') +
               row('Answers to new renters', ['5 a month', 'Unlimited', 'Unlimited', 'Unlimited']) +
               row('Call and Text buttons on your listing', [false, true, true, true]) +
@@ -2349,7 +2475,7 @@
               row('Views and saves for each room', [false, false, true, true]) +
             '</tbody></table></div></details></section>' +
 
-            '<section class="pp-sec pp-faq"><h2>' + esc(t('Questions Keepers ask')) + '</h2>' +
+            '<section class="pz-sec pz-faq"><h2>' + esc(t('Questions Keepers ask')) + '</h2>' +
               faq('Is listing really free?', 'Yes. The Free plan has no payment and no time limit. Your place stays listed whether or not you ever buy a plan.') +
               faq('How does the ID check work?', 'From your Keeper home, send photos of one government ID and a photo of you holding it. We check them within 2 days and email you. Only our team can open the photos, and we delete them once we answer. You send your ID once: the mark then shows on each of your places on the Verified or Premium plan.') +
               faq('Who sees my mobile number?', 'On the Free plan, only our team. A paid plan adds Call and Text buttons to your listing, and renters who are signed in can then see the number and call or text you.') +
@@ -2358,7 +2484,7 @@
               faq('Does one plan cover all my places?', 'A plan is bought for one place. It also raises how many places you can list: 2 with Basic, 3 with Verified, 5 with Premium. A second place is on the Free plan unless you buy a plan for it too.') +
               faq('I have more than 3 rooms. What do I pay?', 'Each room after the third adds ₱100 for every month of your term. A second location is a separate plan.') +
             '</section>' +
-          '</div>';
+          '</div></div>';
 
         var paint = function () {
           $$('[data-term]', host).forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-term') === term)); });
@@ -2426,6 +2552,6 @@
   document.addEventListener('ecs:changed', function () {
     if (/^\/host\/?$/.test(location.pathname)) HV.dashboard(document.getElementById('view-page'));
     // The ID page while they wait for the answer (never while a form is being filled in)
-    else if (/^\/host\/verify\/?$/.test(location.pathname) && document.querySelector('.vf-state.is-wait, .vf-sent')) HV.verify(document.getElementById('view-page'));
+    else if (/^\/host\/verify\/?$/.test(location.pathname) && document.querySelector('.iv-state.is-wait, .iv-sent')) HV.verify(document.getElementById('view-page'));
   });
 })();

@@ -129,6 +129,16 @@
       'Step {n} of 3: {what}': 'Hakbang {n} sa 3: {what}',
       'New message': 'Bagong mensahe', 'New message from the Keeper': 'Bagong mensahe mula sa Keeper',
       '1 new message': '1 bagong mensahe', '{n} new messages': '{n} bagong mensahe',
+      // Keeper home and its pages, the Airbnb way (10 Dec 2026)
+      'Where you are': 'Kung nasaan ka', 'Renters who wrote': 'Mga renter na nag-message',
+      'A view is a renter opening your listing. Each renter counts once a day.': 'Ang view ay isang renter na nagbukas ng listing mo. Isang beses kada araw binibilang ang bawat renter.',
+      'Views and saves count once a listing is live.': 'Binibilang ang mga view at save kapag live na ang listing.',
+      'You sign in with this email.': 'Ito ang email na gamit mo sa pag-sign in.',
+      'How our team reaches you': 'Paano ka kokontakin ng team namin', 'How Keepers and our team reach you': 'Paano ka kokontakin ng mga Keeper at ng team namin',
+      'Tips and reminders by email': 'Mga tip at paalala sa email', 'About your listings. You can turn this off anytime.': 'Tungkol sa mga listing mo. Puwede mo itong patayin anumang oras.',
+      'Emails on': 'Naka-on ang email', 'Emails off': 'Naka-off ang email',
+      'Renters see your first name only, on your listings.': 'Ang first name mo lang ang nakikita ng mga renter, sa mga listing mo.',
+      'Who sees your number': 'Sino ang nakakakita ng number mo', 'Cancel': 'Kanselahin', 'Your ID is not checked yet.': 'Hindi pa namin nache-check ang ID mo.',
       // The Keeper page, the Airbnb way (10 Dec 2026)
       'Where do renters look?': 'Saan naghahanap ang mga umuupa?', 'Near {school}': 'Malapit sa {school}', 'Map of Davao City with the schools': 'Mapa ng Davao City na may mga paaralan',
       'It\'s easy to list on ECStay': 'Madaling maglista sa ECStay', 'Renters pay you directly.': 'Sa iyo direktang nagbabayad ang mga umuupa.', 'Ready to list your place?': 'Handa ka nang ilista ang lugar mo?',

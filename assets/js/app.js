@@ -234,13 +234,30 @@
     return '<a class="back-link room-back" href="' + H.esc(lastBrowseUrl) + '" data-link data-back>' + H.icon('arrow-left') + '<span>' + H.esc(lastBrowseUrl === '/' ? t('Back') : t('Back to results')) + '</span></a>';
   };
 
+  /* A Keeper on Keeper home or one of its pages (details, plans, the ID check): the header carries the Keeper's four
+   * sections instead of the search, like Airbnb's hosting pages (Carl, 10 Dec 2026: "go step 5"). Phones and tablets
+   * keep them in the bar at the bottom. On every other page a Keeper gets "Keeper home" beside Account, like Airbnb's
+   * "Switch to hosting". host.js changes the section in place and keeps the marks and the count in step. */
+  function isKeeper() { return !!(window.ECS && ECS.enabled() && ECS.user) && !!H.store.get('ecs-keeper', false); }
+  function keeperArea() { return view === 'page' && isKeeper() && /^\/host(\/(profile|plans|verify|review))?\/?$/.test(location.pathname); }
+  function keeperTabs() {
+    var home = /^\/host\/?$/.test(location.pathname), cur = home ? (new URLSearchParams(location.search).get('tab') || 'overview') : 'account';
+    var n = window.HostView && HostView.waiting ? HostView.waiting() : 0;
+    return '<nav class="hz-tabs" aria-label="' + H.esc(t('Keeper home')) + '">' + [['overview', 'Today'], ['listings', 'Listings'], ['messages', 'Messages'], ['account', 'Account']].map(function (o) {
+      return '<a href="/host' + (o[0] === 'overview' ? '' : '?tab=' + o[0]) + '" data-link data-ktab="' + o[0] + '"' + (cur === o[0] ? ' aria-current="page"' : '') + '>' + H.esc(t(o[1])) +
+        (o[0] === 'messages' && n ? '<b class="hz-n">' + n + '</b>' : '') + '</a>';
+    }).join('') + '</nav>';
+  }
+
   function renderHeader() {
     var hdr = $('#site-header');
     var n = activeCount(S);
     var savedN = H.saved.count();
-    hdr.className = 'site-header' + (view === 'home' ? ' is-home' : '') + (view === 'page' || view === 'room' ? ' is-page' : '');
+    var kArea = keeperArea();
+    hdr.className = 'site-header' + (view === 'home' ? ' is-home' : '') + (view === 'page' || view === 'room' ? ' is-page' : '') + (kArea ? ' is-hz' : '');
     var middle;
-    if (view === 'home') {
+    if (kArea) middle = keeperTabs();
+    else if (view === 'home') {
       // Appears once the big search on the home page scrolls out of view.
       middle = HomeView.tabs(homeApi(), 'tabs-hdr') +
         '<button type="button" class="hdr-find" data-find>' + H.icon('search') + '<span>' + H.esc(t('Search a mall, school or area')) + '</span></button>';
@@ -255,6 +272,7 @@
         '<a href="/" class="logo" data-link data-home aria-label="' + H.esc(t('ECStay, home')) + '"><img class="logo-icon" src="/assets/brand/ecstay-mark.svg" width="45" height="30" alt=""><span class="logo-word">ECStay</span></a>' +
         middle +
         '<div class="hdr-actions">' +
+          (isKeeper() && !kArea ? '<a class="hdr-link hz-switch" href="/host" data-link>' + H.esc(t('Keeper home')) + '</a>' : '') +
           accountLinks(savedN) +
           langButtons() +
         '</div>' +
@@ -467,12 +485,12 @@
     var path = location.pathname, page = view === 'page';
     var tab = view === 'home' ? 'home' : view === 'browse' ? (S.saved ? 'saved' : mode) : '';
     var keeper = !!(window.ECS && ECS.enabled() && ECS.user) && !!H.store.get('ecs-keeper', false);
-    var keeperPage = keeper && page && (/^\/host\/(profile|plans|review)\/?$/.test(path) || (PAGE_PATHS.test(path) && /[?&]from=keeper/.test(location.search)));
+    var keeperPage = keeper && page && (/^\/host\/(profile|plans|verify|review)\/?$/.test(path) || (PAGE_PATHS.test(path) && /[?&]from=keeper/.test(location.search)));
     nav.hidden = view === 'room' || (page && (/^\/(signin|messages)/.test(path) || /^\/host\/(new|edit)/.test(path) || (keeper && /^\/host\/?$/.test(path)) || path === A.desk() || document.body.classList.contains('is-auth')));
     var ni = function (icon) { return H.icon(icon); };   // each icon moves when tapped (motion.js)
     var link = function (href, icon, label, on) { return '<a href="' + href + '" data-link' + (on ? ' aria-current="page"' : '') + '>' + ni(icon) + '<span>' + H.esc(t(label)) + '</span></a>'; };
     nav.innerHTML = keeperPage ?
-      link('/host', 'home', 'Keeper home') + link('/host?tab=listings', 'building', 'Listings') + link('/host?tab=messages', 'message', 'Messages') + link('/host?tab=account', 'user', 'Account', true) :
+      link('/host', 'home', 'Today') + link('/host?tab=listings', 'building', 'Listings') + link('/host?tab=messages', 'message', 'Messages') + link('/host?tab=account', 'user', 'Account', true) :
       (keeper ? link('/host', 'home', 'Keeper home') : '<button type="button" data-tab="home" aria-pressed="' + (tab === 'home') + '">' + ni('home') + '<span>' + H.esc(t('Home')) + '</span></button>') +
       '<button type="button" data-tab="list" aria-pressed="' + (tab === 'list') + '">' + H.icon('list') + '<span>' + H.esc(t('Rooms')) + '</span></button>' +
       '<button type="button" data-tab="map" aria-pressed="' + (tab === 'map') + '">' + ni('map') + '<span>' + H.esc(t('Map')) + '</span></button>' +

@@ -228,7 +228,7 @@
   }
 
   /* ================= which sound a control makes ================= */
-  var CONTROL = 'button, [role="button"], a.xb, a.xc, a.btn, a.x-see, a.hm-np, a.fbar-item, .bottom-nav a, .acct-menu a, .kx nav a, a.sc-pin';
+  var CONTROL = 'button, [role="button"], a.xb, a.xc, a.btn, a.x-see, a.hm-np, a.fbar-item, .bottom-nav a, .acct-menu a, .kx nav a, a.sc-pin, a.hz-btn, a.ya-btn';
   function pressed(b) { return b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-checked') === 'true' || b.classList.contains('on'); }
   function soundFor(b) {
     var s = b.getAttribute('data-snd');

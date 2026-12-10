@@ -143,10 +143,10 @@
     // Inside the Keeper home, the count beside "Messages" follows the inbox (it drops as renters are answered).
     if (embed) {
       var nWait = list.filter(function (x) { return x.role === 'keeper' && x.waiting; }).length;
-      Array.prototype.forEach.call(document.querySelectorAll('.kx [data-tab="messages"]'), function (b) {
-        var n = b.querySelector('.kx-n');
+      Array.prototype.forEach.call(document.querySelectorAll('.hz [data-tab="messages"], .site-header [data-ktab="messages"]'), function (b) {
+        var n = b.querySelector('.hz-n');
         if (!nWait) { if (n) n.remove(); return; }
-        if (!n) { n = document.createElement('b'); n.className = 'kx-n'; b.appendChild(n); }
+        if (!n) { n = document.createElement('b'); n.className = 'hz-n'; b.appendChild(n); }
         n.textContent = nWait; n.removeAttribute('title');
       });
     }
