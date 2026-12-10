@@ -323,6 +323,19 @@
         bar.querySelector('button').focus();
       }
     });
+    // Like Messenger: on a touch screen, press and hold a message to react to it (the smiley beside it does the same).
+    var hold = null, held = false, hx = 0, hy = 0;
+    function letGo() { clearTimeout(hold); hold = null; }
+    flow.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'touch') return;
+      var li = e.target.closest('.mx-msg'), rb = li && li.querySelector('[data-react]');
+      if (!rb || e.target.closest('button, a')) return;
+      held = false; hx = e.clientX; hy = e.clientY; letGo();
+      hold = setTimeout(function () { hold = null; held = true; if (rb.getAttribute('aria-expanded') !== 'true') rb.click(); if (navigator.vibrate) navigator.vibrate(12); }, 450);
+    });
+    flow.addEventListener('pointermove', function (e) { if (hold && Math.abs(e.clientX - hx) + Math.abs(e.clientY - hy) > 10) letGo(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) { flow.addEventListener(k, letGo); });
+    flow.addEventListener('contextmenu', function (e) { if (held || hold) e.preventDefault(); });
     flow.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('.mx-rxbar', root)) { var o = $('.mx-rxbar', root).parentNode.querySelector('[data-react]'); closeBar(); if (o) o.focus(); } });
     root.addEventListener('click', function (e) { if (!e.target.closest('.mx-rxbar, [data-react]')) closeBar(); });
     // Emoji: a small set to pick from, put where the cursor is.
@@ -351,6 +364,7 @@
         paint();
         var sent = state.host.querySelectorAll('.mx-flow .mx-msg.mine'); if (sent.length) sent[sent.length - 1].classList.add('mx-in');
         var box = $('.mx-box textarea', state.host); if (box && window.matchMedia('(min-width: 900px)').matches) box.focus();
+        document.dispatchEvent(new CustomEvent('ecs:replied', { detail: { id: th.q.id, role: th.role } }));
       }).catch(function (x) { btn.disabled = false; err.textContent = x.message; err.hidden = false; });
     });
   }

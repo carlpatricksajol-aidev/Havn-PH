@@ -426,25 +426,26 @@
     var d = dash;
     if (!d.keeper && !d.firstRun) { paintRenter(); return; }
     var home = d.tab === 'overview', inbox = d.tab === 'messages';
-    var body = home ? (d.firstRun ? firstRun() : homeScreen()) : d.tab === 'answer' ? answerScreen() : d.tab === 'rooms' ? roomsScreen() :
-      d.tab === 'listings' ? placesScreen() : inbox ? '<div class="hz-inbox"></div>' : accountScreen();
+    var chat = inbox || (d.tab === 'answer' && !!curThread());   // the conversation itself fills the screen
+    var body = home ? (d.firstRun ? firstRun() : homeScreen()) : chat ? '<div class="hz-inbox"></div>' : d.tab === 'answer' ? answerDone() :
+      d.tab === 'rooms' ? roomsScreen() : d.tab === 'listings' ? placesScreen() : accountScreen();
     document.body.classList.toggle('is-hzjob', !home);
     d.host.innerHTML = HV.demoBar() +
       '<div class="hz ' + (home ? 'hz-home' + (d.firstRun ? ' hz-first' : '') : 'hz-job hz-' + d.tab) + '">' +
-        (home ? '' : jobTop()) + (inbox ? body : '<div class="hz-in">' + body + '</div>') +
+        (home ? '' : jobTop()) + (chat ? body : '<div class="hz-in">' + body + '</div>') +
       '</div>';
     bindDash($('.hz', d.host));
-    if (inbox && window.MsgView) { MsgView.render($('.hz-inbox', d.host), d.open || null, true, d.threads); d.open = null; }
+    if (chat && window.MsgView) { var cur = inbox ? null : curThread(); MsgView.render($('.hz-inbox', d.host), cur ? cur.q.id : d.open || null, true, d.threads); d.open = null; }
     // Back on the home: the keyboard is where it was, on the button of the job just left.
     if (home && lastJob) { var b = $('[data-job="' + lastJob + '"]', d.host); lastJob = ''; if (b) b.focus({ preventScroll: true }); }
   }
-  // The top of a job's screen: Back to the four buttons, the job's name, and for renters "2 of 3".
+  // The top of a job's screen: Back to the four buttons, the job's name; for renters also "2 of 3" and Next.
   function jobTop() {
-    var d = dash, pos = d.tab === 'answer' ? answerPos() : '';
+    var d = dash, chat = d.tab === 'answer', pos = chat ? answerPos() : '';
     return '<div class="hz-top">' +
       '<button type="button" class="hz-backb" data-hzhome aria-label="' + esc(t('Back to Keeper home')) + '">' + H.icon('arrow-left') + '<span>' + esc(t('Keeper home')) + '</span></button>' +
-      '<h1 tabindex="-1">' + esc(t(JOBS[d.tab])) + '</h1>' +
-      '<span class="hz-pos">' + esc(pos) + '</span></div>';
+      '<div class="hz-top-t"><h1 tabindex="-1">' + esc(t(JOBS[d.tab])) + '</h1>' + (pos ? '<p class="hz-pos">' + esc(pos) + '</p>' : '') + '</div>' +
+      '<div class="hz-top-r">' + (chat ? nextBtn() : '') + '</div></div>';
   }
   function hzUrl(tab) { return '/host' + (tab === 'overview' ? '' : '?tab=' + tab); }
   // Open a job. From the home it is a new step in the history; from another job (All chats) it takes that job's place.
@@ -597,7 +598,7 @@
         job('rooms', 'bed', t('Rooms free'), freeLine(d.ls) || t('Shows once a place is live')) +
         job('listings', 'buildings', t('My places'), placesLine(d.ls) || t('Add your first place')) +
         job('account', 'user-circle', t('My account'), acct) +
-      '</ul>' + liveNote() +
+      '</ul>' + (d.kt.length ? '<button type="button" class="hz-linkb hz-chats" data-tab="messages">' + H.duo('chat-circle-dots') + '<span>' + esc(t('See all chats')) + '</span></button>' : '') + liveNote() +
       '<p class="hz-30">' + (d.live.length ? '<b>' + esc(t('Last 30 days:')) + '</b> ' + esc([one(d.views, '1 view', '{n} views'), one(d.saves, '1 save', '{n} saves'), one(wrote, '1 renter wrote', '{n} renters wrote')].join(' · '))
         : esc(t('Views and saves count once a listing is live.'))) + '</p>';
   }
@@ -632,76 +633,54 @@
   }
   function needsKeeper(l) { return l.status === 'draft' || l.status === 'changes'; }
   function editHref(l) { return '/host/edit/' + l.id + (l.status === 'draft' && ECS.ready(l) ? '?step=contact' : ''); }
-  /* ---- Answer renters: one renter at a time. Their message (and the last few in the chat), a box for the Keeper's own
-   * words, Send; "Sent to Jessa", then the next renter. No suggested answers: the Keeper writes freely (Carl, 10 Dec
-   * 2026: "I don't like the thing that it recommend replies. Instead, let them have freedom"). ---- */
+  /* ---- Answer renters: one renter at a time, in the chat itself, the way Messenger works (Carl, 10 Dec 2026: "It
+   * should be the same like how messenger works. There's emoji's and you can react to their message"). The inbox's own
+   * conversation (messages.js) fills the screen: the bubbles, a smiley beside each message to react (press and hold on
+   * a phone), the emoji button, a one-line box that grows, the round Send. No suggested answers (Carl, the same day:
+   * "let them have freedom"). The top says "1 of 3"; Next moves to the next renter waiting, and turns evergreen once
+   * this one has an answer. ---- */
   function ans() {
     var d = dash;
-    if (!d.ans) d.ans = { queue: d.waiting.map(function (th) { return th.q.id; }), done: {}, just: '', text: '', err: '' };
+    if (!d.ans) { var q = d.waiting.map(function (th) { return th.q.id; }); d.ans = { queue: q, done: {}, cur: q[0] || null }; }
     return d.ans;
   }
   function threadOf(id) { return dash.kt.filter(function (th) { return th.q.id === id; })[0] || null; }
-  function curThread() { var a = ans(); for (var i = 0; i < a.queue.length; i++) if (!a.done[a.queue[i]]) return threadOf(a.queue[i]); return null; }
-  function leftCount() { var a = ans(); return a.queue.filter(function (id) { return !a.done[id]; }).length; }
-  function answerPos() {
-    var a = ans(), n = a.queue.length;
-    return n > 1 && !a.just && curThread() ? t('{i} of {n}', { i: n - leftCount() + 1, n: n }) : '';
-  }
+  function curThread() { var a = ans(); return a.cur ? threadOf(a.cur) : null; }
+  function nextId() { var a = ans(); return a.queue.filter(function (id) { return id !== a.cur && !a.done[id]; })[0] || null; }
+  function answerPos() { var a = ans(); return a.cur && a.queue.length > 1 ? t('{i} of {n}', { i: a.queue.indexOf(a.cur) + 1, n: a.queue.length }) : ''; }
   function firstOf(name) { return String(name || t('Renter')).trim().split(/\s+/)[0]; }
-  function locked(th) { return th.role === 'keeper' && th.q.answered === false && !th.q.paid && !!th.q.locked; }
-
-  function answerScreen() {
-    var d = dash, a = ans(), th = curThread();
-    var seeAll = d.kt.length ? '<button type="button" class="hz-linkb hz-all" data-tab="messages">' + esc(t('See all chats')) + '</button>' : '';
-    var big = function (attr, label) { return '<button type="button" class="hz-btn hz-btn-main hz-btn-lg hz-wide" ' + attr + '>' + esc(label) + '</button>'; };
-    if (a.just) {
-      var nx = curThread(), left = leftCount();
-      return '<div class="hz-done" role="status">' + H.duo('check-circle') + '<p class="hz-done-t" tabindex="-1">' + esc(t('Sent to {name}', { name: a.just })) + '</p>' +
-        '<p>' + esc(left === 0 ? t('That was the last one.') : left === 1 ? t('1 more renter is waiting.') : t('{n} more renters are waiting.', { n: left })) + '</p>' +
-        (nx ? big('data-next', t('Next: {name}', { name: firstOf(nx.q.renter_name) })) : big('data-hzhome', t('Back home'))) + '</div>' + seeAll;
-    }
-    if (!th) {
-      return '<div class="hz-done" role="status">' + H.duo('check-circle') + '<p class="hz-done-t" tabindex="-1">' + esc(t(a.queue.length ? 'Everyone has an answer' : 'No one is waiting')) + '</p>' +
-        '<p>' + esc(t('When a renter writes, they show up here first.')) + '</p>' + big('data-hzhome', t('Back home')) + '</div>' + seeAll;
-    }
-    var name = th.q.renter_name || t('Renter'), first = firstOf(name);
-    var shown = th.msgs.slice(-3), skip = leftCount() > 1 ? '<button type="button" class="hz-linkb" data-skip>' + esc(t('Skip for now')) + '</button>' : '';
-    var who = '<div class="hz-who"><span class="hz-av" aria-hidden="true">' + esc(initials(name)) + '</span><div><b>' + esc(name) + '</b><small>' +
-        esc([th.room.name, th.q.move_in ? t('Move-in: {m}', { m: th.q.move_in }) : ''].filter(Boolean).join(' · ')) + '</small></div></div>' +
-      (th.msgs.length > shown.length ? '<p class="hz-mute">' + esc(t('Earlier messages are in the chat.')) + '</p>' : '') +
-      '<ol class="hz-msgs">' + shown.map(function (m) {
-        var me = m.sender_role === 'keeper';
-        return '<li class="hz-msg' + (me ? ' is-me' : '') + '"><span class="x-sr">' + esc(me ? t('You') : first) + ': </span><p>' + esc(m.body || '') + '</p><time>' + esc(ago(m.created_at)) + '</time></li>';
-      }).join('') + '</ol>';
-    if (locked(th)) {
-      return who + '<div class="hz-lock"><h2>' + esc(t('You have answered 5 new renters this month')) + '</h2>' +
-        '<p>' + esc(t('The Free plan covers 5 new renters a month. You can answer {name} from {date}, or today on a paid plan.', { name: name, date: ECS.quotaResets() })) + '</p>' +
-        '<a class="hz-btn" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div>' + skip + seeAll;
-    }
-    var q = d.quota, gated = th.q.answered === false && !th.q.paid && d.onFree && q, left2 = gated ? Math.max(0, q.limit - q.used) : null;
-    var body = '<label class="hz-lbl" for="hz-reply">' + esc(t('Your answer to {name}', { name: first })) + '</label>' +
-      '<textarea id="hz-reply" rows="6" maxlength="2000">' + esc(a.text) + '</textarea>' +
-      '<p class="hz-err" role="alert"' + (a.err ? '' : ' hidden') + '>' + esc(a.err) + '</p>' +
-      big('data-send' + (a.text.trim() ? '' : ' disabled'), t('Send to {name}', { name: first })) +
-      (left2 != null ? '<p class="hz-mute">' + esc(left2 === 1 ? t('On the Free plan you can still answer 1 new renter this month.') : t('On the Free plan you can still answer {n} new renters this month.', { n: left2 })) + '</p>' : '');
-    return who + body + skip + seeAll;
+  // Next, top right: the next renter waiting (after an answer it is the screen's one evergreen button), or Done after the last.
+  function nextBtn() {
+    var a = ans(), sent = a.done[a.cur] === 'sent', nid = nextId(), nth = nid && threadOf(nid);
+    if (!a.cur || (!nid && !sent)) return '';
+    if (!nid) return '<button type="button" class="hz-btn hz-btn-main hz-nextb" data-next>' + esc(t('Done')) + '</button>';
+    var label = t('Next: {name}', { name: firstOf(nth.q.renter_name) });
+    return '<button type="button" class="hz-btn hz-nextb' + (sent ? ' hz-btn-main' : '') + '" data-next aria-label="' + esc(label) + '">' +
+      '<span class="hz-next-s">' + esc(t('Next')) + '</span><span class="hz-next-l">' + esc(label) + '</span>' + H.icon('chev-right') + '</button>';
   }
-  function paintAnswer(focus) {
+  function goNext() {
+    var a = ans();
+    if (a.cur && !a.done[a.cur]) a.done[a.cur] = 'skipped';
+    a.cur = nextId();
     paintDash();
-    var el = focus === 'text' ? $('#hz-reply', dash.host) : $('.hz-done-t', dash.host) || $('.hz-top h1', dash.host);
-    if (!el) return;
-    el.focus({ preventScroll: focus !== 'text' });
-    if (focus === 'text') { var n = el.value.length; el.setSelectionRange(n, n); }
+    window.scrollTo(0, 0);
+    var h = $('.hz-top h1', dash.host); if (h) h.focus({ preventScroll: true });
   }
-  function sendAnswer(btn) {
-    var d = dash, a = ans(), th = curThread(), body = (a.text || '').trim();
-    if (!th || !body) return;
-    busy(btn, true, t('Sending'));
-    ECS.sendReply(th.q.id, 'keeper', body).then(function () {
-      a.done[th.q.id] = 'sent'; a.just = firstOf(th.q.renter_name); a.text = ''; a.err = '';
-      if (d.quota && th.q.answered === false) d.quota.used++;
-      paintAnswer();
-    }).catch(function (x) { a.err = x.message || t('Something went wrong. Please try again.'); paintAnswer('text'); });
+  // A reply went out from the chat on screen: this renter has an answer, and Next says so.
+  document.addEventListener('ecs:replied', function (e) {
+    var d = dash;
+    if (!d || d.tab !== 'answer' || !d.ans || !e.detail || e.detail.id !== d.ans.cur || !document.body.contains(d.host)) return;
+    d.ans.done[d.ans.cur] = 'sent';
+    var top = $('.hz-top', d.host); if (top) top.outerHTML = jobTop();
+  });
+  // When no one is left: who still waits (skipped ones), and the way home.
+  function answerDone() {
+    var d = dash, a = ans(), skipped = a.queue.filter(function (id) { return a.done[id] === 'skipped'; }).length;
+    var seeAll = d.kt.length ? '<button type="button" class="hz-linkb hz-all" data-tab="messages">' + esc(t('See all chats')) + '</button>' : '';
+    return '<div class="hz-done" role="status">' + H.duo('check-circle') +
+      '<p class="hz-done-t" tabindex="-1">' + esc(t(!a.queue.length ? 'No one is waiting' : skipped ? 'That was the last one.' : 'Everyone has an answer')) + '</p>' +
+      '<p>' + esc(skipped === 1 ? t('1 renter you skipped is still waiting.') : skipped ? t('{n} renters you skipped are still waiting.', { n: skipped }) : t('When a renter writes, they show up here first.')) + '</p>' +
+      '<button type="button" class="hz-btn hz-btn-main hz-btn-lg hz-wide" data-hzhome>' + esc(t('Back home')) + '</button></div>' + seeAll;
   }
 
   /* ---- Rooms free: each live place, each kind of room with - and +. Each tap saves on its own (a short wait first, so
@@ -898,20 +877,12 @@
 
   function bindDash(wrap) {
     var d = dash, again = function () { loadDash(d.host, d.user); };
-    // the answer being written: Send works once there is something to send
-    wrap.addEventListener('input', function (e) {
-      if (e.target.id !== 'hz-reply' || !d.ans) return;
-      d.ans.text = e.target.value;
-      var s = $('[data-send]', wrap); if (s) s.disabled = !d.ans.text.trim();
-    });
     wrap.addEventListener('click', function (e) {
       var b;
       if ((b = e.target.closest('[data-hzhome]'))) goHome();
       else if ((b = e.target.closest('[data-tab]'))) pickTab(b.getAttribute('data-tab'));
-      // Answer renters: send, the next renter, or skip one for now
-      else if ((b = e.target.closest('[data-send]'))) sendAnswer(b);
-      else if ((b = e.target.closest('[data-next]'))) { ans().just = ''; paintAnswer(); }
-      else if ((b = e.target.closest('[data-skip]'))) { var cur = curThread(); if (cur) ans().done[cur.q.id] = 'skipped'; Object.assign(ans(), { text: '', err: '' }); paintAnswer(); }
+      // Answer renters: on to the next renter waiting
+      else if ((b = e.target.closest('[data-next]'))) goNext();
       // Rooms free: - and +
       else if ((b = e.target.closest('[data-cnt]'))) stepCount(b);
       else if ((b = e.target.closest('[data-live-x]'))) { var lv = b.closest('[data-live]'); liveSeen(lv.getAttribute('data-live')); lv.remove(); }
