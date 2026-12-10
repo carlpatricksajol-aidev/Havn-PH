@@ -269,9 +269,6 @@
             '<a class="mx-btn" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div>' : '') +
           '<form class="mx-box" novalidate' + (locked ? ' hidden' : '') + '>' +
             (gated && !locked && left != null ? '<p class="mx-hint">' + esc(left === 1 ? t('On the Free plan you can still answer 1 new renter this month.') : t('On the Free plan you can still answer {n} new renters this month.', { n: left })) + ' <a href="/host/plans" data-link>' + esc(t('See plans')) + '</a></p>' : '') +
-            (th.role !== 'renter' && th.msgs.length < 2 ? '<div class="mx-quick">' + [t('Yes, it\'s still available. When would you like to see it?'), t('Thanks for asking! It\'s taken for now, but I can tell you when a room opens.')].map(function (s) {
-              return '<button type="button" class="mx-q" data-quick>' + esc(s) + '</button>';
-            }).join('') + '</div>' : '') +
             '<div class="mx-box-row"><button type="button" class="mx-emo-btn" data-emo aria-label="' + esc(t('Add an emoji')) + '" aria-expanded="false" title="' + esc(t('Add an emoji')) + '">' + H.duo('smiley') + '</button>' +
             '<div class="mx-emo" hidden role="group" aria-label="' + esc(t('Add an emoji')) + '">' + EMOJI.map(function (g) {
               return '<p>' + esc(t(g[0])) + '</p><div>' + g[1].split(' ').map(function (x) { return '<button type="button" data-emoji>' + x + '</button>'; }).join('') + '</div>';
@@ -296,7 +293,6 @@
     function grow() { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; }
     ta.addEventListener('input', grow); grow();
     ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(min-width: 900px)').matches) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : btn.click(); } });
-    form.addEventListener('click', function (e) { var b = e.target.closest('[data-quick]'); if (b) { ta.value = b.textContent; grow(); ta.focus(); } });
     // Reactions: the smiley beside a message opens six to choose from; choosing your own again takes it away.
     function closeBar() { var b = $('.mx-rxbar', root); if (b) { var o = b.parentNode.querySelector('[data-react]'); if (o) o.setAttribute('aria-expanded', 'false'); b.remove(); } }
     function setReact(li, emoji) {

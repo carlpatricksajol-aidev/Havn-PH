@@ -632,11 +632,12 @@
   }
   function needsKeeper(l) { return l.status === 'draft' || l.status === 'changes'; }
   function editHref(l) { return '/host/edit/' + l.id + (l.status === 'draft' && ECS.ready(l) ? '?step=contact' : ''); }
-  /* ---- Answer renters: one renter at a time. Their message (and the last few in the chat), then ready answers written
-   * from the Keeper's own listing, or their own words; Send; "Sent to Jessa", then the next renter. ---- */
+  /* ---- Answer renters: one renter at a time. Their message (and the last few in the chat), a box for the Keeper's own
+   * words, Send; "Sent to Jessa", then the next renter. No suggested answers: the Keeper writes freely (Carl, 10 Dec
+   * 2026: "I don't like the thing that it recommend replies. Instead, let them have freedom"). ---- */
   function ans() {
     var d = dash;
-    if (!d.ans) d.ans = { queue: d.waiting.map(function (th) { return th.q.id; }), done: {}, just: '', mode: '', text: '', note: '', err: '' };
+    if (!d.ans) d.ans = { queue: d.waiting.map(function (th) { return th.q.id; }), done: {}, just: '', text: '', err: '' };
     return d.ans;
   }
   function threadOf(id) { return dash.kt.filter(function (th) { return th.q.id === id; })[0] || null; }
@@ -649,61 +650,6 @@
   function firstOf(name) { return String(name || t('Renter')).trim().split(/\s+/)[0]; }
   function locked(th) { return th.role === 'keeper' && th.q.answered === false && !th.q.paid && !!th.q.locked; }
 
-  /* Ready answers for a renter's first message, written from the listing: the price and the money to move in, and
-   * whether the room asked about is still free (from the counts kept on "Rooms free"). The room is the one the message
-   * names, else the only one; when it names none, every room. Price first when the renter asked about money. The
-   * Keeper can change every word before sending. */
-  var ASKS_MONEY = /how much|magkano|price|presyo|\brate\b|deposit|advance|bayad|₱|\bphp\b|monthly|per month/i;
-  var ROOM_WORDS = { 'Bedspace': /bed ?space|\bbeds?\b|kama/i, 'Shared room': /shared|sharing/i, 'Private room': /private|solo|own room|sariling kwarto/i, 'Studio': /studio|\bunit\b/i };
-  function roomName(type) { var s = t(type); return HAVN_I18N.get() === 'en' ? s.toLowerCase() : s; }
-  function monthsOf(n, what) { return n === 1 ? t('1 month ' + what) : t('{n} months ' + what, { n: n }); }
-  function moveIn(r, l) {
-    var adv = r.advance != null ? r.advance : (l.advance_months || 0), dep = r.deposit != null ? r.deposit : (l.deposit_months || 0);
-    return { adv: adv, dep: dep, total: (r.price || 0) * (adv + dep) };
-  }
-  function moneyLine(r, l) {
-    var m = moveIn(r, l);
-    return t('The {room} is {price} a month.', { room: roomName(r.type), price: H.peso(r.price) }) + ' ' + (m.adv + m.dep
-      ? t('To move in: {terms}, {total} in all.', { terms: joinAnd([m.adv ? monthsOf(m.adv, 'advance') : t('no advance'), m.dep ? monthsOf(m.dep, 'deposit') : t('no deposit')]), total: H.peso(m.total) })
-      : t('Nothing to pay before moving in but the first month.'));
-  }
-  function billsLine(l) {
-    var b = l.bills || {}, N = { electric: 'electricity', water: 'water', wifi: 'Wi-Fi' }, inc = [], out = [];
-    var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
-    ['electric', 'water', 'wifi'].forEach(function (k) {
-      if (b[k] === 'included') inc.push(t(N[k]));
-      else if (b[k] === 'meter') out.push(cap(t('{x} is on its own meter.', { x: t(N[k]) })));
-      else if (b[k] === 'shared') out.push(cap(t('{x} is split among the tenants.', { x: t(N[k]) })));
-    });
-    return (inc.length ? [cap(t(inc.length === 1 ? '{x} is included.' : '{x} are included.', { x: joinAnd(inc) }))] : []).concat(out).join(' ');
-  }
-  function readyAnswers(th) {
-    var l = dash.ls.filter(function (x) { return x.id === th.q.listing_id; })[0];
-    var full = { label: t('Sorry, it\'s full'), hint: t('Offers to message them when one opens'), text: t('Thanks for asking! It is full for now. I can message you when one opens.') };
-    if (!l || !(l.rooms || []).length) {   // a conversation with no listing of the Keeper's behind it (the demo's example)
-      return [{ label: t('Yes, it\'s still free'), hint: t('Asks when they want to come and see it'), text: t('Yes, it\'s still available. When would you like to see it?') },
-        { label: full.label, hint: full.hint, text: t('Thanks for asking! It\'s taken for now, but I can tell you when a room opens.') }];
-    }
-    var msg = th.msgs[0] ? th.msgs[0].body || '' : '', rooms = l.rooms;
-    var named = rooms.filter(function (r) { return ROOM_WORDS[r.type] && ROOM_WORDS[r.type].test(msg); });
-    var r = named.length === 1 ? named[0] : rooms.length === 1 ? rooms[0] : null;
-    var free = (r ? [r] : rooms).filter(function (x) { return x.count > 0; });
-    var come = ' ' + t('When would you like to come and see it?');
-    var yes = !free.length ? full : r
-      ? { label: t('Yes, it\'s still free'), hint: t('Asks when they want to come and see it'), text: (r.type === 'Bedspace' ? t('Yes, a bed is still free.') : t('Yes, a {room} is still free.', { room: roomName(r.type) })) + come }
-      : { label: t('Yes, there is still room'), hint: t('Asks when they want to come and see it'),
-          text: t('Yes, we still have {what}.', { what: t('{what} free', { what: kindsFree(free) }) }) + come };
-    var priced = (r ? [r] : rooms).filter(function (x) { return x.price; }), bills = billsLine(l), list = [yes];
-    if (priced.length) {
-      var m = r ? moveIn(r, l) : null;
-      var price = { label: t('Send the price and move-in'), note: t('Written from your listing. Change anything you like.'),
-        hint: r ? (m.adv + m.dep ? t('{price} a month, {total} to move in', { price: H.peso(r.price), total: H.peso(m.total) }) : t('{price} a month', { price: H.peso(r.price) }))
-          : t('All {n} kinds of room, with the money to move in', { n: priced.length }),
-        text: priced.map(function (x) { return moneyLine(x, l); }).join(' ') + (bills ? ' ' + bills : '') };
-      if (ASKS_MONEY.test(msg)) list.unshift(price); else list.push(price);
-    }
-    return list;
-  }
   function answerScreen() {
     var d = dash, a = ans(), th = curThread();
     var seeAll = d.kt.length ? '<button type="button" class="hz-linkb hz-all" data-tab="messages">' + esc(t('See all chats')) + '</button>' : '';
@@ -718,7 +664,7 @@
       return '<div class="hz-done" role="status">' + H.duo('check-circle') + '<p class="hz-done-t" tabindex="-1">' + esc(t(a.queue.length ? 'Everyone has an answer' : 'No one is waiting')) + '</p>' +
         '<p>' + esc(t('When a renter writes, they show up here first.')) + '</p>' + big('data-hzhome', t('Back home')) + '</div>' + seeAll;
     }
-    var name = th.q.renter_name || t('Renter'), first = firstOf(name), fresh = !th.msgs.some(function (m) { return m.sender_role === 'keeper'; });
+    var name = th.q.renter_name || t('Renter'), first = firstOf(name);
     var shown = th.msgs.slice(-3), skip = leftCount() > 1 ? '<button type="button" class="hz-linkb" data-skip>' + esc(t('Skip for now')) + '</button>' : '';
     var who = '<div class="hz-who"><span class="hz-av" aria-hidden="true">' + esc(initials(name)) + '</span><div><b>' + esc(name) + '</b><small>' +
         esc([th.room.name, th.q.move_in ? t('Move-in: {m}', { m: th.q.move_in }) : ''].filter(Boolean).join(' · ')) + '</small></div></div>' +
@@ -732,20 +678,12 @@
         '<p>' + esc(t('The Free plan covers 5 new renters a month. You can answer {name} from {date}, or today on a paid plan.', { name: name, date: ECS.quotaResets() })) + '</p>' +
         '<a class="hz-btn" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div>' + skip + seeAll;
     }
-    var picking = fresh && !a.mode, body;
-    if (picking) {
-      body = '<h2 class="hz-lbl">' + esc(t('Pick an answer')) + '</h2><div class="hz-picks">' + readyAnswers(th).map(function (c, i) {
-        return '<button type="button" class="hz-pick" data-ready="' + i + '"><b>' + esc(c.label) + '</b><span>' + esc(c.hint) + '</span></button>';
-      }).join('') + '</div><button type="button" class="hz-linkb" data-own>' + esc(t('Write my own answer')) + '</button>';
-    } else {
-      var q = d.quota, gated = th.q.answered === false && !th.q.paid && d.onFree && q, left2 = gated ? Math.max(0, q.limit - q.used) : null;
-      body = '<label class="hz-lbl" for="hz-reply">' + esc(a.note || t(a.mode === 'pick' ? 'Change anything you like before you send.' : 'Your answer')) + '</label>' +
-        '<textarea id="hz-reply" rows="6" maxlength="2000">' + esc(a.text) + '</textarea>' +
-        '<p class="hz-err" role="alert"' + (a.err ? '' : ' hidden') + '>' + esc(a.err) + '</p>' +
-        big('data-send' + (a.text.trim() ? '' : ' disabled'), t('Send to {name}', { name: first })) +
-        (left2 != null ? '<p class="hz-mute">' + esc(left2 === 1 ? t('On the Free plan you can still answer 1 new renter this month.') : t('On the Free plan you can still answer {n} new renters this month.', { n: left2 })) + '</p>' : '') +
-        (fresh ? '<button type="button" class="hz-linkb" data-unpick>' + esc(t('Pick another answer')) + '</button>' : '');
-    }
+    var q = d.quota, gated = th.q.answered === false && !th.q.paid && d.onFree && q, left2 = gated ? Math.max(0, q.limit - q.used) : null;
+    var body = '<label class="hz-lbl" for="hz-reply">' + esc(t('Your answer to {name}', { name: first })) + '</label>' +
+      '<textarea id="hz-reply" rows="6" maxlength="2000">' + esc(a.text) + '</textarea>' +
+      '<p class="hz-err" role="alert"' + (a.err ? '' : ' hidden') + '>' + esc(a.err) + '</p>' +
+      big('data-send' + (a.text.trim() ? '' : ' disabled'), t('Send to {name}', { name: first })) +
+      (left2 != null ? '<p class="hz-mute">' + esc(left2 === 1 ? t('On the Free plan you can still answer 1 new renter this month.') : t('On the Free plan you can still answer {n} new renters this month.', { n: left2 })) + '</p>' : '');
     return who + body + skip + seeAll;
   }
   function paintAnswer(focus) {
@@ -760,7 +698,7 @@
     if (!th || !body) return;
     busy(btn, true, t('Sending'));
     ECS.sendReply(th.q.id, 'keeper', body).then(function () {
-      a.done[th.q.id] = 'sent'; a.just = firstOf(th.q.renter_name); a.mode = ''; a.text = ''; a.note = ''; a.err = '';
+      a.done[th.q.id] = 'sent'; a.just = firstOf(th.q.renter_name); a.text = ''; a.err = '';
       if (d.quota && th.q.answered === false) d.quota.used++;
       paintAnswer();
     }).catch(function (x) { a.err = x.message || t('Something went wrong. Please try again.'); paintAnswer('text'); });
@@ -970,16 +908,10 @@
       var b;
       if ((b = e.target.closest('[data-hzhome]'))) goHome();
       else if ((b = e.target.closest('[data-tab]'))) pickTab(b.getAttribute('data-tab'));
-      // Answer renters: pick a ready answer, write your own, send, the next renter, or skip one for now
-      else if ((b = e.target.closest('[data-ready]'))) {
-        var th = curThread(), c = th && readyAnswers(th)[+b.getAttribute('data-ready')];
-        if (c) { var a = ans(); a.mode = 'pick'; a.text = c.text; a.note = c.note || ''; a.err = ''; paintAnswer('text'); }
-      }
-      else if ((b = e.target.closest('[data-own]'))) { Object.assign(ans(), { mode: 'own', text: '', note: '', err: '' }); paintAnswer('text'); }
-      else if ((b = e.target.closest('[data-unpick]'))) { Object.assign(ans(), { mode: '', text: '', note: '', err: '' }); paintAnswer(); }
+      // Answer renters: send, the next renter, or skip one for now
       else if ((b = e.target.closest('[data-send]'))) sendAnswer(b);
       else if ((b = e.target.closest('[data-next]'))) { ans().just = ''; paintAnswer(); }
-      else if ((b = e.target.closest('[data-skip]'))) { var cur = curThread(); if (cur) ans().done[cur.q.id] = 'skipped'; Object.assign(ans(), { mode: '', text: '', note: '', err: '' }); paintAnswer(); }
+      else if ((b = e.target.closest('[data-skip]'))) { var cur = curThread(); if (cur) ans().done[cur.q.id] = 'skipped'; Object.assign(ans(), { text: '', err: '' }); paintAnswer(); }
       // Rooms free: - and +
       else if ((b = e.target.closest('[data-cnt]'))) stepCount(b);
       else if ((b = e.target.closest('[data-live-x]'))) { var lv = b.closest('[data-live]'); liveSeen(lv.getAttribute('data-live')); lv.remove(); }

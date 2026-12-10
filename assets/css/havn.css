@@ -9328,12 +9328,7 @@ body:has(.hz) .bottom-nav { background: #fff; }
 .hz-msg.is-me p { border-radius: 18px 4px 18px 18px; background: var(--e800); color: #fff; }
 .hz-msg.is-me time { text-align: right; }
 .hz-lbl { display: block; margin: 24px 0 10px; font: 500 15px/1.4 var(--f-text); color: var(--hz-mute); }
-.hz-picks { display: grid; gap: 10px; }
-.hz-pick { display: grid; gap: 2px; min-height: 60px; padding: 10px 16px; border: 1px solid #CFCBC2; border-radius: 14px; background: #fff; color: var(--hz-ink); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; transition: border-color .15s ease; }
-.hz-pick b { font: 600 17px/1.3 var(--f-text); }
-.hz-pick span { font-size: 14px; line-height: 1.35; color: var(--hz-mute); }
-.hz-picks + .hz-linkb { margin-top: 6px; }
-.hz-answer .hz-linkb:not([data-own]) { display: flex; margin: 8px auto 0; }
+.hz-answer .hz-linkb { display: flex; margin: 8px auto 0; }
 #hz-reply { display: block; width: 100%; min-height: 150px; box-sizing: border-box; padding: 12px 14px; border: 1px solid #CFCBC2; border-radius: 14px; background: #fff; color: var(--hz-ink); font: 17px/1.45 var(--f-text); resize: vertical; }
 #hz-reply:focus-visible { outline: 2px solid var(--hz-ink); outline-offset: 1px; border-color: var(--hz-ink); }
 .hz-answer .hz-wide + .hz-mute { text-align: center; }
@@ -9346,7 +9341,6 @@ body:has(.hz) .bottom-nav { background: #fff; }
 .hz-done-t:focus { outline: none; }
 .hz-done p:not(.hz-done-t) { margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--hz-mute); }
 .hz-done .hz-wide { margin-top: 28px; }
-@media (hover: hover) and (pointer: fine) { .hz-pick:hover { border-color: var(--hz-ink); } }
 
 /* ---------- Rooms free ---------- */
 .hz-place { margin-top: 20px; }
@@ -9397,6 +9391,6 @@ body:has(.hz) .bottom-nav { background: #fff; }
 .hz-account .hz-sec { padding-top: 28px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hz-jobb, .hz-step, .hz-pick { transition: none; }
+  .hz-jobb, .hz-step { transition: none; }
   .hz-jobb:active, .hz-step:active { transform: none; }
 }
