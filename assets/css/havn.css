@@ -9396,3 +9396,14 @@ body:has(.hz) .bottom-nav { background: #fff; }
   .hz-jobb, .hz-step { transition: none; }
   .hz-jobb:active, .hz-step:active { transform: none; }
 }
+
+
+/* ===== Page check, 14 Dec 2026: two small fixes, no change of design ===== */
+/* Saved rooms has no map, so on a computer its footer runs edge to edge like every other page. The list column's
+   side padding (24px / 28px from 1024px up) is for the list beside the map; it left a white edge on each side of
+   the grey footer here. The pieces above the footer keep their own centred width. */
+@media (min-width: 1024px) {
+  #main .browse.is-saved .results { padding-left: 0; padding-right: 0; }
+}
+/* The footer's language button looks the same on every page: the rooms list had its own dark green "EN". */
+.browse .foot.foot2 .lang button[aria-pressed="true"] { background: #F6F0E5; color: #3F4642; }
