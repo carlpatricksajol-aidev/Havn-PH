@@ -1,0 +1,684 @@
+[
+{
+"id": "9a8faab1",
+"name": "Mintal Garden Boarding",
+"kind": "Boarding house",
+"gender": "mixed",
+"area": "Mintal",
+"lat": 7.087,
+"lng": 125.4898,
+"plan": null,
+"amen": [
+"wifi",
+"fan",
+"own-cr",
+"kitchen",
+"laundry",
+"water",
+"meals"
+],
+"rooms": [
+{
+"type": "Private room",
+"price": 5200,
+"count": 3
+}
+],
+"keeper": "Nay Cora",
+"photos": [
+"r-4a0f0f98",
+"u-5fefe8c9",
+"r-ece08bc0",
+"m-a7ecbd80"
+]
+},
+{
+"id": "3926ddfc",
+"name": "Ma-a Road Rooms",
+"kind": "Boarding house",
+"gender": "mixed",
+"area": "Ma-a",
+"lat": 7.0725,
+"lng": 125.5895,
+"plan": null,
+"amen": [
+"wifi",
+"aircon",
+"own-cr",
+"desk",
+"laundry",
+"parking"
+],
+"rooms": [
+{
+"type": "Private room",
+"price": 5500,
+"count": 2
+}
+],
+"keeper": "Sir Dodong",
+"photos": [
+"u-6a9f6d5f",
+"s-da357e55",
+"m-9a26b09d",
+"m-76fbd04a"
+]
+},
+{
+"id": "b9e667d4",
+"name": "Buhangin Bedspace Co.",
+"kind": "Dormitory",
+"gender": "mixed",
+"area": "Buhangin",
+"lat": 7.1112,
+"lng": 125.633,
+"plan": null,
+"amen": [
+"wifi",
+"aircon",
+"shared-cr",
+"lockers",
+"laundry",
+"water",
+"cctv"
+],
+"rooms": [
+{
+"type": "Bedspace",
+"price": 3200,
+"count": 5
+}
+],
+"keeper": "Sir Edwin",
+"photos": [
+"r-191b644f",
+"r-5bdb6cad",
+"m-7ea79054",
+"m-bab0e564"
+]
+},
+{
+"id": "5e05ee33",
+"name": "Bolton Street Rooms",
+"kind": "Boarding house",
+"gender": "male",
+"area": "Poblacion",
+"lat": 7.068,
+"lng": 125.6085,
+"plan": null,
+"amen": [
+"wifi",
+"aircon",
+"shared-cr",
+"desk",
+"laundry",
+"cctv"
+],
+"rooms": [
+{
+"type": "Private room",
+"price": 6000,
+"count": 2
+}
+],
+"keeper": "Kuya Jun",
+"photos": [
+"r-c7801dc7",
+"m-5fefe8c9",
+"m-4a2ae3ff",
+"m-739c2161"
+]
+},
+{
+"id": "a4724308",
+"name": "Juna Subdivision House",
+"kind": "House",
+"gender": "female",
+"area": "Matina",
+"lat": 7.06035,
+"lng": 125.59362,
+"plan": null,
+"amen": [
+"wifi",
+"aircon",
+"shared-cr",
+"kitchen",
+"fridge",
+"laundry",
+"parking"
+],
+"rooms": [
+{
+"type": "Private room",
+"price": 7000,
+"count": 2
+}
+],
+"keeper": "Mrs. Villanueva",
+"photos": [
+"r-ed88119e",
+"s-7ea79054",
+"s-4a2ae3ff",
+"m-d48d41fc"
+]
+},
+{
+"id": "743d4e68",
+"name": "Loyola Street Bedspace",
+"kind": "Boarding house",
+"gender": "female",
+"area": "Obrero",
+"lat": 7.08843,
+"lng": 125.6208,
+"plan": null,
+"amen": [
+"wifi",
+"fan",
+"shared-cr",
+"desk",
+"laundry",
+"water"
+],
+"rooms": [
+{
+"type": "Bedspace",
+"price": 3400,
+"count": 3
+}
+],
+"keeper": "Manang Elsa",
+"photos": [
+"u-0ad5c879",
+"s-da357e55",
+"m-3dbd0031",
+"s-56af3e05"
+]
+},
+{
+"id": "cc198702",
+"name": "Roxas Avenue House",
+"kind": "House",
+"gender": "mixed",
+"area": "Poblacion",
+"lat": 7.0699,
+"lng": 125.6124,
+"plan": null,
+"amen": [
+"wifi",
+"aircon",
+"shared-cr",
+"desk",
+"laundry",
+"water"
+],
+"rooms": [
+{
+"type": "Private room",
+"price": 6500,
+"count": 4
+}
+],
+"keeper": "Ms. Carmela",
+"photos": [
+"r-4a602277",
+"m-da357e55",
+"u-9a26b09d",
+"m-44f95861"
+]
+},
+{
+"id": "9ddd310c",
+"name": "Anda Lofts",
+"kind": "Apartment",
+"gender": "mixed",
+"area": "Poblacion",
+"lat": 7.0664,
+"lng": 125.6069,
+"plan": null,
+"amen": [
+"wifi",
+"aircon",
+"own-cr",
+"shower",
+"kitchen",
+"fridge",
+"parking",
+"guard"
+],
+"rooms": [
+{
+"type": "Studio",
+"price": 14500,
+"count": 1
+}
+],
+"keeper": "Arch. Renz",
+"photos": [
+"r-e2c8eb45",
+"s-7ea79054",
+"r-62de96e3",
+"m-69add83d"
+]
+},
+{
+"id": "515f6c52",
+"name": "Ecoland Bedspace",
+"kind": "Boarding house",
+"gender": "mixed",
+"area": "Ecoland",
+"lat": 7.05018,
+"lng": 125.5956,
+"plan": null,
+"amen": [
+"wifi",
+"fan",
+"shared-cr",
+"lockers",
+"laundry",
+"water"
+],
+"rooms": [
+{
+"type": "Bedspace",
+"price": 3000,
+"count": 6
+}
+],
+"keeper": "Kuya Ben",
+"photos": [
+"u-7bf67edf",
+"m-5fefe8c9",
+"r-73d53165",
+"m-550d1a39"
+]
+},
+{
+"id": "3874eef1",
+"name": "Dacudao Avenue Rooms",
+"kind": "Boarding house",
+"gender": "female",
+"area": "Bajada",
+"lat": 7.09433,
+"lng": 125.61567,
+"plan": null,
+"amen": [
+"wifi",
+"aircon",
+"shared-cr",
+"desk",
+"laundry",
+"water",
+"cctv"
+],
+"rooms": [
+{
+"type": "Private room",
+"price": 6800,
+"count": 2
+}
+],
+"keeper": "Tita Joy",
+"photos": [
+"r-76fbd04a",
+"m-da357e55",
+"s-56af3e05",
+"m-c7801dc7"
+]
+},
+{
+"id": "465ec357",
+"name": "Obrero House No. 14",
+"kind": "Boarding house",
+"gender": "mixed",
+"area": "Obrero",
+"lat": 7.087,
+"lng": 125.6144,
+"plan": "basic",
+"amen": [
+"wifi",
+"aircon",
+"shared-cr",
+"shower",
+"desk",
+"kitchen",
+"laundry"
+],
+"rooms": [
+{
+"type": "Shared room",
+"price": 4200,
+"count": 3
+}
+],
+"keeper": "Tita Beth",
+"photos": [
+"r-8f9ec210",
+"s-4a2ae3ff",
+"s-7ea79054",
+"m-0ad5c879"
+]
+},
+{
+"id": "7edf51c4",
+"name": "Cabaguio Ladies' Dorm",
+"kind": "Dormitory",
+"gender": "female",
+"area": "Agdao",
+"lat": 7.09742,
+"lng": 125.62045,
+"plan": "basic",
+"amen": [
+"wifi",
+"aircon",
+"shared-cr",
+"lockers",
+"desk",
+"laundry",
+"water",
+"guard"
+],
+"rooms": [
+{
+"type": "Bedspace",
+"price": 3500,
+"count": 4
+},
+{
+"type": "Shared room",
+"price": 4800,
+"count": 2
+}
+],
+"keeper": "Ate Rose",
+"photos": [
+"u-bab0e564",
+"r-5bdb6cad",
+"u-5fefe8c9",
+"m-7bf67edf"
+]
+},
+{
+"id": "4be5ffe8",
+"name": "Recto Annex",
+"kind": "Boarding house",
+"gender": "mixed",
+"area": "Poblacion",
+"lat": 7.0769,
+"lng": 125.6143,
+"plan": "basic",
+"amen": [
+"wifi",
+"aircon",
+"own-cr",
+"shower",
+"desk",
+"guard",
+"cctv"
+],
+"rooms": [
+{
+"type": "Private room",
+"price": 7200,
+"count": 1
+}
+],
+"keeper": "Doc Mira",
+"photos": [
+"r-739c2161",
+"u-72a75649",
+"s-da357e55",
+"m-173e10f9"
+]
+},
+{
+"id": "dd7c540f",
+"name": "Quimpo Boulevard Studios",
+"kind": "Apartment",
+"gender": "mixed",
+"area": "Matina",
+"lat": 7.058,
+"lng": 125.60485,
+"plan": "basic",
+"amen": [
+"wifi",
+"aircon",
+"own-cr",
+"shower",
+"kitchen",
+"fridge",
+"parking",
+"cctv"
+],
+"rooms": [
+{
+"type": "Studio",
+"price": 10500,
+"count": 2
+}
+],
+"keeper": "Engr. Dante",
+"photos": [
+"r-69add83d",
+"m-7ea79054",
+"r-3dbd0031",
+"m-e2c8eb45"
+]
+},
+{
+"id": "9c818aeb",
+"name": "Casa Bajada",
+"kind": "Apartment",
+"gender": "mixed",
+"area": "Bajada",
+"lat": 7.0899,
+"lng": 125.6105,
+"plan": "verified",
+"amen": [
+"wifi",
+"aircon",
+"own-cr",
+"shower",
+"kitchen",
+"fridge",
+"parking",
+"cctv"
+],
+"rooms": [
+{
+"type": "Studio",
+"price": 12000,
+"count": 1
+}
+],
+"keeper": "Engr. Paulo",
+"photos": [
+"r-a7ecbd80",
+"r-82cb7fca",
+"u-37acec97",
+"m-5fefe8c9"
+]
+},
+{
+"id": "07eeb922",
+"name": "Santa Ana Ladies' Dorm",
+"kind": "Dormitory",
+"gender": "female",
+"area": "Poblacion",
+"lat": 7.0786,
+"lng": 125.618,
+"plan": "verified",
+"amen": [
+"wifi",
+"fan",
+"shared-cr",
+"kitchen",
+"laundry",
+"water",
+"guard",
+"cctv"
+],
+"rooms": [
+{
+"type": "Shared room",
+"price": 4500,
+"count": 1
+}
+],
+"keeper": "Nanay Fe",
+"photos": [
+"r-c3f664ea",
+"s-2e281677",
+"r-5bdb6cad",
+"m-191b644f"
+]
+},
+{
+"id": "289e9e59",
+"name": "Ilustre Street Apartments",
+"kind": "Apartment",
+"gender": "mixed",
+"area": "Poblacion",
+"lat": 7.06869,
+"lng": 125.60495,
+"plan": "verified",
+"amen": [
+"wifi",
+"aircon",
+"own-cr",
+"shower",
+"kitchen",
+"fridge",
+"desk",
+"guard",
+"cctv"
+],
+"rooms": [
+{
+"type": "Private room",
+"price": 7500,
+"count": 1
+},
+{
+"type": "Studio",
+"price": 9500,
+"count": 2
+}
+],
+"keeper": "Dr. Ana",
+"photos": [
+"s-6742c9cc",
+"s-e2e7025b",
+"u-0d45ed16",
+"s-da357e55"
+]
+},
+{
+"id": "cb4fa3e1",
+"name": "Matina Stayhouse",
+"kind": "Boarding house",
+"gender": "mixed",
+"area": "Matina",
+"lat": 7.0659,
+"lng": 125.5938,
+"plan": "premium",
+"amen": [
+"wifi",
+"aircon",
+"shared-cr",
+"kitchen",
+"lockers",
+"water",
+"laundry",
+"cctv"
+],
+"rooms": [
+{
+"type": "Bedspace",
+"price": 3800,
+"count": 1
+}
+],
+"keeper": "Ate Lyn",
+"photos": [
+"r-46550766",
+"r-6d910638",
+"r-550d1a39",
+"m-7ea79054"
+]
+},
+{
+"id": "5a8dfafb",
+"name": "Maharlika Residences",
+"kind": "Boarding house",
+"gender": "female",
+"area": "Poblacion",
+"lat": 7.0747,
+"lng": 125.6116,
+"plan": "premium",
+"amen": [
+"wifi",
+"aircon",
+"own-cr",
+"shower",
+"desk",
+"laundry",
+"guard",
+"cctv"
+],
+"rooms": [
+{
+"type": "Private room",
+"price": 8500,
+"count": 2
+}
+],
+"keeper": "Tita Marisol",
+"photos": [
+"r-e01d08dd",
+"r-173e10f9",
+"r-44f95861",
+"m-4a0f0f98"
+]
+},
+{
+"id": "4a812337",
+"name": "Lanang Workers' Residence",
+"kind": "Boarding house",
+"gender": "mixed",
+"area": "Lanang",
+"lat": 7.10153,
+"lng": 125.63383,
+"plan": "premium",
+"amen": [
+"wifi",
+"aircon",
+"own-cr",
+"shower",
+"desk",
+"fridge",
+"laundry",
+"guard",
+"cctv",
+"parking"
+],
+"rooms": [
+{
+"type": "Private room",
+"price": 8000,
+"count": 3
+},
+{
+"type": "Shared room",
+"price": 5200,
+"count": 2
+}
+],
+"keeper": "Ms. Grace",
+"photos": [
+"u-0eb0c9a3",
+"r-d48d41fc",
+"r-e9bd5b70",
+"m-6d910638"
+]
+}
+]
