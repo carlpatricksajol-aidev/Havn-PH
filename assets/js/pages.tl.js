@@ -190,7 +190,7 @@
 <li class="ct-t"><i data-duo="lock-key"></i><span>Mga request tungkol sa privacy, tulad ng pagtingin, pagtatama o pagbura ng data mo</span></li>
 <li class="ct-t"><i data-duo="storefront"></i><span>Partnership</span></li>
 </ul>
-<p class="ct-talk">Mas gusto mong makipag-usap? Tawagan o i-text kami sa <a href="tel:09955104274">0995 510 4274</a>, o i-message ang <a href="https://www.facebook.com/profile.php?id=61574262600669" rel="noopener">ECStay sa Facebook</a>.</p>
+<p class="ct-talk">Mas gusto mong makipag-usap? Tawagan o i-text kami sa <a href="tel:09955104274">0995 510 4274</a>, o i-message ang <a href="https://www.facebook.com/profile.php?id=61574262600669" rel="noopener">ECStay sa Facebook</a>. O mag-email sa <a href="mailto:admin@ecstay.ph">admin@ecstay.ph</a>.</p>
 <p class="ct-safe">Pakiusap, huwag magpadala ng detalye ng bayad o litrato ng ID mo sa form na ito. Hindi kailanman hihingi ng bayad sa iyo ang ECStay.</p>
 `,
     },

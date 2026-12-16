@@ -26,7 +26,8 @@ window.HAVN_CONFIG = {
   // Empty = the Call / Text buttons are hidden.
   phone: '0995 510 4274',
   // Email Keepers and renters can write to (e.g. 'hello@yourdomain.com'). Empty = no email link is shown.
-  email: '',
+  // Carl, 16 Dec 2026. The Contact page (pages.js, pages.tl.js) shows the same address.
+  email: 'admin@ecstay.ph',
   // Where the "List your place" form goes. Get a free key at web3forms.com: type the
   // email that should receive the forms and the key is emailed to it. Paste it here.
   // Empty = the form hands the landlord's details to Messenger instead.

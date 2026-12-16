@@ -9884,3 +9884,6 @@ html, body { background: var(--o-bg); }
 
 /* ---------- walks along the streets (16 Dec 2026): the admin desk's "work them all out" line on the Listings tab ---------- */
 .adm .adm-walks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; color: var(--b700); font-weight: 600; }
+
+/* the Contact page's call, Facebook and email links stay on one line each ("0995 510 4274" broke in two on a phone) */
+#main .doc-contact .ct-talk a { white-space: nowrap; }

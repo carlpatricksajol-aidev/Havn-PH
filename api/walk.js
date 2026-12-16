@@ -13,7 +13,7 @@
  * volunteers. Its terms (fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen, read 16 Dec 2026):
  *   - the OpenStreetMap credit (the map shows it) and a link to openstreetmap.org/fixthemap (the note under the room
  *     page's list of walks has it);
- *   - an email address of the site's operator, easy to find on the site;
+ *   - an email address of the site's operator, easy to find on the site (the Contact page: admin@ecstay.ph);
  *   - a real user agent and referrer, at most one request a second;
  *   - commercial use only as a small part of a site ("directions sketches on websites" is their example), and no
  *     high-traffic sites. If ECStay grows into one, run our own OSRM with a Davao extract instead.
