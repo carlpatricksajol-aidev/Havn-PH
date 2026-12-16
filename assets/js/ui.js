@@ -70,6 +70,47 @@
     return got;
   };
 
+  /* A room's walks along the streets, saved with the listing when ECStay approves it (listings.walks, worked out by
+   * H.workOutWalks): { pin: [lat, lng], on: 'YYYY-MM-DD', to: { <place id>: { m, min } } }. They count only while the
+   * listing's pin is still the pin they were worked out from. */
+  H.savedWalk = function (l, p) {
+    var w = l && l.walks, x = w && w.to && p && w.to[p.id];
+    if (!x || !(x.m > 0) || !(x.min > 0) || !w.pin || Math.abs(w.pin[0] - l.lat) > 1e-6 || Math.abs(w.pin[1] - l.lng) > 1e-6) return null;
+    return x;
+  };
+  /* How far a room is from a school or place on foot: { school, km, min, mins, road }. road: along the streets (a saved
+   * walk; km is then along the streets too), else the straight-line estimate above. mins (not rounded) sorts. */
+  H.walkInfo = function (l, p) {
+    var x = H.savedWalk(l, p);
+    if (x) return { school: p, km: x.m / 1000, min: x.min, mins: x.m / 80, road: true };
+    var km = H.km(l, p);
+    return { school: p, km: km, min: H.walkMin(km), mins: km * 1.3 / 4.8 * 60, road: false };
+  };
+  /* The schools, nearest on foot first. */
+  H.schoolsByWalk = function (l) {
+    return HAVN_SCHOOLS.map(function (s) { return H.walkInfo(l, s); }).sort(function (a, b) { return a.mins - b.mins; });
+  };
+  /* Works out a room's walks along the streets to every school and place within about 30 minutes (by the estimate), one
+   * at a time through api/walk.js, to save with the listing. Resolves to the walks (above); a place with no walking
+   * route is left out. Rejects when the routing server cannot answer, so nothing half done is saved. step(i, n) is
+   * told each place as it is asked. */
+  H.workOutWalks = function (l, step) {
+    if (!l || typeof l.lat !== 'number' || typeof l.lng !== 'number') return Promise.reject(new Error(t('This listing has no pin yet.')));
+    var to = HAVN_SCHOOLS.concat(window.HAVN_LANDMARKS || []).filter(function (p) { return H.walkMin(H.km(l, p)) <= 30; });
+    var out = { pin: [l.lat, l.lng], on: new Date().toISOString().slice(0, 10), to: {} }, i = 0;
+    var next = function () {
+      if (i >= to.length) return out;
+      var p = to[i++];
+      if (step) step(i, to.length);
+      return fetch('/api/walk?from=' + l.lat.toFixed(5) + ',' + l.lng.toFixed(5) + '&to=' + encodeURIComponent(p.id)).then(function (r) {
+        if (r.status === 404 || r.status === 422) return null;   // no walking route there, or too far to walk: left out
+        if (!r.ok) throw new Error(t('The walking times could not be worked out. Try again in a minute.'));
+        return r.json();
+      }).then(function (w) { if (w && w.m > 0 && w.min > 0) out.to[p.id] = { m: w.m, min: w.min }; return next(); });
+    };
+    return Promise.resolve().then(next);
+  };
+
   /* The listings could not be fetched: say that, and offer to try again. Nothing is "gone". */
   H.loadFailed = function () {
     return '<div class="empty load-failed" role="alert"><h2>' + H.esc(t('The rooms could not load')) + '</h2>' +
@@ -89,16 +130,16 @@
       .sort(function (a, b) { return a.km - b.km; });
   };
 
-  /* "6 min walk to AdDU" / "2.4 km to USeP" / landmark. */
+  /* "6 min walk to AdDU" / "2.4 km to USeP" / landmark: along the streets where the listing has its walks saved
+   * (H.walkInfo), else the estimate. Without a place, the school nearest on foot. */
   H.nearText = function (l, schoolId, brief) {
-    var d = schoolId ? { school: H.school(schoolId), km: H.km(l, H.school(schoolId)) } : H.schoolsByDistance(l)[0];
+    var d = schoolId ? H.walkInfo(l, H.school(schoolId)) : H.schoolsByWalk(l)[0];
     if (!schoolId && l.landmark && d.km > 3) return l.landmark;
-    var min = H.walkMin(d.km);
-    if (min <= 25) return t(brief ? 'About {n} min to {school}' : 'About {n} min walk to {school}', { n: min, school: d.school.short });
+    if (d.min <= 25) return t(brief ? 'About {n} min to {school}' : 'About {n} min walk to {school}', { n: d.min, school: d.school.short });
     return t('{km} km to {school}', { km: d.km.toFixed(1), school: d.school.short });
   };
   H.nearName = function (l) {
-    var d = H.schoolsByDistance(l)[0];
+    var d = H.schoolsByWalk(l)[0];
     if (l.landmark && d.km > 3) return l.landmark;
     return d.school.short;
   };

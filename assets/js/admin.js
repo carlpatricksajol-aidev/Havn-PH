@@ -83,6 +83,45 @@
     var hdr = document.querySelector('.site-header'); if (hdr) host.querySelector('.adm').style.setProperty('--kh-top', hdr.offsetHeight + 'px');
     if (!host._admBound) { host._admBound = true; bind(host); }
     loadPapers(host);
+    fillWalks(host, d);
+  }
+
+  /* ---- Walks along the streets (Carl, 16 Dec 2026: the walking times on the cards should be true). Worked out for a
+   * listing in review while its card is on screen (shown there, which also helps check the pin), and saved with it when
+   * it is approved. A live place without them can have them worked out from the Listings tab. One listing at a time:
+   * the routing server allows one request a second (api/walk.js). ---- */
+  var walksFor = {}, walksQ = Promise.resolve();
+  function walksOk(l) {
+    var w = l && l.walks;
+    return !!(w && w.to && w.pin && Math.abs(w.pin[0] - l.lat) <= 1e-6 && Math.abs(w.pin[1] - l.lng) <= 1e-6);
+  }
+  function workOut(l, step) {   // once per listing and pin; one that failed is tried again
+    var k = l.id + '@' + l.lat + ',' + l.lng, c = walksFor[k];
+    if (c && !c.failed) return c.p;
+    c = walksFor[k] = {};
+    c.p = walksQ.then(function () { return H.workOutWalks(l, step); }).then(null, function (e) { c.failed = true; throw e; });
+    walksQ = c.p.then(null, function () {});
+    return c.p;
+  }
+  function walksText(w) {
+    var to = Object.keys(w.to || {}).map(function (id) { return { p: H.school(id), x: w.to[id] }; }).filter(function (y) { return y.p; })
+      .sort(function (a, b) { return a.x.m - b.x.m; });
+    if (!to.length) return t('No school or place within a 30-minute walk.');
+    return to.slice(0, 6).map(function (y) { return (y.p.short + ' ' + t('{n} min', { n: y.x.min })).replace(/ /g, '\u00a0'); }).join(' · ');   // a place keeps its minutes on its line
+  }
+  function fillWalks(host, d) {
+    Array.prototype.forEach.call(host.querySelectorAll('[data-walks-for]'), function (el) {
+      var l = d.listings.filter(function (x) { return x.id === el.getAttribute('data-walks-for'); })[0];
+      if (!l) return;
+      if (walksOk(l)) { el.textContent = walksText(l.walks); return; }
+      workOut(l).then(function (w) { el.textContent = walksText(w); }, function () { el.textContent = t('Could not be worked out now. They are tried again when you approve.'); });
+    });
+  }
+  function walksLine(l) {
+    return walksOk(l) || typeof l.lat !== 'number' ? '' : '<small class="tbl-miss">' + esc(t('No walking times yet.')) + ' <button type="button" class="btn-link" data-walks="' + esc(l.id) + '">' + esc(t('Work them out')) + '</button></small>';
+  }
+  function noWalks(d) {
+    return d.listings.filter(function (l) { return (l.status === 'live' || l.status === 'paused') && typeof l.lat === 'number' && !walksOk(l); });
   }
 
   /* ---- Today: the team's work for the day, most pressing first ---- */
@@ -228,6 +267,7 @@
           '<h3>' + esc(t('Description')) + '</h3><p class="rvc-desc">' + esc(l.description || '') + '</p>' +
           '<dl class="rvc-facts">' +
             fact('Address', esc(l.address || '') + ' <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=' + l.lat + '&mlon=' + l.lng + '#map=18/' + l.lat + '/' + l.lng + '">' + esc(t('Check the pin')) + '</a>') +
+            (typeof l.lat === 'number' ? fact('Walks along the streets', '<span data-walks-for="' + esc(l.id) + '">' + esc(t('Working them out…')) + '</span>') : '') +
             fact('Move-in cost', esc(t('{a} advance, {d} deposit', { a: l.advance_months == null ? '?' : l.advance_months, d: l.deposit_months == null ? '?' : l.deposit_months }))) +
             fact('Bills', billTxt) +
             fact('Amenities', esc((l.amenities || []).map(function (a) { return (window.HAVN_AMENITIES && HAVN_AMENITIES[a] && t(HAVN_AMENITIES[a].label)) || a; }).join(', '))) +
@@ -395,6 +435,7 @@
     var tile = function (icon, v, label, tone) { return '<li><div class="kn"><span class="kn-ic ' + (tone || '') + '">' + H.icon(icon) + '</span><span class="kn-b"><b>' + v + '</b><span>' + esc(t(label)) + '</span></span></div></li>'; };
     return '<ul class="kn-row adm-sum">' + tile('home', n('live'), 'Live listings', 'green') + tile('user', Object.keys(liveKeepers).length, 'Keepers with a live listing', 'green') +
         tile('check', d.listings.filter(function (l) { return l.status === 'review'; }).length, 'Waiting for review', d.listings.some(function (l) { return l.status === 'review'; }) ? 'brass' : '') + tile('pencil', n('draft'), 'Drafts not sent yet') + '</ul>' +
+      (noWalks(d).length > 1 ? '<p class="adm-walks">' + esc(t('{n} live places have no walking times yet.', { n: noWalks(d).length })) + ' <button type="button" class="btn btn-ghost btn-sm" data-walks-all>' + esc(t('Work them all out')) + '</button></p>' : '') +
       '<div class="adm-chips" role="group" aria-label="' + esc(t('Show')) + '">' + [['active', 'Sent to us'], ['live', 'Live'], ['review', 'In review'], ['draft', 'Drafts'], ['all', 'All']].map(function (f) {
         return '<button type="button" aria-pressed="' + (listFilter === f[0]) + '" data-list-filter="' + f[0] + '">' + esc(t(f[1])) + ' <span>' + n(f[0]) + '</span></button>';
       }).join('') + '</div>' +
@@ -405,7 +446,7 @@
           '<span><b>' + esc(l.name || t('Untitled listing')) + '</b><small>' + esc([l.area, price ? t('from {p} a month', { p: H.peso(price) }) : '', (l.photos || []).length + ' ' + t('photos')].filter(Boolean).join(' · ')) + '</small></span></td>' +
           '<td><b>' + esc(k.full_name || k.email || '') + '</b><small>' + esc(ECS.showMobile(l.contact_mobile || k.mobile || '')) + '</small></td>' +
           '<td><span class="pill st-' + l.status + '">' + esc(t(LSTATUS[l.status])) + '</span>' + (l.status === 'draft' ? '<small>' + esc(t('{n} of 6 steps done', { n: ECS.stepsDone(l) })) + '</small>' : '<small>' + esc(day(l.updated_at)) + '</small>') +
-            (l.status === 'live' || l.status === 'paused' ? missingLine(l) : '') + '</td>' +
+            (l.status === 'live' || l.status === 'paused' ? missingLine(l) + walksLine(l) : '') + '</td>' +
           '<td class="tbl-num">' + (l.status === 'live' || l.status === 'paused' ? '<b>' + ((v && v.views) || 0) + '</b><small>' + esc(t('{n} saves', { n: (v && v.saves) || 0 })) + '</small>' : '<span class="tbl-none">–</span>') + '</td>' +
           '<td class="tbl-plan">' + planCell(l, !!idOk[l.owner_id]) + '</td>' +
           '<td class="tbl-act">' + (l.status === 'review' ? '<a class="btn btn-primary btn-sm" href="' + esc(location.pathname) + '?tab=review" data-adm-go data-link>' + esc(t('Review')) + '</a>' :
@@ -562,13 +603,29 @@
       var b;
       if ((b = e.target.closest('[data-lead-filter]'))) { leadFilter = b.getAttribute('data-lead-filter'); paint(host, data); }
       else if ((b = e.target.closest('[data-list-filter]'))) { listFilter = b.getAttribute('data-list-filter'); paint(host, data); }
+      else if ((b = e.target.closest('[data-walks], [data-walks-all]'))) {
+        var list = b.hasAttribute('data-walks-all') ? noWalks(data) : ((data && data.listings) || []).filter(function (x) { return x.id === b.getAttribute('data-walks'); });
+        if (!list.length) return;
+        b.disabled = true; rev++;
+        var done = 0, say = function (i, n) { b.textContent = list.length > 1 ? t('Working them out… {a} of {b}', { a: done + 1, b: list.length }) : t('Working them out… {a} of {b}', { a: i, b: n }); };
+        list.reduce(function (p, l) {
+          return p.then(function () { return workOut(l, say); }).then(function (w) { return ECS.saveWalks(l.id, w); }).then(function () { done++; });
+        }, Promise.resolve()).then(function () { H.toast(t('Walking times saved.')); return reload(host); }, function (x) { b.disabled = false; b.textContent = t('Work them out'); H.toast(x.message); });
+      }
       else if ((b = e.target.closest('[data-approve], [data-changes]'))) {
         var card = b.closest('.rvc'), note = card.querySelector('[data-note]'), yes = b.hasAttribute('data-approve');
         if (!yes && note.value.trim().length < 5) { note.focus(); H.toast(t('Write a short note so the Keeper knows what to change.')); return; }
         if (yes && !window.confirm(t('Publish this listing? Renters will see it right away.'))) return;
         b.disabled = true; rev++;
-        ECS.review(card.getAttribute('data-id'), yes ? 'live' : 'changes', yes ? null : note.value.trim()).then(function () {
-          H.toast(yes ? t('Published. The Keeper has been emailed.') : t('Sent back with your note.'));
+        // Approving saves the walks along the streets with it (worked out while the card was open; waited for if not
+        // done yet). If they cannot be had, it is published anyway and the cards show the estimate until they are.
+        var id = card.getAttribute('data-id'), rl = ((data && data.listings) || []).filter(function (x) { return x.id === id; })[0];
+        var need = yes && rl && typeof rl.lat === 'number' && !walksOk(rl);
+        if (need) H.toast(t('Working out the walking times…'));
+        (need ? workOut(rl).then(null, function () { return null; }) : Promise.resolve(null)).then(function (walks) {
+          return ECS.review(id, yes ? 'live' : 'changes', yes ? null : note.value.trim(), walks).then(function () { return walks; });
+        }).then(function (walks) {
+          H.toast(!yes ? t('Sent back with your note.') : need && !walks ? t('Published. The Keeper has been emailed. The walking times could not be worked out: work them out under Listings.') : t('Published. The Keeper has been emailed.'));
           note.blur(); return reload(host);
         }).catch(function (x) { b.disabled = false; H.toast(x.message); });
       }

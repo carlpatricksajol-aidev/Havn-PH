@@ -5,7 +5,7 @@
   var DEFAULTS = { place: '', q: '', min: 0, max: 0, types: [], gender: '', amen: [], house: [], avail: false, saved: false, sort: 'rec', bbox: null };
   var PRICE_MIN = 1000, PRICE_MAX = 15000, PRICE_STEP = 500;
   var BUDGETS = [4000, 6000, 8000, 12000];
-  var NEAR_KM = 2.0;
+  var NEAR_KM = 2.0, NEAR_MIN = NEAR_KM * 1.3 / 4.8 * 60;   // "near a place": the walk the estimate gives 2 km (about 33 min)
   var desktop = window.matchMedia('(min-width: 1024px)');
 
   var S = clone(DEFAULTS);
@@ -83,10 +83,10 @@
   function matches(l, s, anyArea) {
     if (!anyArea && boxOn(s) && !inBox(l, s.bbox)) return false;
     var sc = placeSchool(s), area = placeArea(s);
-    if (sc && H.km(l, sc) > NEAR_KM) return false;
+    if (sc && H.walkInfo(l, sc).mins > NEAR_MIN) return false;   // on foot: along the streets where the walks are saved
     if (area && l.area !== area) return false;
     if (s.q) {
-      var hay = [l.name, l.area, l.street, l.type, l.landmark || '', H.schoolsByDistance(l)[0].school.short, H.schoolsByDistance(l)[0].school.name].join(' ').toLowerCase();
+      var ns = H.schoolsByWalk(l)[0].school, hay = [l.name, l.area, l.street, l.type, l.landmark || '', ns.short, ns.name].join(' ').toLowerCase();
       if (s.q.toLowerCase().split(/\s+/).some(function (w) { return w && hay.indexOf(w) === -1; })) return false;
     }
     if (s.min && l.price < s.min) return false;
@@ -118,7 +118,7 @@
     pool = pool.slice(turn).concat(pool.slice(0, turn));
     var over = function (l) { return s.max && l.price > s.max ? l.price - s.max : 0; };
     return pool.map(function (l, i) { return { l: l, i: i }; }).sort(function (a, b) {
-      return (over(a.l) - over(b.l)) || (sc ? H.km(a.l, sc) - H.km(b.l, sc) : 0) || (a.i - b.i);
+      return (over(a.l) - over(b.l)) || (sc ? H.walkInfo(a.l, sc).mins - H.walkInfo(b.l, sc).mins : 0) || (a.i - b.i);
     }).slice(0, 3).map(function (x) { return x.l; });
   }
 
@@ -130,7 +130,7 @@
     var sc = placeSchool(s);
     var list = HAVN_LISTINGS.filter(function (l) { return matches(l, s, anyArea); });
     var order = HAVN_LISTINGS.map(function (l) { return l.id; });
-    var dist = function (l) { return sc ? H.km(l, sc) : H.schoolsByDistance(l)[0].km; };
+    var dist = function (l) { return sc ? H.walkInfo(l, sc).mins : H.schoolsByWalk(l)[0].mins; };   // nearest on foot
     list.sort(function (a, b) {
       var fa = a.status === 'full' ? 1 : 0, fb = b.status === 'full' ? 1 : 0;
       if (s.sort === 'low') return a.price - b.price;
@@ -616,10 +616,9 @@
      An icon keeps its words for screen readers and as a tooltip, so nothing is lost, only shown smaller. */
   var GENDER_ICON = { female: 'gender-female', male: 'gender-male' };
   function walkShort(l, schoolId) {
-    var d = schoolId ? { school: H.school(schoolId), km: H.km(l, H.school(schoolId)) } : H.schoolsByDistance(l)[0];
+    var d = schoolId ? H.walkInfo(l, H.school(schoolId)) : H.schoolsByWalk(l)[0];   // along the streets where saved
     if (!schoolId && l.landmark && d.km > 3) return l.landmark;
-    var min = H.walkMin(d.km);
-    return min <= 25 ? t('{n} min · {school}', { n: min, school: d.school.short }) : t('{km} km · {school}', { km: d.km.toFixed(1), school: d.school.short });
+    return d.min <= 25 ? t('{n} min · {school}', { n: d.min, school: d.school.short }) : t('{km} km · {school}', { km: d.km.toFixed(1), school: d.school.short });
   }
   // One fact: its icon, the words shown (if any) and the full words (read out, and the tooltip).
   function fact(icons, words, shown, cls) {

@@ -9881,3 +9881,6 @@ html, body { background: var(--o-bg); }
 /* the report form keeps a quiet footer: no Kapi on report screens (app.js adds .foot-quiet on /contact?topic=report) */
 #main .foot.foot2.foot3.foot-quiet { margin-top: 48px; }
 #main .foot.foot3.foot-quiet .foot3-kapi { display: none; }
+
+/* ---------- walks along the streets (16 Dec 2026): the admin desk's "work them all out" line on the Listings tab ---------- */
+.adm .adm-walks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; color: var(--b700); font-weight: 600; }

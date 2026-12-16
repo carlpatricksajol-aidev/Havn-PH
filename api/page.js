@@ -46,7 +46,15 @@ function km(a, b) {
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 const walkMin = (d) => Math.max(1, Math.round((d * 1.3) / 4.8 * 60)); // same rule as the app (ui.js)
-const nearText = (d) => (walkMin(d) <= 25 ? walkMin(d) + ' min walk' : d.toFixed(1) + ' km');
+// The walk from a room to a place: along the streets when the listing has its walks saved (listings.walks, while its pin
+// is the pin they were worked out from: the same rule as the app, ui.js H.savedWalk), else the estimate.
+function walkInfo(l, p) {
+  const w = l.walks, x = w && w.to && w.to[p.id];
+  if (x && x.m > 0 && x.min > 0 && w.pin && Math.abs(w.pin[0] - l.lat) <= 1e-6 && Math.abs(w.pin[1] - l.lng) <= 1e-6) return { p, km: x.m / 1000, min: x.min, mins: x.m / 80 };
+  const d = km(l, p);
+  return { p, km: d, min: walkMin(d), mins: d * 1.3 / 4.8 * 60 };
+}
+const nearText = (w) => (w.min <= 25 ? w.min + ' min walk' : w.km.toFixed(1) + ' km');
 const who = (g) => (g === 'female' ? 'Female only' : g === 'male' ? 'Male only' : 'Male and female (mixed)');
 const typeWord = (t, many) => {
   const w = { Bedspace: 'bedspace', 'Shared room': 'shared room', 'Private room': 'private room', Studio: 'studio' }[t] || 'room';
@@ -88,6 +96,7 @@ function toSite(r) {
     desc: r.description || '', host: { name: r.host_name || '' },
     photos: (r.photos || []).map((p) => p && (p.url || p)).filter(Boolean),
     published: r.published_at || r.created_at,
+    walks: r.walks || null,
   };
 }
 async function allListings(B) {
@@ -101,7 +110,7 @@ function places(B) { return B.schools.map((s) => Object.assign({ kind: 'school' 
 function placeById(B, id) { return places(B).find((p) => p.id === id) || null; }
 const KIND = { school: 'CollegeOrUniversity', mall: 'ShoppingCenter', hospital: 'Hospital', work: 'Place' };
 function nearest(B, l, n) {
-  return places(B).map((p) => ({ p, d: km(l, p) })).sort((a, b) => a.d - b.d).slice(0, n);
+  return places(B).map((p) => walkInfo(l, p)).sort((a, b) => a.mins - b.mins).slice(0, n);   // nearest on foot
 }
 
 function placeTitle(p) {
@@ -132,10 +141,10 @@ function placeLinks(B, skip) {
     '<h2>Rooms by type</h2><ul>' + B.types.map((t) => '<li><a href="/rooms?type=' + encodeURIComponent(t) + '">' + esc(cap(typeWord(t, true))) + ' for rent in Davao City</a></li>').join('') + '</ul>';
 }
 function card(B, l, place) {
-  const near = place ? { p: place, d: km(l, place) } : nearest(B, l, 1)[0];
+  const near = place ? walkInfo(l, place) : nearest(B, l, 1)[0];
   return '<li><article><h3><a href="/room/' + esc(l.id) + '">' + esc(l.name) + '</a></h3>' +
     '<p>' + esc(cap(typeWord(l.type))) + ' in ' + esc(l.area) + ', Davao City · ' + esc(who(l.gender)) + ' · ' + esc(peso(l.price)) + ' a month' +
-    ' · ' + esc(nearText(near.d)) + ' to ' + esc(near.p.short) + (l.sample ? ' · Sample listing (not for rent)' : '') + '</p></article></li>';
+    ' · ' + esc(nearText(near)) + ' to ' + esc(near.p.short) + (l.sample ? ' · Sample listing (not for rent)' : '') + '</p></article></li>';
 }
 function roomList(B, list, place) {
   if (!list.length) return '<p>No rooms are listed here yet. <a href="/rooms">See all rooms in Davao City</a>.</p>';
@@ -162,12 +171,12 @@ async function roomsPage(B, q) {
   const personal = q.saved === '1' || !!q.bbox || !!q.q;
   let list, h1, title, desc, url, crumb, about = null, intro;
   if (place) {
-    list = all.slice().sort((a, b) => km(a, place) - km(b, place)).filter((l) => km(l, place) <= 6);
+    list = all.slice().sort((a, b) => walkInfo(a, place).mins - walkInfo(b, place).mins).filter((l) => km(l, place) <= 6);
     const isSchool = place.kind === 'school';
     h1 = (isSchool ? 'Boarding houses and bedspaces near ' : 'Rooms for rent near ') + place.name + ' (' + place.short + ')';
     title = placeTitle(place);
     desc = 'Boarding houses, bedspaces and rooms for rent near ' + place.name + ' (' + place.short + ') in Davao City, nearest first, with photos, monthly prices, who can stay and the walking time.';
-    intro = 'Rooms within about 6 km of ' + place.name + ', nearest first. Walking times are estimates from the map.';
+    intro = 'Rooms within about 6 km of ' + place.name + ', nearest on foot first. Walking times are worked out from the map.';
     url = '/rooms?near=' + place.id;
     crumb = [['ECStay', '/'], ['Rooms', '/rooms'], ['Near ' + place.short, url]];
     about = { '@type': KIND[place.kind] || 'Place', name: place.name, alternateName: place.short, geo: { '@type': 'GeoCoordinates', latitude: place.lat, longitude: place.lng },
@@ -224,7 +233,7 @@ async function roomPage(B, id) {
   const near = nearest(B, l, 4);
   const kind = cap(typeWord(l.type));
   const title = l.name + ' · ' + l.type + ' for rent in ' + l.area + ', Davao City';
-  const desc = cut(kind + ' in ' + l.area + ', Davao City (' + who(l.gender).toLowerCase() + '), from ' + peso(l.price) + ' a month, ' + nearText(near[0].d) + ' to ' + near[0].p.short + '. ' + plain(l.desc), 158);
+  const desc = cut(kind + ' in ' + l.area + ', Davao City (' + who(l.gender).toLowerCase() + '), from ' + peso(l.price) + ' a month, ' + nearText(near[0]) + ' to ' + near[0].p.short + '. ' + plain(l.desc), 158);
   const url = '/room/' + l.id;
   const crumb = [['ECStay', '/'], ['Rooms', '/rooms'], [l.area, '/rooms?area=' + encodeURIComponent(l.area)], [l.name, url]];
   const amen = (l.amenities || []).map((k) => (B.amen[k] ? B.amen[k].label : null)).filter(Boolean);
@@ -243,7 +252,7 @@ async function roomPage(B, id) {
     (r.curfew || r.visitors || r.cooking ? '<h2>House rules</h2><ul>' + (r.curfew ? '<li>Curfew: ' + esc(r.curfew) + '</li>' : '<li>No curfew</li>') +
       (r.visitors ? '<li>Visitors: ' + esc(r.visitors) + '</li>' : '') + (r.cooking ? '<li>Cooking: ' + esc(r.cooking) + '</li>' : '') + '</ul>' : '') +
     '<h2>Where you will live</h2><p>' + esc(l.area) + ', Davao City. Distances from the pin on the map:</p><ul>' +
-    near.map((n) => '<li>' + esc(nearText(n.d)) + ' to <a href="/rooms?near=' + n.p.id + '">' + esc(n.p.name) + ' (' + esc(n.p.short) + ')</a></li>').join('') + '</ul>' +
+    near.map((n) => '<li>' + esc(nearText(n)) + ' to <a href="/rooms?near=' + n.p.id + '">' + esc(n.p.name) + ' (' + esc(n.p.short) + ')</a></li>').join('') + '</ul>' +
     '<p>To ask about this room, open it on ECStay and tap Contact Keeper. You pay the Keeper directly, after you have seen the room.</p>';
   const similar = all.filter((x) => x.id !== l.id).sort((a, b) => km(a, l) - km(b, l)).slice(0, 4);
   if (similar.length) body += '<h2>Similar rooms nearby</h2><ul>' + similar.map((x) => card(B, x)).join('') + '</ul>';

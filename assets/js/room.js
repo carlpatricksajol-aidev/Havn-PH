@@ -149,7 +149,7 @@
       return;
     }
     if (window.ECS && ECS.count) ECS.count(l, 'view');
-    var near = H.schoolsByDistance(l);
+    var near = H.schoolsByWalk(l);   // nearest on foot first: the walks saved with the listing, else the estimate (H.walkInfo)
     var adv = l.advance == null ? 1 : l.advance, dep = l.deposit == null ? 1 : l.deposit;
     var termText = function (n, what) { return n === 1 ? t('1 month ' + what) : t('{n} months ' + what, { n: n }); };
     // Every room type with its own price and terms (cheapest first).
@@ -327,16 +327,21 @@
 
     /* ---------- where you will live: the map, the walk to each school, the flood answer ---------- */
     var walk = near.slice(0, 3).map(function (d) {
-      var min = H.walkMin(d.km);
       return '<li>' + D('graduation-cap') + '<span><b>' + esc(d.school.short) + '</b> <small>' + esc(d.school.name) + '</small></span>' +
-        '<em data-walk="' + esc(d.school.id) + '" data-min="' + min + '">' + (min <= 25 ? esc(t('About {n} min walk', { n: min })) : d.km.toFixed(1) + ' km') + '</em></li>';
+        '<em data-walk="' + esc(d.school.id) + '" data-min="' + d.mins.toFixed(1) + '">' + (d.min <= 25 ? esc(t('About {n} min walk', { n: d.min })) : d.km.toFixed(1) + ' km') + '</em></li>';
     }).join('');
+    // The note under the list says what the times are. The routing server's rules ask for a link to report a missing
+    // path to OpenStreetMap wherever its walks show.
+    var streetsNote = esc(t('Walking times follow the streets and paths on OpenStreetMap, at an ordinary walking pace.')) +
+      ' <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">' + esc(t('Missing a path? Fix the map')) + '</a>';
+    var walkable = near.slice(0, 3).filter(function (d) { return d.road || d.min <= 30; });
     var where = '<section class="rd-sec" id="where"><h2>' + esc(t('Where you will live')) + '</h2>' +
       '<p class="rd-addr">' + esc([l.street, l.area, 'Davao City'].filter(Boolean).join(', ')) + '</p>' +
       '<div class="rd-map map" id="rmap"><div class="map-loading"></div></div>' +
       '<p class="rd-gm"><a href="' + gmaps + '" target="_blank" rel="noopener">' + esc(t('Open in Google Maps')) + D('arrow-up-right') + '</a></p>' +
       '<h3>' + esc(t('Distance to schools')) + '</h3><ul class="rd-walk">' + walk + '</ul>' +
-      '<p class="rd-fine" data-walk-note>' + esc(t('Walking times are estimates: the straight distance plus 30% for real streets, at an ordinary walking pace.')) + '</p>' +
+      '<p class="rd-fine" data-walk-note>' + (walkable.length && walkable.every(function (d) { return d.road; }) ? streetsNote
+        : esc(t('Walking times are estimates: the straight distance plus 30% for real streets, at an ordinary walking pace.'))) + '</p>' +
       '<div class="rd-flood"><h3>' + esc(t('Has the street flooded in the last 2 years?')) + '</h3>' +
         (FLOOD[hs.flood] ? '<p><b>' + esc(t(FLOOD[hs.flood])) + '</b> <small>' + esc(t('The Keeper\'s answer')) + '</small></p>' : ask('Has the street flooded in the last 2 years?')) + '</div>' +
     '</section>';
@@ -474,35 +479,36 @@
         : '<p>' + D('house-line') + '<span>' + esc(t('You live here. You can rate your stay from {date}.', { date: dd(ECS.rateFrom(s.moved_in_at)) })) + '</span></p>';
     }).catch(function () {});
 
-    // The walks along the streets (api/walk.js) replace the estimates as they come in. Asked now, not when the map
-    // scrolls into view, so the minutes are right by the time it does. Once all are in, the list is in walking order
-    // and the map draws the walk to the school that is nearest on foot. A walk that cannot be had keeps its estimate,
-    // and the note under the list then still says the times are estimates.
-    var tried = near.slice(0, 3).filter(function (d) { return H.walkMin(d.km) <= 30; });
+    // The walks along the streets. The ones saved with the listing (H.walkInfo) are in the list already, as on the
+    // cards; the others are asked now (api/walk.js), not when the map scrolls into view, so the minutes are right by
+    // the time it does. Then the list is in walking order, and the map draws the walk to the school nearest on foot.
+    // A walk that cannot be had keeps its estimate, and with no walk at all the note still says they are estimates.
+    var tried = walkable.filter(function (d) { return !d.road; });
     var nearest = Promise.all(tried.map(function (d) {
       return H.walkTo(l, d.school).then(function (w) {
         var em = host.querySelector('[data-walk="' + d.school.id + '"]');
-        if (w && em) { em.textContent = w.min <= 25 ? t('About {n} min walk', { n: w.min }) : (w.m / 1000).toFixed(1) + ' km'; em.setAttribute('data-min', w.min); }
+        if (w && em) { em.textContent = w.min <= 25 ? t('About {n} min walk', { n: w.min }) : (w.m / 1000).toFixed(1) + ' km'; em.setAttribute('data-min', (w.m / 80).toFixed(1)); }
         return w;
       });
     })).then(function (got) {
-      var best = null, ul = host.querySelector('.rd-walk'), note = host.querySelector('[data-walk-note]');
-      got.forEach(function (w, i) { if (w && (!best || w.min < best.w.min)) best = { school: tried[i].school, w: w }; });
-      if (ul && best) [].slice.call(ul.children).sort(function (a, b) {
+      var road = walkable.filter(function (d) { return d.road; }).map(function (d) { return { school: d.school, min: d.min, m: Math.round(d.km * 1000) }; });
+      got.forEach(function (w, i) { if (w) road.push({ school: tried[i].school, min: w.min, m: w.m, w: w }); });
+      var ul = host.querySelector('.rd-walk'), note = host.querySelector('[data-walk-note]');
+      if (ul && got.some(Boolean)) [].slice.call(ul.children).sort(function (a, b) {
         var m = function (li) { return +li.querySelector('[data-min]').getAttribute('data-min'); };
         return m(a) - m(b);
       }).forEach(function (li) { ul.appendChild(li); });
-      // The routing server's rules: a link for renters to report a missing path to OpenStreetMap, wherever its walks show.
-      if (note && got.some(Boolean)) note.innerHTML = esc(t('Walking times follow the streets and paths on OpenStreetMap, at an ordinary walking pace.')) +
-        ' <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">' + esc(t('Missing a path? Fix the map')) + '</a>';
-      return best;
+      if (note && road.length) note.innerHTML = streetsNote;
+      return road.length ? road.sort(function (a, b) { return a.m - b.m; })[0] : null;
     });
     // The highlight at the top says the same: the walk to the place the renter searched for, else to the school that is
-    // nearest on foot. With no walk it keeps the estimate (or the landmark, for a room far from every school).
-    var place = H.school(App.placeSchoolId() || '');
-    (!place ? nearest : H.walkMin(H.km(l, place)) > 30 ? Promise.resolve(null) : H.walkTo(l, place).then(function (w) { return w ? { school: place, w: w } : null; })).then(function (x) {
+    // nearest on foot. A saved walk is there already; with no walk it keeps the estimate (or the landmark, for a room
+    // far from every school).
+    var place = H.school(App.placeSchoolId() || ''), toPlace = place && H.walkInfo(l, place);
+    (!place ? nearest : toPlace.road || toPlace.min > 30 ? Promise.resolve(null)
+      : H.walkTo(l, place).then(function (w) { return w ? { school: place, min: w.min, m: w.m } : null; })).then(function (x) {
       var el = host.querySelector('[data-walk-hl]');
-      if (x && el) el.textContent = x.w.min <= 25 ? t('About {n} min walk to {school}', { n: x.w.min, school: x.school.short }) : t('{km} km to {school}', { km: (x.w.m / 1000).toFixed(1), school: x.school.short });
+      if (x && el) el.textContent = x.min <= 25 ? t('About {n} min walk to {school}', { n: x.min, school: x.school.short }) : t('{km} km to {school}', { km: (x.m / 1000).toFixed(1), school: x.school.short });
     }, function () {});
 
     var mapEl = $('#rmap', host);

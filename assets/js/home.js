@@ -356,8 +356,9 @@
   /* ---------------- The street plan (About page) ----------------
    * /assets/scene/davao-streets.webp: the real streets of central Davao (OpenStreetMap), drawn without labels in the
    * page's own colours, between these corners. Price pins, school marks and walk lines are placed from the same
-   * coordinates the listings and schools use, so what it shows is true. A walk line is straight because the walking
-   * time is worked out from the straight distance (H.walkMin). */
+   * coordinates the listings and schools use, so what it shows is true. A walk line only points to the school nearest
+   * on foot (the caption says so); its minutes are the walk along the streets when the listing has its walks saved
+   * (H.walkInfo), else the estimate from the straight distance. */
   var PLAN = { w: 125.59006277473048, s: 7.06030449360577, e: 125.63093722526759, n: 7.094694865678051 };
   var PLAN_LABELS = ['usep', 'addu', 'um', 'ddc', 'spc', 'nccc-vp', 'city-hall'];
   function mercY(lat) { return Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); }
@@ -369,9 +370,9 @@
     list.forEach(function (l) {
       if (typeof l.lat !== 'number') return;
       var a = onPlan(l); if (a.x < 7 || a.x > 93 || a.y < 9 || a.y > 93) return;
-      var d = H.schoolsByDistance(l)[0], b = onPlan(d.school), min = H.walkMin(d.km);
+      var d = H.schoolsByWalk(l)[0], b = onPlan(d.school), min = d.min;
       var walk = min <= 25 && b.x > 3 && b.x < 97 && b.y > 4 && b.y < 96;
-      shown.push({ l: l, a: a, b: b, min: min, school: walk ? d.school : null });
+      shown.push({ l: l, a: a, b: b, min: min, road: d.road, school: walk ? d.school : null });
     });
     var placed = [], pins = '', walked = {};
     var near = function (s) { return Math.sqrt(Math.pow(s.a.x - s.b.x, 2) + Math.pow(s.a.y - s.b.y, 2)) < 11 && s.a.y > 20; }, under = {};
@@ -400,7 +401,9 @@
       '<div class="plan-map"><img class="plan-img" src="/assets/scene/davao-streets-920.webp" srcset="/assets/scene/davao-streets-920.webp 920w, /assets/scene/davao-streets.webp 1840w" sizes="(min-width: 1024px) 480px, 100vw" width="920" height="780" alt="" loading="lazy" decoding="async">' +
       '<div class="plan-pins" aria-hidden="true">' + pins + '</div>' +
       '<svg class="plan-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">' + lines + '</svg>' + marks + '</div>' +
-      '<figcaption class="plan-cap">' + (lines ? '<span class="plan-est">' + esc(t('Walking times are estimates. A line points to the nearest school; it is not the route.')) + '</span>' : '') +
+      '<figcaption class="plan-cap">' + (lines ? '<span class="plan-est">' + esc(t(shown.every(function (s) { return !s.school || s.road; })
+        ? 'Walking times follow the streets. A line points to the nearest school; it is not the route.'
+        : 'Walking times are estimates. A line points to the nearest school; it is not the route.')) + '</span>' : '') +
       '<a class="plan-open" href="' + api.url({}) + '" data-link>' + esc(t('Open the full map')) + H.icon('arrow-right') + '</a>' +
       '<a class="plan-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></figcaption>' +
     '</figure>';

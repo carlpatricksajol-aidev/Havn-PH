@@ -493,10 +493,12 @@
           .map(function (l) { var p = d.profiles[l.owner_id] || {}; l.owner = { full_name: p.full_name, email: p.email, mobile: p.mobile }; return l; }));
       },
       setPlan: function () { return fail(t('The admin workspace works with real accounts only.')); },
-      review: function (id, status, note) {
+      saveWalks: function () { return fail(t('The admin workspace works with real accounts only.')); },
+      review: function (id, status, note, walks) {
         var d = db(), l = d.listings[id];
         if (!l) return fail(t('That listing was not found.'));
         l.status = status; l.review_note = note || null; l.updated_at = now();
+        if (walks) l.walks = walks;
         if (status === 'live') l.published_at = now();
         var owner = d.profiles[l.owner_id] || {};
         mail(d, owner.email || '', status === 'live' ? 'listing-live' : 'listing-needs-changes', { listing_name: l.name, review_note: note || '' });
@@ -758,8 +760,16 @@
       setPlan: function (id, plan, until) {
         return client().then(function (c) { return c.from('listings').update({ plan: plan || null, plan_until: plan ? until : null }).eq('id', id).select().single(); }).then(check);
       },
-      review: function (id, status, note) {
-        return client().then(function (c) { return c.from('listings').update({ status: status, review_note: note || null }).eq('id', id).select().single(); }).then(check);
+      // walks (approving): the walks along the streets the admin desk worked out (H.workOutWalks), saved with it.
+      review: function (id, status, note, walks) {
+        var row = { status: status, review_note: note || null };
+        if (walks) row.walks = walks;
+        return client().then(function (c) { return c.from('listings').update(row).eq('id', id).select().single(); }).then(check);
+      },
+      // A live place's walks along the streets (listings.walks). The database lets only an admin write them
+      // (supabase/pending/20261216120000_walks.sql), and clears them when a Keeper moves the pin.
+      saveWalks: function (id, walks) {
+        return client().then(function (c) { return c.from('listings').update({ walks: walks }).eq('id', id).select().single(); }).then(check);
       },
       /* The ID check. The Keeper's photos go into a private bucket, in a folder of their own for this check
        * (<user id>/<check id>/...); then the check is written, naming each file. Only admins can open the files. */
@@ -912,6 +922,7 @@
       desc: r.description || '', host: { name: r.host_name || 'ECStay landlord', since: new Date(r.created_at || Date.now()).getFullYear() },
       reviewedAt: r.published_at || null,   // when ECStay last approved it (the day it went live)
       answersWithin: r.answers_within || '',   // 'hour' | 'hours' | 'day' from the public view (migrations/20261205120000_answer_time.sql); '' = not known
+      walks: r.walks || null,   // the walks along the streets, saved when ECStay approved it (H.savedWalk); null = estimates
       photos: (r.photos || []).map(function (p) { return p.url; }).filter(Boolean),
       photoParts: (r.photos || []).filter(function (p) { return p && p.url; }).map(function (p) { return p.part || ''; }),   // what each photo shows
     };
