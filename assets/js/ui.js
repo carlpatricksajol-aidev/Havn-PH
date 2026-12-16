@@ -54,6 +54,21 @@
   };
   /* Walking minutes: straight line x1.3 for streets, at 4.8 km/h. */
   H.walkMin = function (km) { return Math.max(1, Math.round((km * 1.3) / 4.8 * 60)); };
+  /* The walk along the streets from a room to a school or place (api/walk.js): a promise of { m, min, line }, or null
+   * when it cannot be had (no connection, the routing server is down). Each walk is asked once per page load (one that
+   * failed is asked again next time), one at a time: the routing server asks for at most one request a second (answers
+   * are cached for a month after the first). */
+  var walks = {}, walkQ = Promise.resolve(null);
+  H.walkTo = function (l, p) {
+    if (!l || typeof l.lat !== 'number' || typeof l.lng !== 'number' || !p || !window.fetch) return Promise.resolve(null);
+    var from = l.lat.toFixed(5) + ',' + l.lng.toFixed(5), k = from + '>' + p.id;
+    if (!walks[k]) walks[k] = walkQ = walkQ.then(function () {
+      return fetch('/api/walk?from=' + from + '&to=' + encodeURIComponent(p.id)).then(function (r) { return r.ok ? r.json() : null; });
+    }).then(function (w) { return w && w.line && w.line.length > 1 && w.m > 0 && w.min > 0 ? w : null; }, function () { return null; });
+    var got = walks[k];
+    got.then(function (w) { if (!w && walks[k] === got) delete walks[k]; });
+    return got;
+  };
 
   /* The listings could not be fetched: say that, and offer to try again. Nothing is "gone". */
   H.loadFailed = function () {

@@ -121,6 +121,7 @@
         map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
         if (opts.locate !== false) map.addControl(new ml.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'top-right');
       }
+      map.once('load', function () { map._ecsLoaded = true; });
       map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
       // A map closed while it is still loading (leaving a step, a page) cancels its own requests: that "AbortError" is
       // not a fault. Every other error is still written to the console, as MapLibre does when nobody listens.
@@ -173,7 +174,9 @@
     map.on('zoom', zoomClass); zoomClass();
   }
 
-  function whenLoaded(map, fn) { if (map.loaded()) fn(); else map.once('load', fn); }
+  /* Runs fn once the map's style has loaded. map.loaded() alone is false again whenever tiles are loading (a move, a
+   * zoom), and 'load' fires only once, so a call made then waited forever: baseMap marks the map at its 'load'. */
+  function whenLoaded(map, fn) { if (map._ecsLoaded || map.loaded()) fn(); else map.once('load', fn); }
   var PLACE_ICONS = { mall: 'bag', hospital: 'plus', work: 'building' };
   M.placeIcon = function (kind) { return PLACE_ICONS[kind] || 'pin'; };
 
@@ -469,27 +472,69 @@
     });
   };
 
-  M.room = function (el, l) {
+  /* The point halfway along a line, by distance: where the walk's minutes sit. */
+  function halfway(line) {
+    var seg = [], total = 0, i, at = function (p) { return { lat: p[1], lng: p[0] }; };
+    for (i = 1; i < line.length; i++) { var s = H.km(at(line[i - 1]), at(line[i])); seg.push(s); total += s; }
+    var left = total / 2;
+    for (i = 0; i < seg.length; i++) {
+      if (left <= seg[i]) { var f = seg[i] ? left / seg[i] : 0; return [line[i][0] + (line[i + 1][0] - line[i][0]) * f, line[i][1] + (line[i + 1][1] - line[i][1]) * f]; }
+      left -= seg[i];
+    }
+    return line[line.length - 1];
+  }
+
+  /* nearest: a promise of { school, w } (room.js: the school nearest on foot and its walk), or of null when no walk
+   * could be had. Left out, the map asks for the walk to the nearest school in a straight line itself. */
+  M.room = function (el, l, nearest) {
     return baseMap(el, { center: [l.lng, l.lat], zoom: 16, cooperative: true }).then(function (b) {
+      var map = b.map, gone = false, moved = false;
       var pinEl = document.createElement('div');
       pinEl.className = 'home-pin';
       pinEl.innerHTML = '<span>' + H.icon('home') + '</span>';
       pinEl.title = l.name;
-      new b.ml.Marker({ element: pinEl, anchor: 'bottom' }).setLngLat([l.lng, l.lat]).addTo(b.map);
-      // The walk to the nearest school, drawn the way it is measured (straight line): a dotted line with its minutes.
-      var d = H.schoolsByDistance(l)[0], min = H.walkMin(d.km), sc = d.school;
-      if (min <= 25) {
-        whenLoaded(b.map, function () {
-          b.map.addSource('walk', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[sc.lng, sc.lat], [l.lng, l.lat]] } } });
-          b.map.addLayer({ id: 'walk', type: 'line', source: 'walk', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#1D3F35', 'line-width': 3.5, 'line-dasharray': [0.1, 2.2] } });
-        });
-        var tag = document.createElement('div');
-        tag.className = 'walk-tag';
-        tag.innerHTML = H.icon('walk') + '<span>' + H.esc(window.t('About {n} min walk', { n: min })) + '</span>';
-        new b.ml.Marker({ element: tag, anchor: 'center' }).setLngLat([(l.lng + sc.lng) / 2, (l.lat + sc.lat) / 2]).addTo(b.map);
-        b.map.fitBounds([[Math.min(l.lng, sc.lng), Math.min(l.lat, sc.lat)], [Math.max(l.lng, sc.lng), Math.max(l.lat, sc.lat)]], { padding: { top: 84, bottom: 56, left: 72, right: 72 }, maxZoom: 16.5, duration: 0 });
-      }
-      return { map: b.map, destroy: function () { b.map.remove(); } };
+      new b.ml.Marker({ element: pinEl, anchor: 'bottom' }).setLngLat([l.lng, l.lat]).addTo(map);
+      var api = { map: map, walk: Promise.resolve(null), destroy: function () { gone = true; map.remove(); } };
+      /* The walk to the school nearest on foot, along the streets and paths (api/walk.js; the list under the map gives
+       * the same minutes): a dotted line with its minutes halfway along. It replaced a straight line, which crossed
+       * buildings and places with no way through (Carl, 16 Dec 2026: "to be more truthful"). With no route (no
+       * connection, the routing server down) no line is drawn, and the minutes from the straight distance sit over
+       * the nearest school's pin. A walk over 25 minutes is not drawn: the list gives its distance instead. The routing
+       * server's "fix the map" link is in the note under that list, not in the map's credit, which on a phone would
+       * grow to three lines over the map. */
+      var d = H.schoolsByDistance(l)[0], est = H.walkMin(d.km);
+      if (est > 30) return api;   // no school near enough to walk (room.js asks for no walks either)
+      var fit = function (pts) {
+        if (moved || gone) return;
+        var lo = [180, 90], hi = [-180, -90];
+        pts.forEach(function (p) { lo = [Math.min(lo[0], p[0]), Math.min(lo[1], p[1])]; hi = [Math.max(hi[0], p[0]), Math.max(hi[1], p[1])]; });
+        // On a phone the map's credit opens over its bottom edge (two lines): the school's pin stays above it.
+        map.fitBounds([lo, hi], { padding: { top: 84, bottom: el.clientWidth < 520 ? 88 : 56, left: 72, right: 72 }, maxZoom: 16.5, duration: 0 });
+      };
+      if (est <= 25) fit([[l.lng, l.lat], [d.school.lng, d.school.lat]]);
+      map.on('movestart', function (e) { if (e && e.originalEvent) moved = true; });   // the renter moved it: leave it there
+      var tag = document.createElement('div');
+      tag.className = 'walk-tag';
+      var say = function (min) { tag.innerHTML = H.icon('walk') + '<span>' + H.esc(window.t('About {n} min walk', { n: min })) + '</span>'; };
+      api.walk = (nearest || H.walkTo(l, d.school).then(function (w) { return w ? { school: d.school, w: w } : null; })).then(function (best) {
+        if (gone) return best;
+        if (best && best.w.min <= 25) {
+          var w = best.w;
+          whenLoaded(map, function () {
+            if (gone) return;
+            map.addSource('walk', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: w.line } } });
+            map.addLayer({ id: 'walk', type: 'line', source: 'walk', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1D3F35', 'line-width': 3.5, 'line-dasharray': [0.1, 2.2] } });
+          });
+          say(w.min);
+          new b.ml.Marker({ element: tag, anchor: 'center' }).setLngLat(halfway(w.line)).addTo(map);
+          fit(w.line);
+        } else if (!best && est <= 25) {
+          say(est);
+          new b.ml.Marker({ element: tag, anchor: 'bottom', offset: [0, -18] }).setLngLat([d.school.lng, d.school.lat]).addTo(map);
+        }
+        return best;
+      }, function () { return null; });
+      return api;
     });
   };
 })();

@@ -257,7 +257,7 @@
     /* ---------- three highlights: the facts a renter checks first ---------- */
     var amt = Number(bl.electric_amount) || 0, hl = [];
     if (s0.cr) hl.push(['toilet', s0.cr]);
-    hl.push(['person-simple-walk', H.nearText(l, App.placeSchoolId(), false)]);
+    hl.push(['person-simple-walk', H.nearText(l, App.placeSchoolId(), false), 'data-walk-hl']);   // the walk along the streets replaces it (below)
     var elec = bl.electric === 'meter' ? t('Electricity on its own meter') : bl.electric === 'included' ? t('Electricity included in rent')
       : bl.electric === 'shared' && amt ? t('Electricity about {p} a month', { p: H.peso(amt) }) : '';
     if (elec) hl.push(['lightning', elec]);
@@ -265,7 +265,7 @@
     if (hs.onsite === 'keeper' || hs.onsite === 'caretaker') hl.push(['house-line', t(ONSITE[hs.onsite])]);
     if (!s0.cr) hl.push(['toilet', l.bath === 'own' ? t('Own CR') : t('Shared CR')]);
     var highlights = '<ul class="rd-hl">' + hl.slice(0, 3).map(function (h) {
-      return '<li>' + D(h[0]) + '<span>' + esc(h[1]) + '</span></li>';
+      return '<li>' + D(h[0]) + '<span' + (h[2] ? ' ' + h[2] : '') + '>' + esc(h[1]) + '</span></li>';
     }).join('') + '</ul>';
 
     var about = '<section class="rd-sec rd-about"><h2 class="vh">' + esc(t('About this room')) + '</h2><p class="rd-desc">' + esc(l.desc) + '</p>' +
@@ -329,14 +329,14 @@
     var walk = near.slice(0, 3).map(function (d) {
       var min = H.walkMin(d.km);
       return '<li>' + D('graduation-cap') + '<span><b>' + esc(d.school.short) + '</b> <small>' + esc(d.school.name) + '</small></span>' +
-        '<em>' + (min <= 25 ? esc(t('About {n} min walk', { n: min })) : d.km.toFixed(1) + ' km') + '</em></li>';
+        '<em data-walk="' + esc(d.school.id) + '" data-min="' + min + '">' + (min <= 25 ? esc(t('About {n} min walk', { n: min })) : d.km.toFixed(1) + ' km') + '</em></li>';
     }).join('');
     var where = '<section class="rd-sec" id="where"><h2>' + esc(t('Where you will live')) + '</h2>' +
       '<p class="rd-addr">' + esc([l.street, l.area, 'Davao City'].filter(Boolean).join(', ')) + '</p>' +
       '<div class="rd-map map" id="rmap"><div class="map-loading"></div></div>' +
       '<p class="rd-gm"><a href="' + gmaps + '" target="_blank" rel="noopener">' + esc(t('Open in Google Maps')) + D('arrow-up-right') + '</a></p>' +
       '<h3>' + esc(t('Distance to schools')) + '</h3><ul class="rd-walk">' + walk + '</ul>' +
-      '<p class="rd-fine">' + esc(t('Walking times are estimates: the straight distance plus 30% for real streets, at an ordinary walking pace. The dotted line shows the direction, not the route.')) + '</p>' +
+      '<p class="rd-fine" data-walk-note>' + esc(t('Walking times are estimates: the straight distance plus 30% for real streets, at an ordinary walking pace.')) + '</p>' +
       '<div class="rd-flood"><h3>' + esc(t('Has the street flooded in the last 2 years?')) + '</h3>' +
         (FLOOD[hs.flood] ? '<p><b>' + esc(t(FLOOD[hs.flood])) + '</b> <small>' + esc(t('The Keeper\'s answer')) + '</small></p>' : ask('Has the street flooded in the last 2 years?')) + '</div>' +
     '</section>';
@@ -474,9 +474,40 @@
         : '<p>' + D('house-line') + '<span>' + esc(t('You live here. You can rate your stay from {date}.', { date: dd(ECS.rateFrom(s.moved_in_at)) })) + '</span></p>';
     }).catch(function () {});
 
+    // The walks along the streets (api/walk.js) replace the estimates as they come in. Asked now, not when the map
+    // scrolls into view, so the minutes are right by the time it does. Once all are in, the list is in walking order
+    // and the map draws the walk to the school that is nearest on foot. A walk that cannot be had keeps its estimate,
+    // and the note under the list then still says the times are estimates.
+    var tried = near.slice(0, 3).filter(function (d) { return H.walkMin(d.km) <= 30; });
+    var nearest = Promise.all(tried.map(function (d) {
+      return H.walkTo(l, d.school).then(function (w) {
+        var em = host.querySelector('[data-walk="' + d.school.id + '"]');
+        if (w && em) { em.textContent = w.min <= 25 ? t('About {n} min walk', { n: w.min }) : (w.m / 1000).toFixed(1) + ' km'; em.setAttribute('data-min', w.min); }
+        return w;
+      });
+    })).then(function (got) {
+      var best = null, ul = host.querySelector('.rd-walk'), note = host.querySelector('[data-walk-note]');
+      got.forEach(function (w, i) { if (w && (!best || w.min < best.w.min)) best = { school: tried[i].school, w: w }; });
+      if (ul && best) [].slice.call(ul.children).sort(function (a, b) {
+        var m = function (li) { return +li.querySelector('[data-min]').getAttribute('data-min'); };
+        return m(a) - m(b);
+      }).forEach(function (li) { ul.appendChild(li); });
+      // The routing server's rules: a link for renters to report a missing path to OpenStreetMap, wherever its walks show.
+      if (note && got.some(Boolean)) note.innerHTML = esc(t('Walking times follow the streets and paths on OpenStreetMap, at an ordinary walking pace.')) +
+        ' <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">' + esc(t('Missing a path? Fix the map')) + '</a>';
+      return best;
+    });
+    // The highlight at the top says the same: the walk to the place the renter searched for, else to the school that is
+    // nearest on foot. With no walk it keeps the estimate (or the landmark, for a room far from every school).
+    var place = H.school(App.placeSchoolId() || '');
+    (!place ? nearest : H.walkMin(H.km(l, place)) > 30 ? Promise.resolve(null) : H.walkTo(l, place).then(function (w) { return w ? { school: place, w: w } : null; })).then(function (x) {
+      var el = host.querySelector('[data-walk-hl]');
+      if (x && el) el.textContent = x.w.min <= 25 ? t('About {n} min walk to {school}', { n: x.w.min, school: x.school.short }) : t('{km} km to {school}', { km: (x.w.m / 1000).toFixed(1), school: x.school.short });
+    }, function () {});
+
     var mapEl = $('#rmap', host);
     var start = function () {
-      HavnMap.room(mapEl, l).then(function (m) {
+      HavnMap.room(mapEl, l, nearest).then(function (m) {
         roomMap = m;
         var ld = $('.map-loading', mapEl); if (ld) ld.remove();
       }).catch(function () {

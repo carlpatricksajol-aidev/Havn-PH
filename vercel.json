@@ -121,6 +121,10 @@
     "api/page.js": {
       "includeFiles": "{index.html,assets/js/data.js,assets/js/pages.js}",
       "maxDuration": 10
+    },
+    "api/walk.js": {
+      "includeFiles": "assets/js/data.js",
+      "maxDuration": 10
     }
   }
 }
