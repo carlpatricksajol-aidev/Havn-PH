@@ -1294,6 +1294,24 @@
       "Message a Keeper about a room you saved.": "I-message ang Keeper tungkol sa kwartong na-save mo.",
       "Find a room near your school or work.": "Maghanap ng kwarto malapit sa school o trabaho mo.",
       "Free to list. The rent is all yours.": "Libreng maglista. Sa iyo ang buong upa.",
+      /* The Keeper pop-up, redone (16 Dec 2026): Kapi holds the example rooms, the lead form inside it */
+      "Example rooms": "Halimbawang kwarto",
+      "Hi po! Do you have a room or bedspace for rent?": "Hi po! May paupahang kwarto o bedspace ka ba?",
+      "I show rooms like these to students and workers looking near you. Free to list, and we help you set it up.": "Ipinapakita ko ang mga kwartong tulad nito sa mga estudyante at empleyadong naghahanap malapit sa iyo. Libreng maglista, at tutulungan ka naming i-set up ito.",
+      "Yes, I have rooms": "Oo, may paupahan ako",
+      "Call or text {phone}": "Tumawag o mag-text sa {phone}",
+      "Great! Where can we reach you?": "Ayos! Saan ka namin makokontak?",
+      "Can't wait? List it yourself now": "Ayaw mong maghintay? Ilista mo na ngayon",
+      "Psst… listing one place is free.": "Psst… libre ang paglista ng isang lugar.",
+      "Students look for rooms by school here.": "Dito naghahanap ng kwarto ang mga estudyante ayon sa school nila.",
+      "Renters message you. You answer from your phone.": "Ime-message ka ng mga renter. Sasagot ka gamit ang phone mo.",
+      "Your rooms could be in my paws next!": "Baka kwarto mo na ang hawak ko sa susunod!",
+      /* Kapi asleep on the footer: what he says when a tap wakes him (16 Dec 2026) */
+      "Zzz… oh! Hi there!": "Zzz… uy! Hello!",
+      "Psst… every room here shows its price.": "Psst… may presyo ang bawat kwarto dito.",
+      "Visit the room before you pay. Always.": "Bisitahin muna ang kwarto bago magbayad. Palagi.",
+      "Have rooms to rent? Listing one place is free.": "May paupahan ka? Libre ang paglista ng isang lugar.",
+      "Okay… back to my nap.": "Sige… tulog ulit ako.",
     },
   };
 

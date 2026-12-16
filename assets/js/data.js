@@ -28,12 +28,9 @@ window.HAVN_CONFIG = {
   // Email Keepers and renters can write to (e.g. 'hello@yourdomain.com'). Empty = no email link is shown.
   // Carl, 16 Dec 2026. The Contact page (pages.js, pages.tl.js) shows the same address.
   email: 'admin@ecstay.ph',
-  // Where the "List your place" form goes. Get a free key at web3forms.com: type the
-  // email that should receive the forms and the key is emailed to it. Paste it here.
-  // Empty = the form hands the landlord's details to Messenger instead.
-  landlordFormKey: '',
+  // (The Keeper pop-up's form now saves to the database like the contact form, 16 Dec 2026; no Web3Forms key.)
   // Landlord accounts, listings, renter messages and emails (see supabase/README.md). Both empty = accounts are
-  // off and the site keeps the form above. Add ?demo=1 to any address to try the whole flow without them.
+  // off and the Keeper pop-up hands its details to Messenger. Add ?demo=1 to any address to try the whole flow.
   supabaseUrl: 'https://bbrigtzwdtpjfjylwqpm.supabase.co',      // e.g. 'https://abcdefghijkl.supabase.co'
   supabaseAnonKey: 'sb_publishable_XtkfFJAYAuCmmmGR35v3dw_RyhfgDO5',
   // Set to true once Google sign-in is switched on in Supabase (Authentication > Providers > Google).

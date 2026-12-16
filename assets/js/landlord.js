@@ -1,9 +1,21 @@
-/* ECStay — landlords: the "Do you own a boarding house?" pop-up and the listing form.
+/* ECStay — the Keeper pop-up: "Do you have a room or bedspace for rent?"
  *
- * Settings live in data.js (HAVN_CONFIG):
- *   phone            number landlords can call or text; empty = the Call/Text buttons are hidden
- *   landlordFormKey  Web3Forms access key; form answers arrive by email. Empty = the form
- *                    hands the details to Messenger instead (it never pretends to send).
+ * Carl, 16 Dec 2026: "highlight the capybara doing something and holds images of rooms or showing examples of it ...
+ * we need to have leads in pop up too ... good design and good decision why it's there". Kapi's moves follow the
+ * unicorn on assistantly.com (Carl's reference the same day): he rises in, bobs, shows the rooms one after another,
+ * hops and talks when tapped, peeks over the form and rises as it fills in, and waves with confetti once it is sent.
+ *
+ * WHY it pops up: ECStay needs rooms before it opens, and Keepers are few among its visitors; they rarely go looking
+ * for "List your place". One question sorts the visitor. A renter is let go in one tap and not asked again for 90
+ * days; a Keeper leaves a name and a number right here, lighter than the listing form (which needs an account).
+ * WHEN: a first visit, after 15 seconds on a renter page; never while someone types, never on the Keeper side,
+ * sign-in or messages, never for Keepers or admins; 14 days' rest after closing it, never again after sending.
+ * WHERE the lead goes: contact_messages (topic 'partner', the mobile number): the team gets the email the contact
+ * form already sends, and the admin desk lists it with a Call button. No database change. With accounts off the
+ * details go to Messenger instead (it never pretends to send).
+ *
+ * Kapi's pictures: /assets/kapi/hold.webp (the photo window is cut out, so a real room photo sits behind his print),
+ * peek.webp, wave.webp. Example rooms: photos of the sample listings, at their prices, labelled "Example rooms".
  */
 (function () {
   var L = (window.Landlord = {});
@@ -12,41 +24,50 @@
   var ASK_KEY = 'havn-landlord-ask', SENT_KEY = 'havn-landlord-sent';
   var ASK_DELAY = 15000;                   // first visit: ask after 15 seconds
   var REST_CLOSED = 14, REST_RENTER = 90;  // days before asking again (closed / "I'm looking for a room")
-  var askEl = null, opener = null, timer = 0, dlg = null;
+  var KAPI = '/assets/kapi/';
+  // The print's photo window and its bottom border, in % of hold.webp (scratchpad popup/kapi3d/process.py)
+  var WIN = [21.091, 49.901, 58.182, 27.723], CAP = [17, 77.822, 66, 4.554];
+  // One example of each kind of room (sample listings' photos and prices)
+  var ROOMS = [['Bedspace', 3200, 'r-191b644f'], ['Shared room', 4200, 'r-8f9ec210'], ['Private room', 6800, 'r-76fbd04a'], ['Studio', 10500, 'r-69add83d']];
+  // What Kapi says when he is tapped (every line is something the site does today)
+  var LINES = ['Psst… listing one place is free.', 'Students look for rooms by school here.', 'Renters message you. You answer from your phone.', 'Your rooms could be in my paws next!'];
+  var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var el = null, opener = null, timer = 0, show = 0, line = 0, sayT = 0, ex = 0, sending = false;
 
   function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return H.esc(s); }
   function telHref() {
     var d = PHONE.replace(/[^\d+]/g, '');
     return d.charAt(0) === '0' ? '+63' + d.slice(1) : d;
   }
-  // A Philippine mobile (09..., +639..., 639...) or any 7-13 digit number.
-  function cleanPhone(v) {
+  // A Philippine mobile number (09..., +639..., 639..., 9...) as 09XXXXXXXXX, or '' (the database takes only that form)
+  function cleanMobile(v) {
     var d = String(v).replace(/[^\d]/g, '');
     if (/^639\d{9}$/.test(d)) d = '0' + d.slice(2);
     if (/^9\d{9}$/.test(d)) d = '0' + d;
-    return d.length >= 7 && d.length <= 13 ? d : '';
+    return /^09\d{9}$/.test(d) ? d : '';
   }
   function showPhone(d) { return /^09\d{9}$/.test(d) ? d.slice(0, 4) + ' ' + d.slice(4, 7) + ' ' + d.slice(7) : d; }
+  function photo(id) { return H.photo(id, 640); }
 
-  /* ---------------- The pop-up: centered, page dimmed behind it ---------------- */
-  function due() {
-    if (keeper || H.store.get(SENT_KEY, false) || H.store.get('ecs-keeper', false)) return false;
-    return Date.now() > H.store.get(ASK_KEY, 0);
-  }
+  /* ---------------- When to ask ---------------- */
   // Someone signed in who already has a listing (a Keeper), or an admin, never gets the pop-up.
-  // Everyone else (renters included, since every account starts the same) still can.
   var keeper = false, keeperFor = '';
   function checkKeeper() {
     var E = window.ECS, u = E && E.user;
     if (!u) { keeper = false; keeperFor = ''; return; }
-    if (u.role === 'admin' || H.store.get('ecs-keeper', false)) { keeper = true; closeAsk(0, true); return; }
+    if (u.role === 'admin' || H.store.get('ecs-keeper', false)) { keeper = true; close(0, true); return; }
     if (keeperFor === u.id || !E.myListings) return;
     keeperFor = u.id;
     E.myListings().then(function (ls) {
-      if (E.user && E.user.id === u.id && ls && ls.length) { keeper = true; closeAsk(0, true); }
+      if (E.user && E.user.id === u.id && ls && ls.length) { keeper = true; close(0, true); }
     }).catch(function () {});
   }
   document.addEventListener('ecs:auth', checkKeeper);
+  function due() {
+    if (keeper || H.store.get(SENT_KEY, false) || H.store.get('ecs-keeper', false)) return false;
+    return Date.now() > H.store.get(ASK_KEY, 0);
+  }
   // Never on the Keeper side, sign-in or messages: those people are busy, or already Keepers.
   function onKeeperSide() { return /^\/(host|list|signin|messages)(\/|$)/.test(location.pathname); }
   function rest(days) { H.store.set(ASK_KEY, Date.now() + days * 864e5); }
@@ -55,258 +76,280 @@
     var a = document.activeElement;
     return !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); // never interrupt someone typing
   }
-  // What a Keeper makes is the card renters see, so that is the picture: an example listing card that comes together
-  // when the pop-up opens (Scene.listing; Carl, 4 Dec: no house with room photos, "something that floats").
-  function cardPhotos() { return window.Scene && Scene.listingDefaults ? Scene.listingDefaults().photos : []; }
-  function point(icon, text) {
-    return '<li><span class="ll-ask-pi" aria-hidden="true">' + H.duo(icon) + '</span><span>' + H.esc(text) + '</span></li>';
+
+  /* ---------------- The pop-up ---------------- */
+  function print(cls, r) {
+    return '<span class="ka-pr ' + cls + '"><img src="' + esc(photo(r[2])) + '" alt="" decoding="async"></span>';
   }
-  function showAsk() {
-    if (askEl) return;
-    opener = document.activeElement;
-    askEl = document.createElement('div');
-    askEl.className = 'll-ask';
-    askEl.innerHTML =
-      '<div class="ll-ask-backdrop" data-ll-close="' + REST_CLOSED + '"></div>' +
-      '<div class="ll-ask-card" role="dialog" aria-modal="true" aria-labelledby="ll-ask-t" aria-describedby="ll-ask-s" tabindex="-1">' +
-        '<button type="button" class="ll-ask-x" data-ll-close="' + REST_CLOSED + '" aria-label="' + H.esc(t('Close')) + '">' + H.icon('x') + '</button>' +
-        '<div class="ll-ask-media" aria-hidden="true"><div class="ll-ask-kv"></div><span class="ll-ask-ex">' + H.esc(t('Example listing')) + '</span></div>' +
-        '<div class="ll-ask-body">' +
-          // the renter-or-Keeper question, asked by Kapi holding the keys, sitting on the edge of the words (Carl 16 Dec 2026)
-          (window.Kapi2 ? '<span class="ll-ask-kapi" aria-hidden="true">' + Kapi2({ pose: 'sit', hold: 'keys', eyes: 'happy' }) + '</span>' : '') +
-          '<h2 id="ll-ask-t">' + H.esc(t('Do you own a boarding house?')) + '</h2>' +
-          '<p id="ll-ask-s" class="ll-ask-lead">' + H.esc(t('ECStay helps students and young workers in Davao find rooms by school, budget and room type. Add yours.')) + '</p>' +
-          '<ul class="ll-ask-points">' +
-            point('person-simple-walk', t('Renters see the walk time to their school')) +
-            point('map-pin', t('Your photos, price and exact spot on the map')) +
-            point('clock', PHONE ? t('Fill up a short form, or just call or text us') : t('Fill up a short form and we\'ll get back to you')) +
-          '</ul>' +
-          '<div class="ll-ask-btns">' +
-            '<a class="xb xb-wide ll-ask-go" href="/list" ' + (window.ECS && ECS.enabled() ? 'data-ll-go' : 'data-ll-open') + '><span>' + H.esc(t('Become a Keeper')) + '</span>' + H.icon('arrow-right', 'go') + '</a>' +
-            '<button type="button" class="ll-ask-no" data-ll-close="' + REST_RENTER + '">' + H.esc(t('No, I\'m looking for a room')) + '</button>' +
-          '</div>' +
-          (PHONE ? '<p class="ll-ask-call">' + H.esc(t('Prefer to talk?')) + ' <a href="tel:' + H.esc(telHref()) + '">' + H.icon('phone') + H.esc(PHONE) + '</a></p>' : '') +
-        '</div>' +
+  function capHtml(r) { return '<b>' + esc(t(r[0])) + '</b><span>' + esc(H.peso(r[1])) + ' ' + esc(t('/ month')) + '</span>'; }
+  function stageHtml() {
+    var pos = function (b) { return 'left:' + b[0] + '%;top:' + b[1] + '%;width:' + b[2] + '%;height:' + b[3] + '%'; };
+    return '<div class="ka-stage" aria-hidden="true">' +
+        '<span class="ka-glow"></span>' +
+        print('ka-pr1', ROOMS[1]) + print('ka-pr2', ROOMS[3]) +
+        // Kapi holding the print: the photo sits BEHIND his picture, framed by the window cut out of it
+        '<span class="ka-k ka-hold"><span class="ka-bob"><span class="ka-hop" data-ka-poke>' +
+          '<span class="ka-win" style="' + pos(WIN) + '"><img class="ka-ph" src="' + esc(photo(ROOMS[0][2])) + '" alt="" decoding="async"></span>' +
+          '<img class="ka-img" src="' + KAPI + 'hold.webp" width="479" height="880" alt="" decoding="async">' +
+          '<span class="ka-cap" style="' + pos(CAP) + '">' + capHtml(ROOMS[0]) + '</span>' +
+        '</span></span><span class="ka-floor"></span></span>' +
+        '<span class="ka-k ka-peek"><span class="ka-up"><span class="ka-hop" data-ka-poke><img class="ka-img" src="' + KAPI + 'peek.webp" width="419" height="480" alt="" decoding="async"></span></span></span>' +
+        '<span class="ka-k ka-wave"><span class="ka-bob"><span class="ka-hop" data-ka-poke><img class="ka-img" src="' + KAPI + 'wave.webp" width="408" height="720" alt="" decoding="async"></span></span><span class="ka-floor"></span></span>' +
+        '<span class="ka-say"></span>' +
+        '<span class="ka-ex">' + esc(t('Example rooms')) + '</span>' +
+        '<span class="ka-cf"></span>' +
       '</div>';
-    document.body.appendChild(askEl);
-    H.lockScroll(true);
-    document.addEventListener('keydown', onAskKey);
-    askEl.getBoundingClientRect(); // start from the closed state so the entrance animates
-    requestAnimationFrame(function () { if (askEl) askEl.classList.add('open'); });
-    $('.ll-ask-card', askEl).focus({ preventScroll: true });
-    // the card's pieces float in as the pop-up rises, then a renter saves it and writes
-    var kb = $('.ll-ask-kv', askEl);
-    if (window.Scene && Scene.listingMount && kb) {
-      var ko = Scene.listingDefaults(); ko.fit = .84;
-      var kv = Scene.listingMount(kb, ko), el = askEl;
-      setTimeout(function () { if (askEl === el) Scene.listingBuild(kv, 340); }, Scene.RM ? 0 : 480);
-    } else if (kb) kb.parentNode.hidden = true;
   }
-  function onAskKey(e) {
-    if (!askEl) return;
-    var card = $('.ll-ask-card', askEl);
-    if (e.key === 'Escape') { e.preventDefault(); closeAsk(REST_CLOSED); }
-    else if (e.key === 'Tab' && document.activeElement === card) {
-      e.preventDefault();
-      var f = card.querySelectorAll('a[href], button');
-      f[e.shiftKey ? f.length - 1 : 0].focus();
-    } else if (e.key === 'Tab') H.trap(e, card);
+  function askHtml() {
+    return '<h2 id="ka-t" class="ka-bub" tabindex="-1">' + esc(t('Hi po! Do you have a room or bedspace for rent?')) + '</h2>' +
+      '<p class="ka-lead">' + esc(t('I show rooms like these to students and workers looking near you. Free to list, and we help you set it up.')) + '</p>' +
+      '<div class="ka-btns">' +
+        '<button type="button" class="xb xb-wide ka-yes" data-ka-yes><span>' + esc(t('Yes, I have rooms')) + '</span>' + H.icon('arrow-right', 'go') + '</button>' +
+        '<button type="button" class="ka-no" data-ka-close="' + REST_RENTER + '">' + esc(t('No, I\'m looking for a room')) + '</button>' +
+      '</div>' +
+      (PHONE ? '<p class="ka-call">' + esc(t('Prefer to talk?')) + ' <a href="tel:' + esc(telHref()) + '">' + H.icon('phone') + '<span>' + esc(t('Call or text {phone}', { phone: PHONE })) + '</span></a></p>' : '');
   }
-  function closeAsk(days, keepFocus) {
-    clearTimeout(timer);
-    if (days) rest(days);
-    if (!askEl) return;
-    var el = askEl; askEl = null;
-    document.removeEventListener('keydown', onAskKey);
-    H.lockScroll(false);
-    el.classList.add('closing');
-    el.classList.remove('open');
-    setTimeout(function () { el.remove(); }, 220);
-    if (!keepFocus && opener && opener.focus) opener.focus({ preventScroll: true });
+  function field(id, label, input) {
+    return '<div class="ka-f"><label for="' + id + '">' + esc(label) + '</label>' + input + '<p class="ka-fe" id="' + id + '-err" hidden></p></div>';
   }
-  L.showAsk = function () { showAsk(); };
-  L.startAsk = function () {
-    checkKeeper();
-    if (!due()) return;
-    // Fetch the card's photos early so its pieces never land empty.
-    setTimeout(function () { if (due()) cardPhotos().forEach(function (u) { new Image().src = u; }); }, Math.max(0, ASK_DELAY - 6000));
-    timer = setTimeout(function tick() {
-      if (!due()) return;
-      if (canShow()) showAsk(); else timer = setTimeout(tick, 3000);
-    }, ASK_DELAY);
-  };
-
-  /* ---------------- The form ---------------- */
-  function chipInput(type, name, value, label, checked) {
-    return '<label class="chip chip-in"><input type="' + type + '" name="' + name + '" value="' + H.esc(value) + '"' + (checked ? ' checked' : '') + '><span>' + H.esc(label) + '</span></label>';
-  }
-  function opt() { return ' <small>' + H.esc(t('optional')) + '</small>'; }
-  function field(id, label, input, optional) {
-    return '<div class="field"><label for="' + id + '">' + H.esc(label) + (optional ? opt() : '') + '</label>' + input +
-      '<p class="err" id="' + id + '-err" hidden></p></div>';
-  }
-
-  function formHtml() {
-    var talk = PHONE
-      ? '<div class="ll-talk"><p><b>' + H.esc(t('Prefer to talk?')) + '</b><span>' + H.esc(PHONE) + '</span></p>' +
-          '<div class="ll-talk-btns">' +
-            '<a class="btn btn-ghost btn-sm" href="tel:' + H.esc(telHref()) + '">' + H.icon('phone') + '<span>' + H.esc(t('Call')) + '</span></a>' +
-            '<a class="btn btn-ghost btn-sm" href="sms:' + H.esc(telHref()) + '">' + H.icon('message') + '<span>' + H.esc(t('Text')) + '</span></a>' +
-          '</div></div>' +
-        '<p class="ll-lead">' + H.esc(t('Or send your details and we\'ll get back to you.')) + '</p>'
-      : '<p class="ll-lead">' + H.esc(t('Send your details and we\'ll get back to you.')) + '</p>';
-    return talk +
-      '<form id="ll-form" novalidate>' +
-        field('ll-name', t('Your name'), '<input id="ll-name" type="text" autocomplete="name" maxlength="80" required aria-describedby="ll-name-err">') +
-        field('ll-phone', t('Mobile number'), '<input id="ll-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0917 123 4567" required aria-describedby="ll-phone-err">') +
-        '<fieldset class="field"><legend>' + H.esc(t('How should we reach you?')) + '</legend><div class="chip-wrap">' +
-          chipInput('radio', 'reach', 'Text', t('Text me'), false) + chipInput('radio', 'reach', 'Call', t('Call me'), false) + chipInput('radio', 'reach', 'Either', t('Either'), true) +
+  function formHtml(p) {
+    p = p || {};
+    var on = !!(window.ECS && ECS.enabled());
+    return '<h2 id="ka-t" class="ka-bub" tabindex="-1">' + esc(t('Great! Where can we reach you?')) + '</h2>' +
+      '<form class="ka-form" novalidate>' +
+        field('ka-name', t('Your name'), '<input id="ka-name" type="text" autocomplete="name" maxlength="80" required aria-describedby="ka-name-err" value="' + esc(p.name || '') + '">') +
+        field('ka-mobile', t('Mobile number'), '<input id="ka-mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0917 123 4567" required aria-describedby="ka-mobile-err" value="' + esc(p.mobile ? showPhone(p.mobile) : '') + '">') +
+        field('ka-where', t('Where is your place?'), '<input id="ka-where" type="text" maxlength="140" placeholder="' + esc(t('e.g. Bajada, near AdDU')) + '" required aria-describedby="ka-where-err">') +
+        '<fieldset class="ka-f ka-types"><legend>' + esc(t('What do you rent out?')) + ' <small>' + esc(t('optional')) + '</small></legend><div class="ka-chips">' +
+          HAVN_ROOM_TYPES.map(function (x) { return '<label class="ka-chip"><input type="checkbox" name="types" value="' + esc(x) + '"><span>' + esc(t(x)) + '</span></label>'; }).join('') +
         '</div></fieldset>' +
-        field('ll-where', t('Where is your place?'), '<input id="ll-where" type="text" maxlength="140" placeholder="' + H.esc(t('e.g. Bajada, near AdDU')) + '" required aria-describedby="ll-where-err">') +
-        '<fieldset class="field"><legend>' + H.esc(t('What do you rent out?')) + opt() + '</legend><div class="chip-wrap">' +
-          HAVN_ROOM_TYPES.map(function (x) { return chipInput('checkbox', 'types', x, t(x), false); }).join('') +
-        '</div></fieldset>' +
-        field('ll-count', t('How many rooms or beds?'), '<input id="ll-count" type="number" inputmode="numeric" min="1" max="999">', true) +
-        field('ll-notes', t('Anything else?'), '<textarea id="ll-notes" rows="3" maxlength="1000" placeholder="' + H.esc(t('Rent, house rules, when rooms are free…')) + '"></textarea>', true) +
         '<input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-        '<p class="fine">' + H.esc(t('We only use your details to contact you about listing your place.')) + '</p>' +
-        '<p class="ll-error" role="alert" hidden></p>' +
+        '<p class="ka-err" role="alert" hidden></p>' +
+        '<button type="submit" class="xb xb-wide ka-send">' + (on ? '<span>' + esc(t('Send')) + '</span>' + H.icon('arrow-right', 'go') : H.icon('message') + '<span>' + esc(t('Send on Messenger')) + '</span>') + '</button>' +
+        '<p class="ka-fine">' + esc(t('We only use your details to contact you about listing your place.')) + '</p>' +
+        '<button type="button" class="ka-no ka-back" data-ka-back>' + esc(t('Back')) + '</button>' +
       '</form>';
   }
+  function doneHtml(v) {
+    return '<h2 id="ka-t" class="ka-bub" tabindex="-1">' + esc(t('Thanks, {name}!', { name: v.name.split(/\s+/)[0] })) + '</h2>' +
+      '<p class="ka-lead">' + esc(t('We got your details. We\'ll get in touch soon at {phone}.', { phone: showPhone(v.mobile).replace(/ /g, '\u00a0') })) + '</p>' +
+      '<div class="ka-btns">' +
+        '<button type="button" class="xb xb-wide" data-ka-close="0">' + esc(t('Done')) + '</button>' +
+        '<a class="ka-no ka-self" href="/list" data-ka-list>' + esc(t('Can\'t wait? List it yourself now')) + '</a>' +
+      '</div>';
+  }
 
-  function values(root) {
-    var f = $('#ll-form', root);
+  function step(name, html, focus) {
+    if (!el) return;
+    el.setAttribute('data-step', name);
+    var said = $('.ka-say', el); if (said) said.classList.remove('on');
+    var body = $('.ka-body', el);
+    body.innerHTML = html;
+    body.classList.remove('ka-in'); body.getBoundingClientRect(); body.classList.add('ka-in');
+    var f = focus ? $(focus, el) : $('#ka-t', el);
+    if (f) f.focus({ preventScroll: true });
+    body.scrollTop = 0;
+  }
+
+  function open(first) {
+    if (el) return;
+    clearTimeout(timer);
+    opener = document.activeElement;
+    el = document.createElement('div');
+    el.className = 'ka';
+    el.setAttribute('data-step', 'ask');
+    el.innerHTML =
+      '<div class="ka-backdrop" data-ka-close="' + REST_CLOSED + '"></div>' +
+      '<div class="ka-card" role="dialog" aria-modal="true" aria-labelledby="ka-t" tabindex="-1">' +
+        '<button type="button" class="ka-x" data-ka-close="' + REST_CLOSED + '" aria-label="' + esc(t('Close')) + '">' + H.icon('x') + '</button>' +
+        stageHtml() + '<div class="ka-body"></div>' +
+      '</div>';
+    document.body.appendChild(el);
+    H.lockScroll(true);
+    document.addEventListener('keydown', onKey);
+    el.getBoundingClientRect(); // start from the closed state so the entrance plays
+    if (first === 'form') toForm(); else step('ask', askHtml());
+    requestAnimationFrame(function () { if (el) el.classList.add('open'); });
+    if (first !== 'form') $('.ka-card', el).focus({ preventScroll: true });
+    startShow();
+    // the other two pictures, so the next steps never wait for them
+    ['peek', 'wave'].forEach(function (k) { new Image().src = KAPI + k + '.webp'; });
+  }
+
+  /* Kapi shows the example rooms one after another (every 3.2 s; a gentle fade with reduced motion) */
+  function startShow() {
+    clearInterval(show);
+    ROOMS.forEach(function (r) { new Image().src = photo(r[2]); });
+    show = setInterval(function () {
+      if (!el || el.getAttribute('data-step') !== 'ask' || document.hidden) return;
+      ex = (ex + 1) % ROOMS.length;
+      var r = ROOMS[ex], win = $('.ka-win', el), cur = $('.ka-ph', win), cap = $('.ka-cap', el);
+      var nx = document.createElement('img');
+      nx.className = 'ka-ph ka-ph-in'; nx.alt = ''; nx.decoding = 'async'; nx.src = photo(r[2]);
+      win.appendChild(nx);
+      nx.getBoundingClientRect();           // from the right edge of the window...
+      nx.classList.remove('ka-ph-in');      // ...into place, while the last room slides out to the left
+      cur.classList.add('ka-ph-out');
+      cap.classList.add('ka-cap-out');
+      setTimeout(function () { cap.innerHTML = capHtml(r); cap.classList.remove('ka-cap-out'); }, 220);
+      setTimeout(function () { if (cur.parentNode) cur.remove(); }, 650);
+    }, 3200);
+  }
+
+  function say(text) {
+    var s = el && $('.ka-say', el); if (!s) return;
+    s.textContent = text;
+    s.classList.remove('on'); s.getBoundingClientRect(); s.classList.add('on');
+    clearTimeout(sayT); sayT = setTimeout(function () { s.classList.remove('on'); }, 2600);
+  }
+  function hop(k) {
+    if (RM || !k) return;
+    k.classList.remove('hopping'); k.getBoundingClientRect(); k.classList.add('hopping');
+  }
+  // A burst of confetti in ECStay's colours from where Kapi stands (the one celebration: a Keeper reached us)
+  function confetti(n) {
+    var box = el && $('.ka-cf', el); if (!box || RM) return;
+    var cols = ['#1D3F35', '#B98B4E', '#E2B04B', '#33624F', '#9EBFAF', '#F2A08C'], h = '';
+    for (var i = 0; i < n; i++) {
+      var a = (Math.random() * 300 - 150) * Math.PI / 180, d = 90 + Math.random() * 120;
+      h += '<i style="--x:' + Math.round(Math.sin(a) * d) + 'px;--y:' + Math.round(-Math.abs(Math.cos(a)) * d * .9 - 20) + 'px;--r:' + Math.round(Math.random() * 540 - 270) + 'deg;' +
+        'background:' + cols[i % cols.length] + ';animation-delay:' + (Math.random() * .12).toFixed(2) + 's' + (i % 3 ? '' : ';border-radius:50%') + '"></i>';
+    }
+    box.innerHTML = h;
+    setTimeout(function () { if (box) box.innerHTML = ''; }, 1900);
+  }
+
+  function toForm() {
+    var E = window.ECS;
+    step('form', formHtml(), '#ka-name');
+    $('.ka-peek', el).style.setProperty('--p', 0);
+    if (E && E.user && E.profile) E.profile().then(function (p) {
+      if (!el || !p) return;
+      var n = $('#ka-name', el), m = $('#ka-mobile', el);
+      if (n && !n.value && p.full_name) n.value = p.full_name;
+      if (m && !m.value && p.mobile) m.value = showPhone(p.mobile);
+      progress();
+    }).catch(function () {});
+    var form = $('.ka-form', el);
+    form.addEventListener('input', function (e) {
+      if (e.target.getAttribute('aria-invalid') === 'true') setErr(e.target.id, '');
+      progress();
+    });
+    form.addEventListener('submit', submit);
+  }
+  // Kapi rises over the form as the three answers come in (assistantly's quiz does this with its unicorn)
+  function progress() {
+    if (!el) return;
+    var v = values(), n = (v.name.length >= 2) + !!v.mobile + (v.where.length >= 2);
+    $('.ka-peek', el).style.setProperty('--p', n / 3);
+  }
+  function values() {
+    var f = $('.ka-form', el);
     return {
-      name: $('#ll-name', f).value.trim(),
-      phoneRaw: $('#ll-phone', f).value.trim(),
-      phone: cleanPhone($('#ll-phone', f).value),
-      reach: ($('input[name="reach"]:checked', f) || {}).value || 'Either',
-      where: $('#ll-where', f).value.trim(),
+      name: $('#ka-name', f).value.trim().replace(/\s+/g, ' '),
+      mobile: cleanMobile($('#ka-mobile', f).value),
+      where: $('#ka-where', f).value.trim(),
       types: Array.prototype.map.call(f.querySelectorAll('input[name="types"]:checked'), function (i) { return i.value; }),
-      count: $('#ll-count', f).value.trim(),
-      notes: $('#ll-notes', f).value.trim(),
       bot: $('.hp', f).checked,
     };
   }
-
-  function setErr(root, id, msg) {
-    var input = $('#' + id, root), err = $('#' + id + '-err', root);
+  function setErr(id, msg) {
+    var input = $('#' + id, el), err = $('#' + id + '-err', el);
+    if (!input || !err) return;
     input.setAttribute('aria-invalid', msg ? 'true' : 'false');
     err.textContent = msg || '';
     err.hidden = !msg;
   }
-  function validate(root, v) {
-    var bad = [];
-    setErr(root, 'll-name', v.name ? '' : t('Please enter your name.')); if (!v.name) bad.push('ll-name');
-    setErr(root, 'll-phone', v.phone ? '' : t('Please enter a mobile number like 0917 123 4567.')); if (!v.phone) bad.push('ll-phone');
-    setErr(root, 'll-where', v.where ? '' : t('Please tell us where your place is.')); if (!v.where) bad.push('ll-where');
-    return bad.length ? $('#' + bad[0], root) : null;
+  function lead(v) {
+    return 'Keeper lead from the pop-up on ' + location.pathname + '.\nWhere: ' + v.where +
+      (v.types.length ? '\nRents out: ' + v.types.join(', ') : '') + '\nSite language: ' + (window.HAVN_I18N ? HAVN_I18N.get() : 'en');
   }
-
-  function summary(v) {
-    return t('Hi ECStay! I\'d like to list my boarding house.') + '\n' +
-      'Name: ' + v.name + '\nMobile: ' + showPhone(v.phone) + ' (' + v.reach + ')\nWhere: ' + v.where +
-      (v.types.length ? '\nRents out: ' + v.types.join(', ') : '') +
-      (v.count ? '\nRooms or beds: ' + v.count : '') +
-      (v.notes ? '\nNotes: ' + v.notes : '');
-  }
-
-  function send(v) {
-    var ctl = window.AbortController ? new AbortController() : null;
-    var stop = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
-    var body = {
-      access_key: C.landlordFormKey,
-      subject: 'New Keeper: ' + v.name + ' (' + v.where + ')',
-      from_name: 'ECStay website',
-      botcheck: false,
-      'Name': v.name,
-      'Mobile': showPhone(v.phone),
-      'Best way to reach': v.reach,
-      'Where': v.where,
-      'Rents out': v.types.join(', ') || '-',
-      'Rooms or beds': v.count || '-',
-      'Notes': v.notes || '-',
-      'Site language': HAVN_I18N.get(),
-    };
-    return fetch('https://api.web3forms.com/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(body),
-      signal: ctl ? ctl.signal : undefined,
-    }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok || !j.success) throw new Error((j && j.message) || 'HTTP ' + r.status);
-      });
-    }).then(function () { clearTimeout(stop); }, function (e) { clearTimeout(stop); throw e; });
-  }
-
-  function done(root, v) {
-    H.store.set(SENT_KEY, true);
-    var first = v.name.split(/\s+/)[0];
-    $('.dlg-body', root).innerHTML =
-      '<div class="ll-done">' +
-        '<span class="ll-done-ic" aria-hidden="true">' + H.icon('check') + '</span>' +
-        '<h3 tabindex="-1">' + H.esc(t('Thanks, {name}!', { name: first })) + '</h3>' +
-        '<p>' + H.esc(t('We got your details. We\'ll get in touch soon at {phone}.', { phone: showPhone(v.phone) })) + '</p>' +
-      '</div>';
-    $('.dlg-foot', root).innerHTML = '<button type="button" class="btn btn-primary btn-block" data-close>' + H.esc(t('Back to rooms')) + '</button>';
-    $('.ll-done h3', root).focus();
-  }
-
-  L.open = function () {
-    closeAsk(REST_CLOSED, true);
-    if (dlg) return;
-    var hasKey = !!C.landlordFormKey;
-    dlg = H.dialog({
-      title: t('List your boarding house'),
-      className: 'sheet landlord',
-      body: formHtml(),
-      foot: '<button type="submit" form="ll-form" class="btn btn-primary btn-block" data-ll-send>' +
-        (hasKey ? '<span>' + H.esc(t('Send')) + '</span>' : H.icon('message') + '<span>' + H.esc(t('Send on Messenger')) + '</span>') + '</button>',
-      focus: '#ll-name',
-      onClose: function () { dlg = null; },
-    });
-    var root = dlg.el, form = $('#ll-form', root), btn = $('[data-ll-send]', root), errBox = $('.ll-error', root);
-
-    form.addEventListener('input', function (e) {
-      if (e.target.getAttribute('aria-invalid') === 'true') setErr(root, e.target.id, '');
-    });
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (btn.disabled) return;
-      errBox.hidden = true;
-      var v = values(root);
-      var bad = validate(root, v);
-      if (bad) { bad.focus(); return; }
-      if (v.bot) { done(root, v); return; }
-      if (!hasKey) {
-        // Not connected to email yet: hand the details to Messenger, honestly.
-        var text = summary(v);
-        H.copy(text);
-        window.open(H.messengerUrl(text), '_blank', 'noopener');
-        H.toast(t('Message copied. Paste it in Messenger.'));
-        dlg.close();
-        return;
-      }
-      btn.disabled = true;
-      btn.setAttribute('aria-busy', 'true');
-      $('span', btn).textContent = t('Sending…');
-      send(v).then(function () { done(root, v); }, function () {
-        btn.disabled = false;
-        btn.removeAttribute('aria-busy');
+  function submit(e) {
+    e.preventDefault();
+    if (sending) return;
+    var v = values(), err = $('.ka-err', el), btn = $('.ka-send', el), bad = [];
+    err.hidden = true;
+    setErr('ka-name', v.name.length >= 2 ? '' : t('Please enter your name.')); if (v.name.length < 2) bad.push('ka-name');
+    setErr('ka-mobile', v.mobile ? '' : t('Please enter a mobile number like 0917 123 4567.')); if (!v.mobile) bad.push('ka-mobile');
+    setErr('ka-where', v.where.length >= 2 ? '' : t('Please tell us where your place is.')); if (v.where.length < 2) bad.push('ka-where');
+    if (bad.length) { $('#' + bad[0], el).focus(); hop($('.ka-peek .ka-hop', el)); return; }
+    if (v.bot) { done(v); return; }
+    var E = window.ECS;
+    if (!(E && E.enabled())) {
+      // Accounts are off: hand the details to Messenger, honestly.
+      var text = t('Hi ECStay! I\'d like to list my boarding house.') + '\nName: ' + v.name + '\nMobile: ' + showPhone(v.mobile) + '\n' + lead(v);
+      H.copy(text);
+      window.open(H.messengerUrl(text), '_blank', 'noopener');
+      H.toast(t('Message copied. Paste it in Messenger.'));
+      close(REST_RENTER);
+      return;
+    }
+    sending = true;
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    $('span', btn).textContent = t('Sending…');
+    E.sendContact({ name: v.name.slice(0, 80), email: null, mobile: v.mobile, topic: 'partner', message: lead(v).slice(0, 3000) })
+      .then(function () { sending = false; done(v); }, function () {
+        sending = false;
+        if (!el) return;
+        btn.disabled = false; btn.removeAttribute('aria-busy');
         $('span', btn).textContent = t('Send');
-        errBox.textContent = t('Could not send. Check your connection and try again.') + (PHONE ? ' ' + t('You can also call or text us at {phone}.', { phone: PHONE }) : '');
-        errBox.hidden = false;
+        err.textContent = t('Could not send. Check your connection and try again.') + (PHONE ? ' ' + t('You can also call or text us at {phone}.', { phone: PHONE }) : '');
+        err.hidden = false;
       });
-    });
+  }
+  function done(v) {
+    H.store.set(SENT_KEY, true);
+    step('done', doneHtml(v));
+    setTimeout(function () { confetti(34); }, RM ? 0 : 260);
+  }
+
+  function onKey(e) {
+    if (!el) return;
+    var card = $('.ka-card', el);
+    if (e.key === 'Escape') { e.preventDefault(); close(REST_CLOSED); }
+    else if (e.key === 'Tab' && document.activeElement === card) {
+      e.preventDefault();
+      var f = card.querySelectorAll('a[href], button:not([disabled]), input:not(.hp)');
+      f[e.shiftKey ? f.length - 1 : 0].focus();
+    } else if (e.key === 'Tab') H.trap(e, card);
+  }
+  function close(days, keepFocus) {
+    clearTimeout(timer); clearInterval(show); clearTimeout(sayT);
+    if (days) rest(days);
+    if (!el) return;
+    var x = el; el = null; sending = false;
+    document.removeEventListener('keydown', onKey);
+    H.lockScroll(false);
+    x.classList.add('closing');
+    x.classList.remove('open');
+    setTimeout(function () { x.remove(); }, 240);
+    if (!keepFocus && opener && opener.focus) opener.focus({ preventScroll: true });
+  }
+
+  L.showAsk = function () { open('ask'); };
+  // The form straight away (a "List your place" button when accounts are off)
+  L.open = function () { open('form'); };
+  L.startAsk = function () {
+    checkKeeper();
+    if (!due()) return;
+    // Fetch Kapi and the first room early so nothing lands empty.
+    setTimeout(function () { if (due()) { new Image().src = KAPI + 'hold.webp'; new Image().src = photo(ROOMS[0][2]); } }, Math.max(0, ASK_DELAY - 6000));
+    timer = setTimeout(function tick() {
+      if (!due()) return;
+      if (canShow()) open('ask'); else timer = setTimeout(tick, 3000);
+    }, ASK_DELAY);
   };
 
   document.addEventListener('click', function (e) {
-    var g = e.target.closest('[data-ll-go]');
-    if (g && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); closeAsk(REST_RENTER, true); App.go('/list'); return; }
-    var a = e.target.closest('[data-ll-open]');
-    if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); L.open(); return; }
-    var x = e.target.closest('[data-ll-close]');
-    if (x) closeAsk(+x.getAttribute('data-ll-close'));
+    if (e.target.closest('[data-ll-open]') && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); L.open(); return; }
+    if (!el || !el.contains(e.target)) return;
+    if (e.target.closest('[data-ka-yes]')) { toForm(); return; }
+    if (e.target.closest('[data-ka-back]')) { step('ask', askHtml()); return; }
+    var go = e.target.closest('[data-ka-list]');
+    if (go && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); close(0, true); App.go('/list'); return; }
+    var k = e.target.closest('[data-ka-poke]');
+    if (k) { hop(k); say(t(LINES[line++ % LINES.length])); return; }
+    var x = e.target.closest('[data-ka-close]');
+    if (x) close(+x.getAttribute('data-ka-close'));
   });
 })();

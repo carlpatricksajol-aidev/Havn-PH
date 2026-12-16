@@ -906,7 +906,11 @@
     var a = function (href, label) { return '<a href="' + href + '" data-link>' + H.esc(t(label)) + '</a>'; };
     // The organic redo (Carl, 16 Dec 2026): evergreen, rounded on top, Kapi asleep on its edge (tiny Kapi, resting).
     return '<footer class="foot foot2 foot3">' +
-      (window.Kapi2 ? '<span class="foot3-kapi" aria-hidden="true">' + Kapi2({ pose: 'sleep' }) + '</span>' : '') +
+      // Kapi asleep on the footer's edge; a tap wakes him for a line (assistantly's footer unicorn, Carl 16 Dec 2026)
+      (window.Kapi3 ? '<span class="foot3-kapi" aria-hidden="true"><span class="k3-box" data-k3-rise data-k3-tap data-k3-wake data-k3-cf data-k3-lines="' +
+          H.esc(['Zzz… oh! Hi there!', 'Psst… every room here shows its price.', 'Visit the room before you pay. Always.', 'Have rooms to rent? Listing one place is free.', 'Okay… back to my nap.'].join('|')) + '">' +
+          '<span class="k3-hop">' + Kapi3.img('sleep', 'k3-sleep') + Kapi3.img('awake', 'k3-awake') + '</span></span></span>'
+        : window.Kapi2 ? '<span class="foot3-kapi" aria-hidden="true">' + Kapi2({ pose: 'sleep' }) + '</span>' : '') +
       '<div class="foot-in">' +
         '<nav class="foot-cols" aria-label="' + H.esc(t('Site')) + '">' +
           '<div>' + a('/about', 'About') + a('/help', 'Help') + a('/contact', 'Contact') +
@@ -1036,12 +1040,22 @@
         }
         // the pages' own icons and Kapi (pages.js marks where: <i data-duo="name">, <span data-kapi>)
         $$('[data-duo]', inner).forEach(function (el) { el.outerHTML = H.duo(el.getAttribute('data-duo')); });
-        $$('[data-kapi]', inner).forEach(function (el) { el.setAttribute('aria-hidden', 'true'); el.innerHTML = window.Scene && Scene.kapi ? Scene.kapi(true) : ''; });
+        $$('[data-kapi]', inner).forEach(function (el) {
+          el.setAttribute('aria-hidden', 'true');
+          // Kapi in 3D waves; a tap makes him hop and say a line (Carl, 16 Dec 2026)
+          el.innerHTML = window.Kapi3 ? '<span class="k3-box" data-k3-tap data-k3-lines="' + H.esc(['I\'m Kapi. I\'ll help you find a room.', 'Tip: visit the room before you pay.', 'Saving rooms needs no account.'].join('|')) + '"><span class="k3-hop">' + Kapi3.img('wave') + '</span></span>'
+            : window.Scene && Scene.kapi ? Scene.kapi(true) : '';
+        });
         if (arg === 'contact') HostView.contactForm($('.doc-form', inner));
         var planSlot = $('[data-street-plan]', inner); if (planSlot && window.HomeView && HomeView.streetPlan) planSlot.innerHTML = HomeView.streetPlan();
         meta(P.title, P.description, false);
         var hash = location.hash && document.getElementById(location.hash.slice(1));
         window.scrollTo(0, hash ? hash.getBoundingClientRect().top + window.scrollY - 90 : 0);
+        // About: its blocks rise in one after another as they scroll into view (Carl, 16 Dec 2026, after assistantly.com)
+        if (arg === 'about' && window.Scene && Scene.reveal) {
+          $$('.ab-top > *, .ab-two > section, .doc-about > h2, .ab-pledge > div, .ab-meet', inner).forEach(function (el) { el.setAttribute('data-rv', ''); });
+          Scene.reveal(inner);
+        }
         return;
       }
     }

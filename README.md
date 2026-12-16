@@ -42,7 +42,7 @@ The button opens Messenger (`m.me/<messenger>` from `HAVN_CONFIG` in `data.js`) 
 Two settings in `HAVN_CONFIG` (`data.js`):
 
 - `phone`: the number landlords can call or text, written the way it should be shown (`'0917 123 4567'`). Empty hides the Call / Text buttons.
-- `landlordFormKey`: where the form answers go. At web3forms.com, type the email that should receive them; the key is emailed to it. Paste it here. Each form arrives as an email titled "New landlord: <name> (<place>)". Empty = the form opens Messenger with the details filled in instead.
+- The Keeper pop-up (`assets/js/landlord.js`) saves a Keeper's name, mobile number and place to `contact_messages` (topic `partner`), like the contact form: the team gets the usual email and sees it in the admin desk with a Call button. With accounts off it hands the details to Messenger instead.
 
 ## Run locally
 

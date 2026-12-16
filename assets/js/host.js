@@ -170,6 +170,11 @@
     });
   };
   function bindLanding(host) {
+    // its parts rise in one after another as they scroll into view (Carl, 16 Dec 2026, after assistantly.com)
+    if (window.Scene && Scene.reveal) requestAnimationFrame(function () {
+      $$('.kb-sec > h2, .kb-why > li, .kb-steps > li, .kb-plans > *, .kb-faq > .kb-qa, .kb-end > :not(h2)', host).forEach(function (el) { el.setAttribute('data-rv', ''); });
+      Scene.reveal(host);
+    });
     var sel = $('#kb-school', host), txt = $('#kb-maptxt', host), ring = window.HavnMap && HavnMap.ring ? HavnMap.ring($('#kb-map', host), 15) : null;
     var pick = function () {
       var s = HAVN_SCHOOLS[+sel.value] || HAVN_SCHOOLS[0];

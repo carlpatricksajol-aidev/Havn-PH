@@ -49,7 +49,8 @@
         '<p class="h3-lead">' + esc(t('Boarding houses, bedspaces and studios near your school or work.')) + '</p>' +
         '<form class="h3-find" id="search" role="search" autocomplete="off">' +
           '<div class="h3-seat" aria-hidden="true"><div class="h3-bubble" id="h3-bubble"><span id="h3-say">' + esc(t('Hi! Where do you study or work?')) + '</span></div>' +
-            '<div class="h3-kapi" id="h3-kapi">' + Kapi2({ pose: 'loaf', hat: xmas ? 'santa' : '' }) + '</div></div>' +
+            // Kapi in 3D peeks over the search card, his paws on its edge (assistantly's unicorn, Carl 16 Dec 2026)
+            '<div class="h3-kapi" id="h3-kapi">' + (window.Kapi3 ? '<span class="k3-rise"><span class="k3-lean"><span class="k3-hop">' + Kapi3.img('peek') + '</span></span></span>' : Kapi2({ pose: 'loaf', hat: xmas ? 'santa' : '' })) + '</div></div>' +
           '<svg class="h3-doodle" id="h3-doodle" viewBox="0 0 60 70" aria-hidden="true"><path class="d1" d="M44 3 C56 24 48 46 22 62"/><path class="d2" d="M22 62 l2.5 -12 M22 62 l12 -1.5"/></svg>' +
           '<label class="h3-lbl" for="q">' + esc(t('Where')) + '</label>' +
           '<div class="h3-field">' + H.icon('search') +
@@ -166,9 +167,9 @@
   }
   function whoHtml() {
     return '<section class="h3-sec h3-who" aria-labelledby="hm-who"><div class="h3-head"><h2 id="hm-who">' + esc(t('Which one are you?')) + '</h2></div><div class="h3-wgrid">' +
-      '<a class="h3-wcard" href="#search" data-find><span class="h3-wart" aria-hidden="true">' + Kapi2({ pose: 'sit', hold: 'bag' }) + '</span><b>' + esc(t('I need a room')) + '</b>' +
+      '<a class="h3-wcard" href="#search" data-find><span class="h3-wart" aria-hidden="true">' + (window.Kapi3 ? Kapi3.img('student') : Kapi2({ pose: 'sit', hold: 'bag' })) + '</span><b>' + esc(t('I need a room')) + '</b>' +
         '<span>' + esc(t('Search by school, mall or area, save the ones you like and message the Keeper.')) + '</span><span class="h3-wgo">' + esc(t('Find a room')) + '</span></a>' +
-      '<a class="h3-wcard h3-keeper" href="/list" data-link><span class="h3-wart" aria-hidden="true">' + Kapi2({ pose: 'sit', hold: 'keys', eyes: 'happy' }) + '</span><b>' + esc(t('I have rooms to rent')) + '</b>' +
+      '<a class="h3-wcard h3-keeper" href="/list" data-link><span class="h3-wart" aria-hidden="true">' + (window.Kapi3 ? Kapi3.hold(H.photo('r-191b644f', 640)) : Kapi2({ pose: 'sit', hold: 'keys', eyes: 'happy' })) + '</span><b>' + esc(t('I have rooms to rent')) + '</b>' +
         '<span>' + esc(t('List your boarding house for free. Renters message you, and you answer from your phone.')) + '</span><span class="h3-wgo">' + esc(t('Become a Keeper')) + '</span></a>' +
       '</div></section>';
   }
@@ -204,14 +205,25 @@
     host.innerHTML = '<div class="hm3">' + heroHtml() + (empty || featHtml() + nearHtml()) + whyHtml() + (empty ? '' : kindsHtml()) + whoHtml() + safeHtml() + (empty ? '' : placesHtml()) + '</div>' + api.foot;
     bindHero(host);
     if (FEAT.length) bindDoor(host);
+    reveal(host);
     bindNear(host);
   };
 
   /* ---------------- Behaviour ---------------- */
+  // Each part below the first screen rises in as it scrolls into view, one after another (Carl, 16 Dec 2026, after
+  // assistantly.com: "their smooth scrolling on each section is actually good"). Scene.reveal does the watching.
+  function reveal(host) {
+    if (!(window.Scene && Scene.reveal)) return;
+    $$('.h3-feat > *, .h3-near > *, .h3-why-in > *, .h3-kinds .h3-head, .h3-kgrid > *, .h3-who .h3-head, .h3-wgrid > *, .h3-safe .h3-head, .h3-safe ol > li, .h3-places .h3-head, .h3-pg, .h3-first > *', host)
+      .forEach(function (el) { el.setAttribute('data-rv', ''); });
+    Scene.reveal(host);
+  }
   function bindHero(host) {
     var form = $('#search', host); if (!form) return;
     var q = $('#q', form), sugg = $('#h3-sugg', form), ghost = $('#h3-ghost', form), clear = $('#h3-clear', form);
     var kapi = $('#h3-kapi', form), bubble = $('#h3-bubble', form), say = $('#h3-say', form), doodle = $('#h3-doodle', form);
+    // he peeks up from behind the card once the page (or the door) is open, and leans toward the pointer
+    if (window.Kapi3) { kapi.style.setProperty('--k3-in', document.getElementById('intro') ? '1.5s' : '.35s'); Kapi3.lean($('.k3-lean', kapi), $('.h3-hero', host)); }
     var places = placeList(), shown = api.count({}), sayT = 0, act = -1, list = [];
     var talk = function (html, ms) {
       clearTimeout(sayT); bubble.classList.add('out');
@@ -220,6 +232,7 @@
     var look = function (x, y) { var g = $('.kp-look', kapi); if (g) { g.style.setProperty('--lx', x + 'px'); g.style.setProperty('--ly', y + 'px'); } };
     var cheer = function () {
       if (RM.matches) return;
+      if (window.Kapi3 && $('.k3-hop', kapi)) { Kapi3.hop($('.k3-hop', kapi)); return; }
       kapi.classList.remove('hop', 'happy'); void kapi.offsetWidth; kapi.classList.add('hop', 'happy');
       setTimeout(function () { kapi.classList.remove('hop', 'happy'); }, 1100);
     };
