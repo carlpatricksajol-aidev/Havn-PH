@@ -283,5 +283,23 @@
     if (b && !b.disabled) M.play(b);
   }, { passive: true });
 
+  /* A selection pill that stretches like an inchworm (Code & Chill's nav pill; the organic-web-design skill): its
+     leading edge reaches the new choice first and the trailing edge catches up, so the eye sees where it came from.
+     el = the clipped shape (its colour; a drop-shadow goes on its parent, as a clip-path cuts a box-shadow);
+     to = [left, right] insets in px inside its box; r = corner radius. Reduced motion: it jumps. */
+  var ins = function (e, r) { return 'inset(0 ' + e[1] + 'px 0 ' + e[0] + 'px round ' + r + 'px)'; };
+  M.stretch = function (el, to, r) {
+    if (!el) return;
+    var from = el._at || to; el._at = to;
+    if (RM.matches || !el.animate || (from[0] === to[0] && from[1] === to[1])) { el.style.clipPath = ins(to, r); return; }
+    var right = to[0] > from[0];
+    var mid = right ? [from[0] + (to[0] - from[0]) * .3, to[1]] : [to[0], from[1] + (to[1] - from[1]) * .3];
+    if (el._anim) el._anim.cancel();
+    el.style.clipPath = ins(to, r);
+    el._anim = el.animate([{ clipPath: ins(from, r) }, { clipPath: ins(mid, r), offset: .6 }, { clipPath: ins(to, r) }], { duration: 560, easing: 'cubic-bezier(.23,1,.32,1)' });
+  };
+  // the insets of cell i of n in a box w wide; pw = the pill's own width (0 = the whole cell)
+  M.cell = function (i, n, w, pw) { var c = w / n, a = i * c + (pw ? (c - pw) / 2 : 0), b = pw ? a + pw : (i + 1) * c; return [a, w - b]; };
+
   if (window.AudioContext || window.webkitAudioContext) document.documentElement.classList.add('mo-on');
 })();

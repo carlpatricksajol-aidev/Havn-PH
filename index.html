@@ -61,6 +61,7 @@
   <script src="/assets/js/ui.js" defer></script>
   <script src="/assets/js/motion.js" defer></script>
   <script src="/assets/js/scene.js" defer></script>
+  <script src="/assets/js/kapi2.js" defer></script>
   <script src="/assets/js/accounts.js" defer></script>
   <script src="/assets/js/map.js" defer></script>
   <script src="/assets/js/room.js" defer></script>
@@ -76,6 +77,13 @@
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "@id": "https://www.ecstay.ph/#site", "name": "ECStay", "alternateName": ["EC Stay", "ECStay Davao"], "url": "https://www.ecstay.ph/", "inLanguage": ["en", "tl"], "publisher": {"@id": "https://www.ecstay.ph/#org"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://www.ecstay.ph/rooms?q={search_term_string}"}, "query-input": "required name=search_term_string"}}</script>
 </head>
 <body>
+  <div class="intro" id="intro" aria-hidden="true"><svg class="intro-svg" viewBox="-50 -50 100 100" preserveAspectRatio="xMidYMid slice"><defs><mask id="door-m"><rect x="-60" y="-60" width="120" height="120" fill="#fff"/><path class="intro-hole" d="M-4 6 L-4 -1 A4 4 0 0 1 4 -1 L4 6 Z" fill="#000"/></mask></defs><rect x="-60" y="-60" width="120" height="120" fill="#1D3F35" mask="url(#door-m)"/></svg><img class="intro-mark" src="/assets/brand/ecstay-mark-light.svg" alt=""></div>
+  <script>/* The door opens (Carl, 16 Dec 2026): once a visit, on the home page only; any tap, key or scroll skips it; none with reduced motion. */
+  (function () { var i = document.getElementById('intro'), gone = function () { if (i.parentNode) i.parentNode.removeChild(i); };
+    try { if (location.pathname !== '/' || sessionStorage.getItem('ecs-door') || matchMedia('(prefers-reduced-motion: reduce)').matches) return gone(); } catch (e) { return gone(); }
+    var end = function () { if (!i.parentNode) return; i.classList.add('done'); setTimeout(gone, 220); try { sessionStorage.setItem('ecs-door', '1'); } catch (e) {} };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { addEventListener(t, end, { once: true, passive: true }); });
+    setTimeout(function () { i.classList.add('opening'); }, 380); setTimeout(end, 1480); })();</script>
   <div class="intro-screen" aria-hidden="true">
     <div class="intro-mark">
       <svg class="intro-ring" viewBox="0 0 120 120" focusable="false"><circle cx="60" cy="60" r="56" pathLength="1"/></svg>

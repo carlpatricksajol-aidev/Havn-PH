@@ -72,6 +72,8 @@
         '<button type="button" class="ll-ask-x" data-ll-close="' + REST_CLOSED + '" aria-label="' + H.esc(t('Close')) + '">' + H.icon('x') + '</button>' +
         '<div class="ll-ask-media" aria-hidden="true"><div class="ll-ask-kv"></div><span class="ll-ask-ex">' + H.esc(t('Example listing')) + '</span></div>' +
         '<div class="ll-ask-body">' +
+          // the renter-or-Keeper question, asked by Kapi holding the keys, sitting on the edge of the words (Carl 16 Dec 2026)
+          (window.Kapi2 ? '<span class="ll-ask-kapi" aria-hidden="true">' + Kapi2({ pose: 'sit', hold: 'keys', eyes: 'happy' }) + '</span>' : '') +
           '<h2 id="ll-ask-t">' + H.esc(t('Do you own a boarding house?')) + '</h2>' +
           '<p id="ll-ask-s" class="ll-ask-lead">' + H.esc(t('ECStay helps students and young workers in Davao find rooms by school, budget and room type. Add yours.')) + '</p>' +
           '<ul class="ll-ask-points">' +
@@ -122,6 +124,7 @@
     setTimeout(function () { el.remove(); }, 220);
     if (!keepFocus && opener && opener.focus) opener.focus({ preventScroll: true });
   }
+  L.showAsk = function () { showAsk(); };
   L.startAsk = function () {
     checkKeeper();
     if (!due()) return;

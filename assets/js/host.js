@@ -113,6 +113,7 @@
             '<p class="kb-lead">' + esc(t('Students and workers near your place find you, message you, and move in.')) + '</p>' +
             startCta('kb-btn-lg') +
             '<p class="kb-fine">' + esc(t('Free to list. No card needed. About 10 minutes.')) + '</p>' +
+            kapiSays(t('Free to list. The rent is all yours.'), { pose: 'sit', hold: 'keys', eyes: 'happy', flip: true }) +
           '</div>' +
           '<div class="kb-mapcard">' +
             '<label class="kb-pick"><span>' + esc(t('Where do renters look?')) + '</span>' +
@@ -197,13 +198,24 @@
       '<span class="lg-bar" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i' + (i <= step ? ' class="on"' : '') + '></i>'; }).join('') + '</span></div>';
   }
   function authShell(keeper, step, cls, back) {
+    // Kapi peeks over the box (the organic redo, Carl 16 Dec 2026): his line says what this step wants; on the code
+    // step his eyes follow the box being typed in, and he smiles when all six digits are in.
     return '<div class="lg' + (cls ? ' ' + cls : '') + '"><div class="lg-box">' +
+        (window.Kapi2 ? '<div class="lg-kapi" aria-hidden="true"><div class="lg-bubble"><span></span></div>' + Kapi2({ pose: 'peek' }) + '</div>' : '') +
         '<header class="lg-head">' + (back ? '<button type="button" class="lg-x" data-auth-leave aria-label="' + esc(t('Back')) + '">' + H.icon('arrow-left') + '</button>' : '') +
           '<h1 class="lg-title"></h1></header>' +
         (keeper ? authSteps(step) : '') +
         '<div class="lg-body" aria-live="polite"></div>' +
       '</div></div>';
   }
+  // Kapi's line over the box (decoration: the same words are on the page).
+  function authSay(host, words, mood) {
+    var k = $('.lg-kapi', host); if (!k) return;
+    var sp = $('.lg-bubble span', k); sp.textContent = words;
+    k.classList.remove('say'); void k.offsetWidth; k.classList.add('say');
+    k.classList.toggle('happy', mood === 'happy');
+  }
+  function authLook(host, x, y) { var g = $('.lg-kapi .kp-look', host); if (g) { g.style.setProperty('--lx', x + 'px'); g.style.setProperty('--ly', y + 'px'); } }
   // The title in the bar, and what the arrow beside it does on this step (with its name for screen readers).
   function authHead(host, title, back, label) {
     $('.lg-title', host).textContent = title;
@@ -236,6 +248,7 @@
     function stepEmail() {
       clearInterval(timer);
       authHead(host, t('Log in or sign up'), null, t('Back'));
+      authSay(host, t('Hi! No password here: we send you a 6-digit code.'));
       // Airbnb's order: the box and its button first, then "or" and the other ways in.
       card.innerHTML =
         '<h2 class="lg-h2">' + esc(t('Welcome to ECStay')) + '</h2>' +
@@ -280,7 +293,16 @@
           '<button type="submit" class="lg-btn">' + esc(t('Continue')) + '</button>' +
         '</form>' +
         '<p class="lg-resend"><button type="button" class="lg-link" data-resend disabled></button></p>';
+      authSay(host, t(byText ? 'Type the 6 digits from the text.' : 'Type the 6 digits from the email.'));
       var boxes = $$('.lg-otp input', card), f = $('form', card), e = $('.lg-err', card), rs = $('[data-resend]', card);
+      // the boxes show done / current / empty, and Kapi's eyes follow the one being typed in
+      var paint = function () {
+        var at = -1; boxes.forEach(function (b, i) { if (document.activeElement === b) at = i; b.classList.toggle('done', !!b.value); b.classList.toggle('now', document.activeElement === b); });
+        if (at > -1) authLook(host, -2.2 + at * .5, 2.2);
+        var full = boxes.every(function (b) { return !!b.value; });
+        var k = $('.lg-kapi', host); if (k) k.classList.toggle('happy', full);
+      };
+      boxes.forEach(function (b) { ['focus', 'input', 'blur'].forEach(function (ev) { b.addEventListener(ev, function () { setTimeout(paint, 0); }); }); });
       var left = 30;
       function tick() { rs.disabled = left > 0; rs.textContent = left > 0 ? t('Send a new code in {n}s', { n: left }) : t('Send a new code'); left--; if (left < -1) clearInterval(timer); }
       clearInterval(timer); timer = setInterval(tick, 1000); tick();
@@ -492,6 +514,12 @@
 
   /* ---- Pieces the Keeper's screens share: a heading with a line under it, a section, a status with its dot ---- */
   function hzHead(title, line) { return '<header class="hz-head"><h1>' + esc(title) + '</h1>' + (line ? '<p>' + line + '</p>' : '') + '</header>'; }
+  /* Kapi beside a greeting with the one line that matters most right now (the organic redo, Carl 16 Dec 2026; the
+     research's "a greeting that carries news"). Decoration: the same facts are on the page, so screen readers skip it. */
+  function kapiSays(line, o) {
+    if (!window.Kapi2) return '';
+    return '<div class="kpz" aria-hidden="true">' + (line ? '<div class="kpz-say">' + esc(line) + '</div>' : '') + Kapi2(o || { pose: 'sit', hold: 'keys' }) + '</div>';
+  }
   function hzSec(title, inner, more, id) {
     return '<section class="hz-sec"><div class="hz-sec-h"><h2' + (id ? ' id="' + id + '"' : '') + '>' + esc(title) + '</h2>' + (more || '') + '</div>' + inner + '</section>';
   }
@@ -526,7 +554,8 @@
     var what = { place: 'The name, the type of place and who can stay', location: 'The barangay, the street and a pin on the map', rooms: 'Each kind of room with its monthly price, advance and deposit',
       amenities: 'What renters get, the curfew and visitors', photos: 'At least 5 photos of the place', contact: 'Your mobile number, then a last look before you send it' };
     var prep = ['At least 5 recent photos of the rooms, the CR and the outside', 'Monthly price for each room type, plus advance and deposit', 'The exact location, so renters see the walk to school or work', 'A mobile number where renters can reach you'];
-    return hzHead(t('Your first listing'), esc(t('You have no listing yet. Add your place in six short steps, about 10 minutes. It saves as you type, so you can stop and come back.'))) +
+    return '<div class="hz-first">' + hzHead(t('Your first listing'), esc(t('You have no listing yet. Add your place in six short steps, about 10 minutes. It saves as you type, so you can stop and come back.'))) +
+      kapiSays('', { pose: 'sit', hold: 'keys', eyes: 'happy' }) + '</div>' +
       '<a class="hz-btn hz-btn-main hz-btn-lg hz-start" href="/host/new" data-link>' + H.icon('plus') + '<span>' + esc(t('Add your boarding house')) + '</span></a>' +
       '<div class="hz-two">' +
         hzSec(t('The six steps'), '<ol class="hz-steps">' + ECS.STEPS.map(function (s, i) {
@@ -592,7 +621,9 @@
     var acct = [paid ? t('{plan} plan', { plan: planName(paid) }) : t('Free plan')].concat(ownPlaces(d.ls).length ? [idLine()] : [], d.p.mobile ? [] : [t('Add your mobile number')]).join(' · ');
     var wrote = 0; Object.keys(d.per).forEach(function (k) { wrote += d.per[k].msgs || 0; });
     var one = function (x, a, b) { return x === 1 ? t(a) : t(b, { n: numf(x) }); };
-    return '<header class="hz-hi"><h1>' + esc(firstName ? t('Hi {name}', { name: firstName }) : t('Hi')) + '</h1><p>' + esc(t('What do you want to do?')) + '</p></header>' +
+    var kLine = n ? (n === 1 ? t('1 renter is waiting for your answer!') : t('{n} renters are waiting for your answer!', { n: n })) : freeLine(d.ls) || placesLine(d.ls) || t('Let\'s add your place.');
+    return '<header class="hz-hi hz-hi-k"><div class="hz-hi-t"><h1>' + esc(firstName ? t('Hi {name}', { name: firstName }) : t('Hi')) + '</h1><p>' + esc(t('What do you want to do?')) + '</p></div>' +
+        kapiSays(kLine, { pose: 'sit', hold: 'keys', eyes: n ? 'open' : 'happy' }) + '</header>' +
       '<ul class="hz-jobs">' +
         job('answer', 'chat-circle-dots', t('Answer renters'), answer, n) +
         job('rooms', 'bed', t('Rooms free'), freeLine(d.ls) || t('Shows once a place is live')) +
@@ -820,8 +851,10 @@
     var rooms = saved.slice(0, SAVED).map(function (l) { return App.cardHtml(l, false, { single: true }); }).join('');
     var row = function (label, val) { return '<div><dt>' + esc(t(label)) + '</dt><dd' + (val ? '' : ' class="none"') + '>' + esc(val || t('Not added yet')) + '</dd></div>'; };
     var who = [name, mail].filter(Boolean).join(', ');
-    return '<header class="ya-head"><h1>' + esc(t('Your account')) + '</h1>' +
-        (who ? '<p>' + esc(who) + '</p>' : '') + '</header>' +
+    var rLine = fresh ? (fresh === 1 ? t('A Keeper wrote back to you!') : t('{n} Keepers wrote back to you!', { n: fresh })) :
+      d.rt.length ? t('Waiting for a Keeper to answer.') : saved.length ? t('Message a Keeper about a room you saved.') : t('Find a room near your school or work.');
+    return '<header class="ya-head ya-head-k"><div><h1>' + esc(t('Your account')) + '</h1>' +
+        (who ? '<p>' + esc(who) + '</p>' : '') + '</div>' + kapiSays(rLine, { pose: 'sit', hold: 'bag', eyes: fresh ? 'happy' : 'open' }) + '</header>' +
       '<section class="ya-sec"><div class="ya-sec-h"><h2>' + esc(t('Rooms you asked about')) +
           (fresh ? ' <span class="ya-new">' + esc(fresh === 1 ? t('1 new message') : t('{n} new messages', { n: fresh })) + '</span>' : '') + '</h2>' +
         (d.rt.length ? '<a class="ya-more" href="/messages" data-link>' + esc(t('All messages')) + '</a>' : '') + '</div>' +
@@ -1065,7 +1098,7 @@
             '</form>' +
             (welcome ? '<p class="lg-legal">' + esc(t('Signed in as {email}', { email: p.email || ECS.who(user) })) + ' · <button type="button" class="btn-link" data-signout>' + esc(t('Log out')) + '</button></p>' : '') +
             '';
-        host.innerHTML = HV.demoBar() + authShell(keeper, 1, 'lg-details', false); $('.lg-body', host).innerHTML = form; authHead(host, t('A few details first'));
+        host.innerHTML = HV.demoBar() + authShell(keeper, 1, 'lg-details', false); $('.lg-body', host).innerHTML = form; authHead(host, t('A few details first')); authSay(host, t('Almost there: your name and mobile, so renters know who they are talking to.'));
         var f = $('form', host), e = $('.field-err', f);
         f.addEventListener('submit', function (ev) {
           ev.preventDefault();

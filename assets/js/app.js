@@ -471,6 +471,7 @@
    * Hidden where a page has its own bar or its own way back: a room page, the listing editor, the inbox, sign-in, and
    * the Keeper home with the pages opened from it (your details, plans, the ID check, Keeper standards and Help opened
    * from there), which lead back to it from the top (Carl, 10 Dec 2026, "go with B": no menu bar on the Keeper side). */
+  var navPillAt = null;
   function renderNav() {
     var nav = $('#bottom-nav');
     var savedN = H.saved.count();
@@ -489,6 +490,19 @@
         '<button type="button" data-tab="saved" aria-pressed="' + (tab === 'saved') + '">' + ni('heart') + '<span>' + H.esc(t('Saved')) + '</span>' + (savedN ? '<b class="count">' + savedN + '</b>' : '') + '</button>');
     nav.classList.remove('three');
     nav.classList.toggle('is-keeper', keeperPage);
+    // The green bubble behind the open tab stretches from the last one (an inchworm: Motion.stretch).
+    var items = Array.prototype.slice.call(nav.children), on = -1;
+    items.forEach(function (c, i) { if (c.getAttribute('aria-pressed') === 'true' || c.getAttribute('aria-current') === 'page') on = i; });
+    var pill = document.createElement('span'); pill.className = 'nav-pill'; pill.setAttribute('aria-hidden', 'true'); pill.innerHTML = '<i></i>';
+    nav.insertBefore(pill, nav.firstChild);
+    if (on < 0) pill.hidden = true;
+    else requestAnimationFrame(function () {
+      var w = pill.clientWidth, pi = pill.firstChild; if (!w) return;
+      var to = window.Motion && Motion.cell ? Motion.cell(on, items.length, w, 58) : null; if (!to) return;
+      pi._at = navPillAt && navPillAt.w === w ? navPillAt.at : null;
+      if (Motion.stretch) Motion.stretch(pi, to, 17); else pi.style.clipPath = 'inset(0 ' + to[1] + 'px 0 ' + to[0] + 'px round 17px)';
+      navPillAt = { w: w, at: to };
+    });
     // From a page (Help, Keeper standards, an account page) Rooms, Map and Saved open the rooms list. The bar's own
     // click handler only switches a list that is already open, so on a page Rooms and Map did nothing and Saved
     // threw an error: here Rooms and Map go to the list after that handler has set list or map, and Saved is a link.
@@ -891,8 +905,9 @@
 
   function footHtml() {
     var a = function (href, label) { return '<a href="' + href + '" data-link>' + H.esc(t(label)) + '</a>'; };
-    // Plain, the Airbnb way (Carl, 10 Dec 2026): light, the links in columns, no hill and no sleeping Kapi.
-    return '<footer class="foot foot2">' +
+    // The organic redo (Carl, 16 Dec 2026): evergreen, rounded on top, Kapi asleep on its edge (tiny Kapi, resting).
+    return '<footer class="foot foot2 foot3">' +
+      (window.Kapi2 ? '<span class="foot3-kapi" aria-hidden="true">' + Kapi2({ pose: 'sleep' }) + '</span>' : '') +
       '<div class="foot-in">' +
         '<nav class="foot-cols" aria-label="' + H.esc(t('Site')) + '">' +
           '<div>' + a('/about', 'About') + a('/help', 'Help') + a('/contact', 'Contact') +
@@ -902,7 +917,7 @@
           '<div>' + a('/privacy', 'Privacy Notice') + a('/terms', 'Terms of Use') + '</div>' +
         '</nav>' +
         '<div class="foot-bar">' +
-          '<p class="foot-brand"><img src="/assets/brand/ecstay-mark.svg" width="42" height="28" alt=""><span><b class="logo-word">ECStay</b> ' + H.esc(t('Rooms and bedspaces in Davao')) + '</span></p>' +
+          '<p class="foot-brand"><img src="/assets/brand/ecstay-mark-light.svg" width="42" height="28" alt=""><span><b class="logo-word">ECStay</b> ' + H.esc(t('Rooms and bedspaces in Davao')) + '</span></p>' +
           '<p class="foot-copy">© 2026 ECStay · Davao City, Philippines</p>' +
           '<div class="foot-set">' + soundButton() + langButtons('lang-foot') + '</div>' +
         '</div>' +
@@ -940,7 +955,7 @@
   function renderHome() {
     var host = $('#view-home');
     HomeView.render(host, homeApi());
-    bindSearch($('#search', host));
+    if (!HomeView.ownSearch) bindSearch($('#search', host));
     // Header search button shows once the hero search has scrolled away.
     if (findObs) findObs.disconnect();
     var hdr = $('#site-header');
