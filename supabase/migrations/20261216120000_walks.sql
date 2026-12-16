@@ -1,7 +1,9 @@
 -- Walking times along the streets, saved with each listing (Carl, 16 Dec 2026: the walk to school should "follow
 -- roads ... to be more truthful"; then "go ahead with the card fix, show me the database change").
 --
--- PENDING: not applied. Apply only with Carl's go.
+-- APPLIED 16 Dec 2026 with Carl's go ("apply the database change"), through the Management API, as one transaction.
+-- Checked right after (look-only): walks is jsonb with its shape check; the 20 live sample rooms have their walks (150
+-- in all); listings_walks_guard is on; listings_public has 24 columns, walks last, and a visitor reads it.
 --
 -- Today every card works its walking minutes out from the straight distance (plus 30%). Of the 17 sample rooms near a
 -- school only 1 card had the minutes the walk along the streets takes, and Ma-a Road Rooms, across the Davao River from
