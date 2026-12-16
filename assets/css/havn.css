@@ -9877,3 +9877,7 @@ html, body { background: var(--o-bg); }
 
 /* one Kapi per screen where he is already the main picture (page not found, room not found) */
 #main :is(#view-page, #view-room):has(.nf, .rp-missing) .foot3-kapi { display: none; }
+
+/* the report form keeps a quiet footer: no Kapi on report screens (app.js adds .foot-quiet on /contact?topic=report) */
+#main .foot.foot2.foot3.foot-quiet { margin-top: 48px; }
+#main .foot.foot3.foot-quiet .foot3-kapi { display: none; }
