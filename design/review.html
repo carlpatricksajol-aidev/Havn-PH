@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ECStay redesign, every page to review</title>
+<link rel="icon" href="/assets/brand/ecstay-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Figtree:wght@400..700&display=swap">
+<style>
+  :root { --ever: #1D3F35; --sage: #E3EDE6; --brass: #8A6431; --bg: #FBF8F2; --ink: #17221D; --muted: #5F6762; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'Figtree', system-ui, sans-serif; }
+  header { background: var(--sage); padding: 28px 18px 22px; }
+  h1 { font: 800 30px/1.05 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; color: var(--ever); margin: 0; }
+  header p { margin: 8px 0 0; color: #3C443F; max-width: 40ch; }
+  main { max-width: 720px; margin: 0 auto; padding: 8px 18px 48px; }
+  h2 { font: 800 21px/1.2 'Bricolage Grotesque', sans-serif; margin: 26px 0 10px; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  a.row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid rgba(23, 34, 29, .1); color: var(--ink); text-decoration: none; }
+  a.row b { font-size: 16px; }
+  a.row span { grid-column: 1; font-size: 14px; color: var(--muted); }
+  a.row i { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; font-weight: 700; color: var(--ever); }
+  .tip { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #F5E9D6; color: var(--brass); font-size: 14px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Every page, redesigned</h1>
+  <p>Draft for review, 16 Dec 2026. Tap a page to open it; use your phone's back button to come back here. The live site is unchanged.</p>
+</header>
+<main>
+  <p class="tip">Signed-in pages open in demo mode: nothing you type is saved or sent, and the sign-in code is 123456. To see the door intro again, open the home page in a new tab.</p>
+
+  <h2>Renters</h2>
+  <ol>
+    <li><a class="row" href="/?demo=0"><b>Home</b><span>Kapi on the search card, featured rooms in the doorway, rooms near your school</span><i>Open</i></a></li>
+    <li><a class="row" href="/rooms?demo=0"><b>Rooms list and map</b><span>The new cards, the stretching tab bubble, Filters</span><i>Open</i></a></li>
+    <li><a class="row" href="/rooms?near=addu&amp;demo=0"><b>Rooms near AdDU</b><span>What the home search opens</span><i>Open</i></a></li>
+    <li><a class="row" id="room-link" href="/rooms?demo=0"><b>A room page</b><span>Open any room from the list</span><i>Open</i></a></li>
+    <li><a class="row" href="/rooms?saved=1&amp;demo=0"><b>Saved rooms (empty)</b><span>Kapi in the hot spring</span><i>Open</i></a></li>
+    <li><a class="row" href="/signin?demo=1"><b>Sign in / sign up</b><span>Kapi peeks over the box; the code boxes (use 123456)</span><i>Open</i></a></li>
+    <li><a class="row" href="/host?demo=1&amp;as=renter"><b>Renter's account</b><span>Kapi with his backpack: "A Keeper wrote back to you!"</span><i>Open</i></a></li>
+    <li><a class="row" href="/messages?demo=1&amp;as=renter"><b>Renter's messages</b><span>Chats like Messenger, in the brand colours</span><i>Open</i></a></li>
+  </ol>
+
+  <h2>Keepers</h2>
+  <ol>
+    <li><a class="row" href="/list?demo=0"><b>Become a Keeper</b><span>Kapi with the keys: "Free to list. The rent is all yours."</span><i>Open</i></a></li>
+    <li><a class="row" href="/host?demo=1&amp;as=keeper"><b>Keeper home</b><span>"3 renters are waiting for your answer!"</span><i>Open</i></a></li>
+    <li><a class="row" href="/messages?demo=1&amp;as=keeper"><b>Keeper's messages</b><span>Answer renters</span><i>Open</i></a></li>
+    <li><a class="row" href="/host/new?demo=1&amp;as=keeper"><b>Add a place (listing form)</b><span>Kapi walks along the six steps</span><i>Open</i></a></li>
+    <li><a class="row" href="/host?demo=1&amp;as=new"><b>A first listing</b><span>Someone with no place yet</span><i>Open</i></a></li>
+    <li><a class="row" href="/host/plans?demo=1&amp;as=keeper"><b>Plans</b><span>Free, Basic, Verified, Premium</span><i>Open</i></a></li>
+    <li><a class="row" href="/host/verify?demo=1&amp;as=keeper"><b>Verified Keeper mark</b><span>The ID check</span><i>Open</i></a></li>
+    <li><a class="row" href="/host/profile?demo=1&amp;as=keeper"><b>Your details</b><span>Name, email, mobile</span><i>Open</i></a></li>
+  </ol>
+
+  <h2>Information pages (their boxed blocks kept)</h2>
+  <ol>
+    <li><a class="row" href="/about?demo=0"><b>About</b><span>Meet Kapi</span><i>Open</i></a></li>
+    <li><a class="row" href="/help?demo=0"><b>Help</b><span>Questions by topic</span><i>Open</i></a></li>
+    <li><a class="row" href="/contact?demo=0"><b>Contact</b><span>The form</span><i>Open</i></a></li>
+    <li><a class="row" href="/this-page-is-not-here?demo=0"><b>Page not found</b><span>Kapi with his happy face</span><i>Open</i></a></li>
+  </ol>
+
+  <h2>Email pictures</h2>
+  <ol>
+    <li><a class="row" href="/assets/email/scene-renter.jpg"><b>Welcome email, renters</b><span>Kapi on the riverbank, by day</span><i>Open</i></a></li>
+    <li><a class="row" href="/assets/email/scene-keeper.jpg"><b>Welcome email, Keepers</b><span>The same scene at night</span><i>Open</i></a></li>
+    <li><a class="row" href="/assets/email/live.jpg"><b>"Your listing is live"</b><span>Kapi with the confetti</span><i>Open</i></a></li>
+  </ol>
+</main>
+</body>
+</html>

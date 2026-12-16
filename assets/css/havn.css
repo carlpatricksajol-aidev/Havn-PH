@@ -9854,3 +9854,20 @@ html, body { background: var(--o-bg); }
 .toast-kapi { border-radius: 16px; }
 /* the Example listing label moves left so Kapi has the right corner */
 .ll-ask-ex { left: 16px; right: auto; }
+
+/* the listing editor: Kapi walks along the six steps as the listing fills in */
+.e9-dots { position: relative; }
+.e9-kapi { position: absolute; bottom: calc(100% + 1px); left: calc(var(--kx, 0) * (100% - 46px)); width: 46px; transition: left .55s var(--o-out); pointer-events: none; }
+.e9-kapi .kapi2 { display: block; width: 100%; height: auto; }
+.e9-next, .e9-back { border-radius: 14px; }
+@media (prefers-reduced-motion: reduce) { .e9-kapi { transition: none; } }
+
+/* the room page: the price people scan for in brass, round buttons */
+.rp-bar b, .rp-price b, .rp-cost b { color: var(--brass-text); }
+.rp-bar .xb, .rp-cta .xb { border-radius: 14px; }
+
+/* chats: still like Messenger (Carl's rule), in the brand's colours: your own messages evergreen, theirs warm grey */
+.mx-msg.mine .mx-text { background: var(--evergreen); }
+.mx-msg.theirs .mx-text { background: #F1ECE3; }
+.mx-av { background: var(--evergreen); }
+.mx-btn, .mx-btn2 { border-radius: 14px; }

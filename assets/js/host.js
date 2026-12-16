@@ -1358,7 +1358,8 @@
           '</div>' +
           '<div class="e9-foot"><div class="e9-foot-in">' +
             '<button type="button" class="xb xb-line e9-back" data-prev>' + H.duo('arrow-left') + '<span>' + esc(t('Back')) + '</span></button>' +
-            '<span class="e9-dots" aria-hidden="true">' + steps.map(function () { return '<i></i>'; }).join('') + '</span>' +
+            // Kapi walks along the steps as the listing fills in (the organic redo, Carl 16 Dec 2026)
+            '<span class="e9-dots" aria-hidden="true">' + steps.map(function () { return '<i></i>'; }).join('') + (window.Kapi2 ? '<span class="e9-kapi">' + Kapi2({ pose: 'loaf', flip: true }) + '</span>' : '') + '</span>' +
             '<button type="button" class="xb e9-next" data-next></button>' +
           '</div></div>' +
         '</div>';
@@ -1422,6 +1423,8 @@
       $('.e9-count b', host).textContent = t('{n} of {m}', { n: n, m: steps.length });
       paintCard();
       $$('.e9-dots i', host).forEach(function (d, i) { d.className = i === cur ? 'on' : done[i] ? 'done' : ''; d.style.setProperty('--f', i < cur ? 1 : i === cur ? ((sub + 1) / Math.max(1, pages.length)).toFixed(3) : 0); });
+      var dotsEl = $('.e9-dots', host);
+      if (dotsEl) dotsEl.style.setProperty('--kx', ((cur + (sub + 1) / Math.max(1, pages.length)) / steps.length).toFixed(3));
       var nx = $('[data-next]', host), more = sub < pages.length - 1, last = cur === steps.length - 1 && !more, edit = l.status === 'live' || l.status === 'paused' || l.status === 'review';
       if (!nx.disabled) {
         var lab = last ? '<span>' + esc(t(edit ? 'Save changes' : 'Send for review')) + '</span>' + H.duo(edit ? 'check' : 'paper-plane-tilt', 'go') :

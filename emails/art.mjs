@@ -58,9 +58,10 @@ for (const [name, mode] of [['scene-keeper.jpg', 'night'], ['scene-renter.jpg', 
     box.style.cssText = 'position:absolute;inset:0'; s.appendChild(box);
     Scene.mount(box, { mode, seed: 11, river: true, parallax: false, housesWide: [.56, .68, .82], palmsWide: [.5, .62, .76, .93, .3, .04], onBuild: (info) => {
       s.querySelectorAll('.em-k').forEach((x) => x.remove());
-      const kh = 120, kw = kh * 206 / 130, k = document.createElement('div'); k.className = 'em-k';
-      k.style.cssText = `position:absolute;left:${info.w * .1}px;top:${info.riverY - kh * .9}px;width:${kw}px;height:${kh}px`;
-      k.innerHTML = Scene.kapi(true); s.appendChild(k);
+      // Kapi lying on the bank (kapi2.js, the organic redo of 16 Dec 2026), happy; his box has his own proportions
+      const kh = 112, kw = kh * 224 / 150, k = document.createElement('div'); k.className = 'em-k';
+      k.style.cssText = `position:absolute;left:${info.w * .1}px;top:${info.riverY - kh * .93}px;width:${kw}px;height:${kh}px`;
+      k.innerHTML = window.Kapi2 ? Kapi2({ pose: 'loaf', eyes: 'happy' }) : Scene.kapi(true); s.appendChild(k);
     } });
   }, mode);
   await shot(lo, name);
