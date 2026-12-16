@@ -7,9 +7,9 @@ export const C = {
   brass: '#B98B4E', brass7: '#8A6431', brass8: '#6E4C22', brass1: '#F7EBD5', brass05: '#FBF5EA', linen: '#F1EADF',
   ink: '#14241E', ink2: '#46564F', ink3: '#6B7973', line: '#E7E0D3', line2: '#D8CFBF', ivoryText: '#F6EFE2',
 };
-// Bricolage Grotesque and Figtree are the site's fonts. Apple Mail and iOS Mail load them; Gmail and Outlook do not and
+// Gabarito and Figtree are the site's fonts. Apple Mail and iOS Mail load them; Gmail and Outlook do not and
 // use Helvetica or Arial, which the sizes and weights are chosen to look right in too.
-export const DISP = "'Bricolage Grotesque','Helvetica Neue',Helvetica,Arial,sans-serif";
+export const DISP = "'Gabarito','Helvetica Neue',Helvetica,Arial,sans-serif";
 export const TEXT = "'Figtree','Helvetica Neue',Helvetica,Arial,sans-serif";
 export const SYS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 

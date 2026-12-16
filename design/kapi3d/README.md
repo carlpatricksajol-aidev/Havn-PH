@@ -20,6 +20,7 @@ assistantly.com ("That's the quality that I want for Kapi").
 | `eyes.webp` | `24dba10f-b733-459c-a694-68854501e6c4` | the peek with his paws over his eyes (an edit of the peek; both cut to one frame so the sign-in can swap them) |
 | `keys.webp` | `76cd6bea-3d7a-4b8b-994e-0f138939592b` | walking with a house key (the listing form's steps; shown flipped, facing the way he goes) |
 | `map.webp` | `2c2b34d8-9bc1-4ae9-b50b-bd47e6129bdd` | puzzled, holding a street map (404, a room that is gone) |
+| `sit.webp` | `012f7f86-e11a-468f-b663-18874b32779d` | sitting on an invisible edge, paws on it, legs hanging (17 Dec: for sitting on a headline's words; references were wave.webp and student.webp uploaded again as media `33590a65-4df4-4ff2-9256-ff1df48f50d6` and `1a7a2c09-bad5-45ba-baa1-cde63790a3a4`, because the old reference and job IDs no longer load in the current Higgsfield workspace) |
 
 `print-heart.svg` and `print-plus.svg` are the empty prints he holds on an empty Saved list and on a Keeper's first listing.
 

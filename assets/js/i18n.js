@@ -1279,6 +1279,10 @@
       "Where do you study or work?": "Saan ka nag-aaral o nagtatrabaho?",
       "I'm Kapi. I'll help you find a room.": "Ako si Kapi. Tutulungan kitang maghanap ng kwarto.",
       "Tip: visit the room before you pay.": "Tip: bisitahin muna ang kwarto bago magbayad.",
+      // Kapi on the words (17 Dec 2026): what he says when tapped on the home school row and on Saved
+      "Each card shows how many minutes it is on foot.": "Nakasulat sa bawat card kung ilang minutong lakad ito.",
+      "Tap a school to see rooms near it.": "I-tap ang isang school para makita ang mga kwartong malapit dito.",
+      "Your saved rooms stay in this browser.": "Nasa browser na ito ang mga na-save mong kwarto.",
       "Tap a school below to see rooms near it.": "I-tap ang isang school sa ibaba para makita ang mga kwarto malapit dito.",
       "Saving rooms needs no account.": "Hindi kailangan ng account para mag-save ng kwarto.",
       "Hi! No password here: we send you a 6-digit code.": "Hi! Walang password dito: magpapadala kami ng 6-digit code.",

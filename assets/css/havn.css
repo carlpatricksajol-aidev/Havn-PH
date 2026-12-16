@@ -4695,7 +4695,7 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
 
 /* ================= Redesign, Dec 2026 (round 9): the shared base =================
    Carl, 2 Dec: "major update for the UI and UX", a product, not a website. Same brand (evergreen, brass, ivory), new
-   type (Bricolage Grotesque for big words, Figtree for reading), two-tone icons, Davao painted in code (assets/js/
+   type (Gabarito for big words, Figtree for reading), two-tone icons, Davao painted in code (assets/js/
    scene.js) and motion that has a job. Class names on the new screens are new on purpose (sc-, hx-, xb, xc ...), so
    nothing here changes a page that has not been redesigned yet, except the fonts. */
 :root {
@@ -4706,10 +4706,10 @@ a.kx-more { display: inline-flex; align-items: center; justify-content: flex-end
   --paper: #FFFFFF; --ivory: #F9F6F0; --linen2: #F1EADF; --sand2: #E5D9C6;
   --ink: #14241E; --ink2: #46564F; --ink3: #6B7973; --line: #E7E0D3; --line2: #D8CFBF;
   --love: #D94F3B; --bad: #B9452F;
-  --f-disp: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+  --f-disp: 'Gabarito', 'Figtree', system-ui, sans-serif;
   --f-text: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --f-logo: 'Plus Jakarta Sans', 'Figtree', system-ui, sans-serif;
-  /* the whole site reads in the new type: headlines that were the serif are now Bricolage, the rest Figtree */
+  /* the whole site reads in the new type: headlines that were the serif are now Gabarito, the rest Figtree */
   --font-serif: var(--f-disp);
   --font-display: var(--f-text);
   --font-body: var(--f-text);
@@ -5784,7 +5784,7 @@ body:has(.e9) .site-header { display: none; }
 /* ================= Redesign, Dec 2026 (round 10): /rooms (app.js browse, map.js pins) and the room card everywhere =================
    Carl, 2 Dec: "go ahead with /rooms and the room page next". The same language as the new home page: the search as one
    white bar, quick filters as chips with two-tone icons, the home page's room card (rounded photo, glass status, round
-   heart, Bricolage price), the Featured rooms on evergreen with a brass glow, price pins like the painted scene's.
+   heart, Gabarito price), the Featured rooms on evergreen with a brass glow, price pins like the painted scene's.
    The layout does not change: rooms side by side from 640px (three where they fit), the map beside them from 1024px,
    saved rooms and a room page's similar rooms stay a list (Carl, 1 Dec). Selectors carry #main so they win over the
    older rounds without !important. */
@@ -5995,7 +5995,7 @@ html.mo-on .foot-sound { display: inline-flex; }
 #main .browse .sample-note { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--b50); box-shadow: inset 0 0 0 1px var(--b100); color: var(--b800); font-size: 14px; }
 #main .browse .sample-note .i { color: var(--b600); flex: none; }
 
-/* empty states: a small icon, a Bricolage line, one action */
+/* empty states: a small icon, a Gabarito line, one action */
 #main .browse .empty { display: grid; justify-items: start; gap: 0; padding: 28px; border: 0; border-radius: 28px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
 #main .browse .empty .rx-ei { width: 56px; height: 56px; margin-bottom: 14px; border-radius: 18px; display: grid; place-items: center; background: var(--e50); color: var(--e700); }
 #main .browse .empty .rx-ei .di { width: 30px; height: 30px; --duo: var(--b500); --duo-o: .55; }
@@ -6364,7 +6364,7 @@ html.mo-on .foot-sound { display: inline-flex; }
 /* ================= Redesign, Dec 2026 (round 13): the contact flow =================
    Carl, 3 Dec ("go"): the "Ask the Keeper" sheet (host.js HV.inquire, .iq) and Messages (messages.js, .inbox, for
    renters at /messages and inside the Keeper home) in the new look. Layout is the older rounds'; this is the look:
-   Bricolage titles, rounded cards, chips, a round send button, bubbles with a tail corner. */
+   Gabarito titles, rounded cards, chips, a round send button, bubbles with a tail corner. */
 
 /* ---------- the "Ask the Keeper" sheet ---------- */
 .dlg-wrap.iq .dlg { border-radius: 28px; overflow: hidden; }
@@ -6531,7 +6531,7 @@ html.mo-on .foot-sound { display: inline-flex; }
 /* ================= Redesign, Dec 2026 (round 14): the rest of the Keeper side =================
    Carl, 3 Dec ("go"): Listings and Account (host.js tabs, .kx), the renter's account page (.kx-renter), Plans
    (.pp/.pn), Get Verified (.vf) and Your details (.host-form) in the new look. Same structure as before; this is
-   the look: Bricolage titles, rounded white cards on ivory, pills, two-tone icons, brass where something is paid. */
+   the look: Gabarito titles, rounded white cards on ivory, pills, two-tone icons, brass where something is paid. */
 
 /* ---------- shared: titles, cards, rows ---------- */
 #main .kx .kx-head h1, #main .pp-top h1, #main .vf h1, #main .host-wrap > h1, #main .host-narrow > h1 { font: 800 clamp(30px, 3.2vw, 42px)/1.02 var(--f-disp); letter-spacing: -.028em; font-variation-settings: "opsz" 96; color: var(--ink); }
@@ -6671,7 +6671,7 @@ html.mo-on .foot-sound { display: inline-flex; }
 
 /* ================= Redesign, Dec 2026 (round 14): the info pages =================
    About, Help, Keeper standards, Privacy, Terms, Contact (app.js doc pages, .doc) and "page not found" (.nf):
-   Bricolage titles, rounded answers that open, the "On this page" list that follows the reader, the contact form
+   Gabarito titles, rounded answers that open, the "On this page" list that follows the reader, the contact form
    in the new fields and button. The words are as they were. */
 #main .doc > h1 { font: 800 clamp(36px, 4.4vw, 56px)/1 var(--f-disp); letter-spacing: -.03em; font-variation-settings: "opsz" 96; color: var(--ink); }
 #main .doc h2 { font: 750 clamp(22px, 2.2vw, 28px)/1.15 var(--f-disp); letter-spacing: -.015em; color: var(--ink); }
@@ -9389,7 +9389,7 @@ body:has(.hz) .bottom-nav { background: #fff; }
 /* --- the home page --- */
 #view-home { background: var(--o-bg); }
 .hm3 { overflow-x: clip; }
-.hm3 h1, .hm3 h2, .hm3 h3 { font-family: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif; letter-spacing: -.02em; margin: 0; }
+.hm3 h1, .hm3 h2, .hm3 h3 { font-family: 'Gabarito', 'Figtree', system-ui, sans-serif; letter-spacing: -.02em; margin: 0; }
 .h3-hero { position: relative; background: var(--o-sage); padding: 22px 18px 34px; overflow-x: clip; }
 .h3-in { position: relative; max-width: 720px; margin: 0 auto; }
 .h3-hero h1 { font-size: clamp(34px, 9.6vw, 58px); line-height: 1.02; font-weight: 800; color: var(--evergreen); max-width: 12ch; }
@@ -9485,7 +9485,7 @@ body:has(.hz) .bottom-nav { background: #fff; }
 .h3-ph img.enter { animation: k2doorin .55s var(--o-out) both; }
 @keyframes k2doorin { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
 .h3-price { position: absolute; left: 50%; top: -26px; transform: translateX(-50%); display: grid; place-items: center; align-content: center; width: 92px; height: 92px; border-radius: 50%; background: #fff; box-shadow: 0 6px 18px rgba(23, 34, 29, .16); text-align: center;
-  font: 800 19px/1.05 'Bricolage Grotesque', 'Figtree', sans-serif; color: var(--brass-text); }
+  font: 800 19px/1.05 'Gabarito', 'Figtree', sans-serif; color: var(--brass-text); }
 .h3-price small { display: block; font: 600 12px/1.2 'Figtree', sans-serif; color: var(--muted); }
 .h3-thumbs { position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%); display: flex; gap: 8px; }
 .h3-thumbs button { width: 54px; height: 54px; padding: 0; border-radius: 16px; border: 3px solid #fff; overflow: hidden; background: #ddd; box-shadow: 0 4px 12px rgba(23, 34, 29, .18); cursor: pointer; transition: transform .15s var(--o-out), border-color .2s; }
@@ -9559,7 +9559,7 @@ body:has(.hz) .bottom-nav { background: #fff; }
 .h3-wcard:active { transform: scale(.985); }
 .h3-wart { grid-row: 1 / 4; align-self: end; margin-bottom: -10px; }
 .h3-wart .kapi2 { width: 112px; }
-.h3-wcard b { font: 800 20px/1.15 'Bricolage Grotesque', 'Figtree', sans-serif; letter-spacing: -.01em; margin-top: 2px; }
+.h3-wcard b { font: 800 20px/1.15 'Gabarito', 'Figtree', sans-serif; letter-spacing: -.01em; margin-top: 2px; }
 .h3-wcard > span:not(.h3-wart):not(.h3-wgo) { font-size: 14px; color: var(--ink-2); margin-top: 6px; }
 .h3-wgo { margin-top: 12px; justify-self: start; display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 12px; font-weight: 700; font-size: 15px; background: var(--o-sage); color: var(--evergreen); }
 .h3-wcard.h3-keeper { background: var(--evergreen); color: #fff; border-color: var(--evergreen); }
@@ -9705,7 +9705,7 @@ html, body { background: var(--o-bg); }
 .lg { background: linear-gradient(var(--o-sage) 0 240px, var(--o-bg) 240px); padding: 0 14px 32px; }
 .lg-box { position: relative; max-width: 460px; margin: 112px auto 0; border-radius: 24px; box-shadow: var(--o-shadow); }
 .lg-head { border-radius: 24px 24px 0 0; background: #fff; border-bottom: 1px solid var(--o-line); }
-.lg-head h1 { font: 800 17px/1.3 'Bricolage Grotesque', 'Figtree', sans-serif; letter-spacing: -.01em; color: var(--evergreen); }
+.lg-head h1 { font: 800 17px/1.3 'Gabarito', 'Figtree', sans-serif; letter-spacing: -.01em; color: var(--evergreen); }
 .lg-x { border-radius: 12px; }
 .lg-kapi { position: absolute; right: 16px; bottom: calc(100% - 8px); width: 112px; pointer-events: none; z-index: 3; }
 .lg-kapi .kapi2 { display: block; width: 100%; height: auto; }
@@ -9718,7 +9718,7 @@ html, body { background: var(--o-bg); }
 .lg-kapi.happy .kp-eye { animation: none; transform: scaleY(.15); }
 .lg-kapi.happy .kapi2 { animation: k2hop .52s var(--o-out); }
 .lg-body { padding: 22px 20px 26px; }
-.lg-h2 { font: 800 24px/1.15 'Bricolage Grotesque', 'Figtree', sans-serif; letter-spacing: -.02em; color: var(--text); }
+.lg-h2 { font: 800 24px/1.15 'Gabarito', 'Figtree', sans-serif; letter-spacing: -.02em; color: var(--text); }
 .lg-field input, .lg .field input:not([type=checkbox]):not([type=radio]) { height: 54px; border: 1.5px solid transparent; border-radius: 14px; background: var(--o-field); font-size: 17px; transition: border-color .2s, background-color .2s; }
 .lg-field input:focus, .lg .field input:focus { border-color: var(--evergreen); background: #fff; box-shadow: none; }
 .lg-btn, .lg .btn-primary { height: 54px; border-radius: 16px; background: var(--evergreen); color: #fff; font-weight: 700; font-size: 17px; transition: transform .12s, background-color .2s; }
@@ -9751,7 +9751,7 @@ html, body { background: var(--o-bg); }
 /* the Keeper home and the renter's account: a soft green card with the greeting; Kapi sits on its top edge (as on the
    home page's search card) with his line beside him, above the card */
 .hz-hi.hz-hi-k, .ya-head.ya-head-k { position: relative; display: block; padding: 20px 18px 18px; border-radius: 24px; background: var(--o-sage); margin-top: 92px; overflow: visible; }
-.hz-hi.hz-hi-k h1, .ya-head.ya-head-k h1 { font: 800 30px/1.05 'Bricolage Grotesque', 'Figtree', sans-serif; letter-spacing: -.02em; color: var(--evergreen); }
+.hz-hi.hz-hi-k h1, .ya-head.ya-head-k h1 { font: 800 30px/1.05 'Gabarito', 'Figtree', sans-serif; letter-spacing: -.02em; color: var(--evergreen); }
 .hz-hi.hz-hi-k p { margin: 6px 0 0; color: var(--ink-2); }
 .ya-head.ya-head-k p { overflow-wrap: anywhere; }
 .hz-hi-k .kpz, .ya-head-k .kpz { position: absolute; right: 14px; bottom: calc(100% - 9px); width: 104px; margin: 0; }
@@ -10182,3 +10182,30 @@ html, body { background: var(--o-bg); }
 .doc-who .dw-do .h3-wgo { margin-top: 0; text-decoration: none; }
 .doc-who .dw-lead { padding: 4px 0; border: 0; background: none; color: #E3EDE6; font: 650 14.5px/1.2 var(--f-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .doc-who .dw-lead:hover { color: #fff; } }
+
+/* ---------- Kapi on a headline's words (kapi3d.js K.word / K.words; Carl, 17 Dec 2026: "3d and it's on the letters
+   or words"). The headline stays text; Kapi is a picture stood on a word: sitting (his legs behind the letters), walking,
+   napping or holding his map on top. One per page: About "Meet Kapi", home "Rooms near your school", Saved, page not found. */
+.kw-host { position: relative; isolation: isolate; }
+.kw-keep { white-space: nowrap; }
+.kw-keep.kw-wrap { white-space: normal; }
+.kw-box { position: absolute; z-index: 2; display: block; pointer-events: none; }
+.kw-box[data-k3-tap] { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.kw-box.kw-behind { z-index: -1; }
+.kw-box.kw-shadow { z-index: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(8, 30, 24, .3), rgba(8, 30, 24, 0)); }
+.kw-box .k3-hop { display: block; width: 100%; height: 100%; }
+.kw-box .k3-img { width: 100%; height: 100%; }
+/* what he says when tapped: above him, on the side with more room */
+.kw-box .k3-say { left: 58%; right: auto; bottom: 84%; border-radius: 14px 14px 14px 4px; transform-origin: 0 100%; max-width: min(200px, 46vw);
+  font-family: var(--f-text); font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1.35; white-space: normal; text-align: left; }
+.kw-box.kw-say-l .k3-say { left: auto; right: 58%; border-radius: 14px 14px 4px 14px; transform-origin: 100% 100%; }
+/* asleep on "rooms": he breathes */
+.kw-nap .k3-img { transform-origin: 50% 100%; animation: kw-breathe 4.2s ease-in-out infinite; }
+@keyframes kw-breathe { 50% { transform: scaleY(1.03); } }
+/* About: "Meet Kapi" without the picture beside it (he sits on his name now) */
+#main .doc-about .ab-meet.ab-meet-kw { display: block; }
+#main .doc-about .ab-meet.ab-meet-kw h2 { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .kw-nap .k3-img { animation: none; } }
+/* home: the search card has no Kapi over it any more, so it sits close under the lead */
+.h3-find { margin-top: 22px; }
+@media (min-width: 760px) { .h3-find { margin-top: 30px; } }

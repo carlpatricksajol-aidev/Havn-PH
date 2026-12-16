@@ -65,8 +65,8 @@
 <div><dt><i data-duo="hand-coins"></i>Hindi kami tumatanggap ng bayad</dt><dd>Direkta kang magbabayad sa Keeper, at pagkatapos mo lang makita ang kwarto. Hindi kailanman hihingi ng bayad ang ECStay sa email o chat.</dd></div>
 </dl>
 
-<div class="ab-meet"><span class="ab-kapi" data-kapi></span><div><h2>Kilalanin si Kapi</h2>
-<p>Si Kapi ang kapibara, suot ang evergreen niyang bandana, ang concierge namin. Makikita mo siya sa page na ito, at kapag hindi mahanap ang isang page.</p></div></div>
+<div class="ab-meet ab-meet-kw"><div><h2>Kilalanin si <span class="k3w" data-kw="sit" data-kw-h="4.2" data-kw-lines="I'm Kapi. I'll help you find a room.|Tip: visit the room before you pay.">Kapi</span></h2>
+<p>Si Kapi ang kapibara, suot ang evergreen niyang bandana, ang concierge namin. Makikita mo siya sa buong site, tumutulong sa paghahanap mo ng kwarto.</p></div></div>
 <p>May tanong? Tingnan ang <a href="/help">Tulong</a> o <a href="/contact">sumulat sa amin</a>.</p>
 `,
     },

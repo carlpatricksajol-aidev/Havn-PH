@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ECStay: Kapi in 3D on the words (board, 17 Dec)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@700;800&family=Figtree:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@800&display=swap">
+<style>
+  html, body { background: #FBF8F2; }
+  :root { --ev: #1D3F35; --ink: #17221D; --ink2: #4D5C55; --sage: #E3EDE6; --line: rgba(23, 34, 29, .1); --brass: #8A6431; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 400 16px/1.55 Figtree, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p { margin: 0; }
+  .g { font-family: Gabarito, Figtree, sans-serif; font-weight: 800; letter-spacing: -.02em; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 18px 60px; }
+  .top { padding: 28px 0 0; }
+  .top small { display: block; font-weight: 600; font-size: 14px; color: var(--brass); }
+  .top h1 { margin-top: 14px; font-size: clamp(38px, 10.5vw, 58px); line-height: 1.04; color: var(--ev); }
+  .top p { margin-top: 12px; font-size: 17px; color: var(--ink2); }
+
+  .ref { margin-top: 26px; padding: 16px; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
+  .ref h2 { font-size: 22px; color: var(--ev); }
+  .ref img { display: block; width: 100%; height: auto; margin-top: 12px; border-radius: 12px; border: 1px solid var(--line); }
+  .ref ul { margin: 12px 0 0; padding-left: 20px; color: var(--ink2); }
+  .ref li + li { margin-top: 6px; }
+  .ref b { color: var(--ink); }
+
+  .sec { margin-top: 40px; }
+  .sec > h2 { font-size: 30px; line-height: 1.1; color: var(--ev); }
+  .sec > p { margin-top: 8px; color: var(--ink2); }
+  .opt { margin-top: 18px; }
+  .opt-h { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; color: var(--ev); }
+  .opt-h i { font-style: normal; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ev); color: #F6EFE2; font-size: 14px; }
+  .opt-h span { font-weight: 500; color: var(--ink2); font-size: 15px; }
+  .why { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: #F5E9D6; color: #5C4422; font-size: 15px; }
+  .why b { color: #3E2C12; }
+
+  /* a phone-sized piece of the real page */
+  .mock { margin-top: 10px; border-radius: 24px; overflow: hidden; border: 1px solid var(--line); background: #FBF8F2; box-shadow: 0 1px 2px rgba(23,34,29,.06), 0 14px 34px rgba(29,63,53,.1); }
+  .mock-in { padding: 18px; }
+  .mock .lbl { display: block; font-size: 12.5px; font-weight: 600; color: #7B867F; margin-bottom: 8px; }
+
+  .ab { background: var(--sage); }
+  .ab h2 { font-size: 40px; line-height: 1.05; color: var(--ev); }
+  .ab p { margin-top: 10px; color: var(--ink2); font-size: 16px; }
+
+  .near h2, .saved h2 { font-size: 28px; line-height: 1.1; color: var(--ev); }
+  .tabs { display: flex; gap: 8px; margin-top: 12px; overflow: hidden; }
+  .tabs span { flex: none; padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; font-weight: 600; font-size: 14px; }
+  .tabs span.on { background: var(--ev); border-color: var(--ev); color: #F6EFE2; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: #EEE9E0; }
+  .card b { display: block; margin-top: 6px; font-size: 14.5px; font-weight: 700; }
+  .card span { display: block; font-size: 13.5px; color: var(--ink2); }
+  .card em { font-style: normal; font-weight: 700; font-size: 14px; }
+
+  .nf { text-align: center; }
+  .nf h2 { font-size: 32px; line-height: 1.08; color: var(--ink); margin: 0 auto; }
+  .nf p { margin-top: 12px; color: var(--ink2); }
+  .nf .btns { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+  .nf .btns span { padding: 12px 18px; border-radius: 999px; font-weight: 700; border: 1.5px solid var(--line); background: #fff; }
+  .nf .btns span:first-child { background: var(--ev); border-color: var(--ev); color: #F6EFE2; }
+
+  .note { margin-top: 40px; display: grid; gap: 10px; }
+  .note div { padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid var(--line); color: var(--ink2); }
+  .note b { color: var(--ev); }
+  .ask { margin-top: 36px; padding: 22px 18px; border-radius: 22px; background: var(--ev); color: #F6EFE2; }
+  .ask h2 { font-size: 28px; line-height: 1.1; }
+  .ask p { margin-top: 8px; color: rgba(246, 239, 226, .85); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <small>Board, 17 Dec. The headlines are in Gabarito, as you picked.</small>
+    <h1 class="g">Kapi in 3D, on the words</h1>
+    <p>The same 3D Kapi as on the rest of the site, sitting, walking or napping on a headline. Each time the words say why he is there.</p>
+  </header>
+
+  <section class="ref">
+    <h2 class="g">What assistantly does</h2>
+    <img src="_ref/assistantly-unicorn.jpg" alt="assistantly.com: the headline Find your Unicorn, and the 3D unicorn peeking over the footer with a speech bubble" width="735" height="315">
+    <ul>
+      <li><b>The unicorn is never inside the letters.</b> It sits under a headline that names it, "Find your Unicorn".</li>
+      <li><b>The words give the reason</b>, and its bubble says one short line: "Psst. Your Unicorn's in here".</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="g">Four places for Kapi</h2>
+    <p>Real headlines from our pages, on a phone.</p>
+
+    <div class="opt">
+      <div class="opt-h"><i>1</i>About page <span>sits on his own name</span></div>
+      <div class="mock"><div class="mock-in ab">
+        <h2 class="g" data-kw-host>Meet <span data-kw="sit" data-kw-h="2.9" data-kw-at=".5">Kapi</span></h2>
+        <p>Kapi the capybara, in his evergreen bandana, is our concierge. You'll find him around the site, helping you find a room.</p>
+      </div></div>
+      <div class="why"><b>Why there:</b> the headline names him, so nobody wonders who he is. The same idea as "Find your Unicorn".</div>
+    </div>
+
+    <div class="opt">
+      <div class="opt-h"><i>2</i>Home page <span>walks to school with his backpack</span></div>
+      <div class="mock"><div class="mock-in near">
+        <h2 class="g" data-kw-host>Rooms near <span data-kw="walk" data-kw-h="3.4" data-kw-at=".66">your school</span></h2>
+        <div class="tabs"><span class="on">AdDU</span><span>UM</span><span>USeP</span><span>SPC</span></div>
+        <div class="cards">
+          <div class="card"><img src="/assets/photos/r-191b644f-640.webp" alt=""><b>Bedspace</b><em>&#8369;3,200</em> <span>a month</span></div>
+          <div class="card"><img src="/assets/photos/r-8f9ec210-640.webp" alt=""><b>Shared room</b><em>&#8369;4,200</em> <span>a month</span></div>
+        </div>
+      </div></div>
+      <div class="why"><b>Why there:</b> this row is rooms near your school, and each card says how many minutes it is on foot. He is the student walking there.</div>
+    </div>
+
+    <div class="opt">
+      <div class="opt-h"><i>3</i>Saved rooms <span>naps on the rooms you kept</span></div>
+      <div class="mock"><div class="mock-in saved">
+        <h2 class="g" data-kw-host>3 saved <span data-kw="nap" data-kw-h="1.5" data-kw-at=".55">rooms</span></h2>
+        <div class="cards">
+          <div class="card"><img src="/assets/photos/r-76fbd04a-640.webp" alt=""><b>Private room</b><em>&#8369;6,800</em> <span>a month</span></div>
+          <div class="card"><img src="/assets/photos/r-69add83d-640.webp" alt=""><b>Studio</b><em>&#8369;10,500</em> <span>a month</span></div>
+        </div>
+      </div></div>
+      <div class="why"><b>Why there:</b> the rooms you saved wait here for you. He is keeping them warm.</div>
+    </div>
+
+    <div class="opt">
+      <div class="opt-h"><i>4</i>Page not found <span>looks for it with his map</span></div>
+      <div class="mock"><div class="mock-in nf">
+        <h2 class="g" data-kw-host>We couldn't <span data-kw="map" data-kw-h="2.7" data-kw-at=".55">find</span><br>that page</h2>
+        <p>The link may be old, or the page has moved. Kapi can help you find a room instead.</p>
+        <div class="btns"><span>See all rooms</span><span>Go to the home page</span></div>
+      </div></div>
+      <div class="why"><b>Why there:</b> he stands on "find", holding his map, still looking for the page.</div>
+    </div>
+  </section>
+
+  <section class="note">
+    <div><b>Not inside the letters.</b> On a phone a letter is about 20 pixels tall, too small to show his face. On the words he is big enough to see and to tap.</div>
+    <div><b>It stays real text.</b> Google and screen readers still read "Meet Kapi" and "Rooms near your school". Tagalog works the same.</div>
+    <div><b>One Kapi per page.</b> Where a page already has him (home, sign in, Keeper home) he does not appear twice.</div>
+  </section>
+
+  <section class="ask">
+    <h2 class="g">Which ones?</h2>
+    <p>Pick any of 1 to 4 (or all). The home page already has Kapi over the search box, so for 2 he would move from the search box to the school row.</p>
+  </section>
+</div>
+<script src="kapi-words.js"></script>
+<script>document.fonts.ready.then(function () { KapiWords.draw(); setTimeout(function () { document.body.setAttribute('data-ready', '1'); }, 300); });</script>
+</body>
+</html>

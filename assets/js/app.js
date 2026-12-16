@@ -822,7 +822,10 @@
       H.bindSlides(fbox);
     }
     var rest = list.filter(function (l) { return fids.indexOf(l.id) === -1; });
-    $('#results-title').textContent = title(list);
+    // Saved, with rooms in it: Kapi naps on "rooms" (Carl 17 Dec 2026: Kapi in 3D on the words). Empty Saved has its own Kapi.
+    var rTitle = title(list), rEl = $('#results-title');
+    if (S.saved && list.length && window.Kapi3 && Kapi3.word) rEl.innerHTML = Kapi3.word(rTitle, rTitle.split(' ').pop(), 'nap', { h: 1.45, at: .5, lines: ['Your saved rooms stay in this browser.', 'Zzz…'] });
+    else rEl.textContent = rTitle;
     document.title = docTitle(list) + ' · ECStay';
     var slot = $('#sample-slot'); if (slot) slot.innerHTML = sampleNote(); // samples can arrive from the database after the page is drawn
     browseMeta();
@@ -1093,9 +1096,11 @@
       }
     }
     if (kind === 'missing') {
-      inner.innerHTML = '<div class="nf">' + (window.Kapi3 ? '<span class="nf-kapi nf-k3" aria-hidden="true"><span class="k3-box" data-k3-tap data-k3-lines="' + H.esc(['Hmm… this street isn\'t on my map.', 'Let\'s find you a room instead.'].join('|')) + '">' + Kapi3.bubble(t('Hmm… this street isn\'t on my map.')) + '<span class="k3-hop">' + Kapi3.img('map', '', true) + '</span></span></span>'
+      // Kapi stands on "find" with his map, still looking for the page (Carl 17 Dec 2026: Kapi in 3D on the words)
+      var nfT = t('We couldn\'t find that page'), kw3 = window.Kapi3 && Kapi3.word;
+      inner.innerHTML = '<div class="nf' + (kw3 ? ' nf-kw' : '') + '">' + (kw3 ? ''
         : window.Scene && Scene.kapi ? '<span class="nf-kapi">' + Scene.kapi(true) + '</span>' : '<img src="/assets/capy/kapi.webp" width="180" height="180" alt="">') +
-        '<h1>' + H.esc(t('We couldn\'t find that page')) + '</h1><p>' + H.esc(t('The link may be old, or the page has moved. Kapi can help you find a room instead.')) + '</p>' +
+        '<h1>' + (kw3 ? Kapi3.word(nfT, ['find', 'makita'], 'map', { h: 3.1, at: .5, keep: true, lines: ['Hmm… this street isn\'t on my map.', 'Let\'s find you a room instead.'] }) : H.esc(nfT)) + '</h1><p>' + H.esc(t('The link may be old, or the page has moved. Kapi can help you find a room instead.')) + '</p>' +
         '<div class="nf-btns"><a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('See all rooms')) + '</a><a class="btn btn-ghost" href="/" data-link data-home>' + H.esc(t('Go to the home page')) + '</a></div></div>';
       meta(t('Page not found'), '', true);
       window.scrollTo(0, 0);

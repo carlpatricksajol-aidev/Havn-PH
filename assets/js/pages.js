@@ -57,8 +57,8 @@ window.ECS_PAGES = {
 <div><dt><i data-duo="hand-coins"></i>We never take payments</dt><dd>You pay the Keeper directly, only after you have seen the room. ECStay will never ask you to pay by email or chat.</dd></div>
 </dl>
 
-<div class="ab-meet"><span class="ab-kapi" data-kapi></span><div><h2>Meet Kapi</h2>
-<p>Kapi the capybara, in his evergreen bandana, is our concierge. You'll find him on this page, and when a page can't be found.</p></div></div>
+<div class="ab-meet ab-meet-kw"><div><h2>Meet <span class="k3w" data-kw="sit" data-kw-h="4.2" data-kw-lines="I'm Kapi. I'll help you find a room.|Tip: visit the room before you pay.">Kapi</span></h2>
+<p>Kapi the capybara, in his evergreen bandana, is our concierge. You'll find him around the site, helping you find a room.</p></div></div>
 <p>Questions? See <a href="/help">Help</a> or <a href="/contact">write to us</a>.</p>
 `,
   },

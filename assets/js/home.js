@@ -41,17 +41,13 @@
     var quick = ['school:addu', 'school:um', 'school:usep', 'school:spc', 'school:ddc', 'school:sm-lanang', 'school:abreeza', 'area:Matina', 'area:Poblacion']
       .map(function (id) { return placeList().filter(function (p) { return p.id === id; })[0]; }).filter(Boolean)
       .map(function (p) { var c = api.count({ place: p.id }); return c ? '<button type="button" class="h3-chip" data-place="' + esc(p.id) + '">' + H.duo(KIND_ICON[p.kind] || 'map-pin') + '<span>' + esc(p.short) + '</span><b>' + c + '</b></button>' : ''; }).join('');
-    var xmas = new Date().getMonth() === 11;
     return '<section class="h3-hero" aria-labelledby="hm-t">' +
       '<span class="h3-deco h3-leaf" aria-hidden="true">' + Kapi2.leaf() + '</span><span class="h3-deco h3-sprig" aria-hidden="true">' + Kapi2.sprig() + '</span>' +
       '<div class="h3-in">' +
         '<h1 id="hm-t">' + esc(t('Rooms for rent in Davao City')) + '</h1>' +
         '<p class="h3-lead">' + esc(t('Boarding houses, bedspaces and studios near your school or work.')) + '</p>' +
         '<form class="h3-find" id="search" role="search" autocomplete="off">' +
-          '<div class="h3-seat" aria-hidden="true"><div class="h3-bubble" id="h3-bubble"><span id="h3-say">' + esc(t('Hi! Where do you study or work?')) + '</span></div>' +
-            // Kapi in 3D peeks over the search card, his paws on its edge (assistantly's unicorn, Carl 16 Dec 2026)
-            '<div class="h3-kapi" id="h3-kapi">' + (window.Kapi3 ? '<span class="k3-rise"><span class="k3-lean"><span class="k3-hop">' + Kapi3.img('peek') + '</span></span></span>' : Kapi2({ pose: 'loaf', hat: xmas ? 'santa' : '' })) + '</div></div>' +
-          '<svg class="h3-doodle" id="h3-doodle" viewBox="0 0 60 70" aria-hidden="true"><path class="d1" d="M44 3 C56 24 48 46 22 62"/><path class="d2" d="M22 62 l2.5 -12 M22 62 l12 -1.5"/></svg>' +
+          // (no Kapi over the search card since 17 Dec 2026: he walks on "Rooms near your school" further down; Carl: "do all four")
           '<label class="h3-lbl" for="q">' + esc(t('Where')) + '</label>' +
           '<div class="h3-field">' + H.icon('search') +
             '<input id="q" name="q" type="text" inputmode="search" enterkeyhint="search" spellcheck="false" autocapitalize="off" placeholder=" " role="combobox" aria-autocomplete="list" aria-controls="h3-sugg" aria-expanded="false" aria-label="' + esc(t('A school, mall or area')) + '">' +
@@ -125,7 +121,11 @@
   function nearHtml() {
     var tabs = nearTabs(); if (!tabs.length) return '';
     if (!st.tab || !tabs.some(function (x) { return x.s.id === st.tab; })) st.tab = tabs[0].s.id;
-    return '<section class="h3-sec h3-near" aria-labelledby="hm-near"><div class="h3-head"><h2 id="hm-near">' + esc(t('Rooms near your school')) + '</h2>' +
+    // Kapi walks on "school" with his backpack and phone (Carl 17 Dec 2026: Kapi in 3D on the words; the row is rooms a
+    // walk from school, and each card gives the minutes on foot)
+    var nearT = t('Rooms near your school');
+    return '<section class="h3-sec h3-near" aria-labelledby="hm-near"><div class="h3-head"><h2 id="hm-near">' + (window.Kapi3 && Kapi3.word ? Kapi3.word(nearT, 'school', 'walk',
+        { h: 3.3, at: .45, keep: true, lines: ['Each card shows how many minutes it is on foot.', 'Tap a school to see rooms near it.'] }) : esc(nearT)) + '</h2>' +
         '<a class="h3-all" id="h3-all" href="' + api.url({ place: 'school:' + st.tab }) + '" data-link>' + esc(t('See all')) + '</a></div>' +
       '<div class="h3-tabs" id="h3-tabs" role="tablist" aria-label="' + esc(t('Schools')) + '">' +
         tabs.map(function (x) { return '<button type="button" role="tab" data-id="' + x.s.id + '" aria-selected="' + (x.s.id === st.tab) + '">' + esc(x.s.short) + '<span>' + x.n + '</span></button>'; }).join('') + '</div>' +
@@ -167,7 +167,7 @@
   }
   function whoHtml() {
     return '<section class="h3-sec h3-who" aria-labelledby="hm-who"><div class="h3-head"><h2 id="hm-who">' + esc(t('Which one are you?')) + '</h2></div><div class="h3-wgrid">' +
-      '<a class="h3-wcard" href="#search" data-find><span class="h3-wart" aria-hidden="true">' + (window.Kapi3 ? Kapi3.img('student') : Kapi2({ pose: 'sit', hold: 'bag' })) + '</span><b>' + esc(t('I need a room')) + '</b>' +
+      '<a class="h3-wcard" href="#search" data-find><span class="h3-wart" aria-hidden="true">' + (window.Kapi3 ? Kapi3.img('wave') : Kapi2({ pose: 'sit', hold: 'bag' })) + '</span><b>' + esc(t('I need a room')) + '</b>' +
         '<span>' + esc(t('Search by school, mall or area, save the ones you like and message the Keeper.')) + '</span><span class="h3-wgo">' + esc(t('Find a room')) + '</span></a>' +
       '<a class="h3-wcard h3-keeper" href="/list" data-link><span class="h3-wart" aria-hidden="true">' + (window.Kapi3 ? Kapi3.hold(H.photo('r-191b644f', 640)) : Kapi2({ pose: 'sit', hold: 'keys', eyes: 'happy' })) + '</span><b>' + esc(t('I have rooms to rent')) + '</b>' +
         '<span>' + esc(t('List your boarding house for free. Renters message you, and you answer from your phone.')) + '</span><span class="h3-wgo">' + esc(t('Become a Keeper')) + '</span></a>' +
@@ -222,16 +222,15 @@
     var form = $('#search', host); if (!form) return;
     var q = $('#q', form), sugg = $('#h3-sugg', form), ghost = $('#h3-ghost', form), clear = $('#h3-clear', form);
     var kapi = $('#h3-kapi', form), bubble = $('#h3-bubble', form), say = $('#h3-say', form), doodle = $('#h3-doodle', form);
-    // he peeks up from behind the card once the page (or the door) is open, and leans toward the pointer
-    if (window.Kapi3) { kapi.style.setProperty('--k3-in', document.getElementById('intro') ? '1.5s' : '.35s'); Kapi3.lean($('.k3-lean', kapi), $('.h3-hero', host)); }
     var places = placeList(), shown = api.count({}), sayT = 0, act = -1, list = [];
     var talk = function (html, ms) {
+      if (!bubble) return;
       clearTimeout(sayT); bubble.classList.add('out');
       sayT = setTimeout(function () { say.innerHTML = html; bubble.classList.remove('out'); if (ms) sayT = setTimeout(function () { bubble.classList.add('out'); }, ms); }, RM.matches ? 0 : 140);
     };
     var look = function (x, y) { var g = $('.kp-look', kapi); if (g) { g.style.setProperty('--lx', x + 'px'); g.style.setProperty('--ly', y + 'px'); } };
     var cheer = function () {
-      if (RM.matches) return;
+      if (RM.matches || !kapi) return;
       if (window.Kapi3 && $('.k3-hop', kapi)) { Kapi3.hop($('.k3-hop', kapi)); return; }
       kapi.classList.remove('hop', 'happy'); void kapi.offsetWidth; kapi.classList.add('hop', 'happy');
       setTimeout(function () { kapi.classList.remove('hop', 'happy'); }, 1100);
@@ -256,15 +255,17 @@
       else talk(esc(t('No rooms{where}{cap} yet. Try a bigger budget?', { where: where, cap: cap })));
     };
     // the arrow: once per browser
-    var arrowGone = function () { doodle.classList.add('gone'); H.store.set('ecs-arrow', true); };
-    if (H.store.get('ecs-arrow', false)) doodle.classList.add('gone');
-    var placeDoodle = function () {
-      var f = form.getBoundingClientRect(), bb = bubble.getBoundingClientRect(); if (!f.width) return;
-      doodle.style.left = Math.round(bb.left + bb.width * .42 - f.left - 30) + 'px'; doodle.style.top = Math.round(bb.bottom - f.top - 4) + 'px';
-    };
-    placeDoodle(); if (document.fonts) document.fonts.ready.then(placeDoodle);
-    window.addEventListener('resize', placeDoodle);
-    ['focusin', 'change', 'click'].forEach(function (ev) { form.addEventListener(ev, arrowGone); });
+    var arrowGone = function () { if (doodle) doodle.classList.add('gone'); H.store.set('ecs-arrow', true); };
+    if (doodle && bubble) {
+      if (H.store.get('ecs-arrow', false)) doodle.classList.add('gone');
+      var placeDoodle = function () {
+        var f = form.getBoundingClientRect(), bb = bubble.getBoundingClientRect(); if (!f.width) return;
+        doodle.style.left = Math.round(bb.left + bb.width * .42 - f.left - 30) + 'px'; doodle.style.top = Math.round(bb.bottom - f.top - 4) + 'px';
+      };
+      placeDoodle(); if (document.fonts) document.fonts.ready.then(placeDoodle);
+      window.addEventListener('resize', placeDoodle);
+      ['focusin', 'change', 'click'].forEach(function (ev) { form.addEventListener(ev, arrowGone); });
+    }
     // what you could type, typed for you while the box is empty
     var EX = ['AdDU', 'SM Lanang', 'Matina', 'USeP', 'Abreeza', 'Bajada'], gi = 0;
     (function typeGhost() {
@@ -323,7 +324,7 @@
     window.addEventListener('resize', function () { if (!pill.isConnected) return; pill._at = null; segAt($$('input', seg).findIndex(function (x) { return x.checked; })); });
     // tap Kapi: a short true line
     var LINES = ['I\'m Kapi. I\'ll help you find a room.', 'Tip: visit the room before you pay.', 'Tap a school below to see rooms near it.', 'Saving rooms needs no account.'], li = 0, last = 0;
-    kapi.addEventListener('click', function () { if (Date.now() - last < 700) return; last = Date.now(); cheer(); talk(esc(t(LINES[li++ % LINES.length])), 3600); });
+    if (kapi) kapi.addEventListener('click', function () { if (Date.now() - last < 700) return; last = Date.now(); cheer(); talk(esc(t(LINES[li++ % LINES.length])), 3600); });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!api.count(want())) return;

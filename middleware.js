@@ -35,10 +35,10 @@ const PAGE = `<!doctype html>
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Figtree:wght@400..600&family=Plus+Jakarta+Sans:wght@800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@700..800&family=Figtree:wght@400..600&family=Plus+Jakarta+Sans:wght@800&display=swap">
 <style>
   :root { --e800: #1D3F35; --e600: #33624F; --page: #F9F6F0; --ink: #14241E; --ink2: #46564F; --line: #E7E0D3;
-    --f-disp: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif; --f-text: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --f-disp: 'Gabarito', 'Figtree', system-ui, sans-serif; --f-text: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --dots: radial-gradient(rgba(246,239,226,.08) 1px, transparent 1.4px); }
   * { box-sizing: border-box; margin: 0; }
   body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: var(--page); color: var(--ink);

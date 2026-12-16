@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ECStay: our own letters (font board, 17 Dec)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Figtree:wght@400;500;600;700;800&family=Gabarito:wght@800&family=Nunito:wght@900&family=Plus+Jakarta+Sans:wght@800&family=Young+Serif&display=swap">
+<style>
+  html, body { background: #FBF8F2; }
+  :root { --ev: #1D3F35; --ink2: #4D5C55; --sage: #E3EDE6; --line: rgba(23, 34, 29, .1); --brass: #8A6431;
+          --kf: 'Gabarito'; --kw: 800; --kls: -.02em; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #17221D; font: 400 16px/1.55 Figtree, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 18px 60px; }
+  .kf { font-family: var(--kf), system-ui, sans-serif; font-weight: var(--kw); letter-spacing: var(--kls); }
+  .kl { position: relative; }
+  h1, h2, h3, p { margin: 0; }
+
+  .top { padding: 28px 0 8px; }
+  .top small { display: block; font-weight: 600; font-size: 14px; color: var(--brass); }
+  .top h1 { margin-top: 26px; font-size: clamp(38px, 10.5vw, 60px); line-height: 1.04; color: var(--ev); }
+  .top p { margin-top: 12px; font-size: 17px; color: var(--ink2); max-width: 36ch; }
+
+  .pick { position: sticky; top: 0; z-index: 5; margin: 18px -18px 0; padding: 10px 18px; background: rgba(251, 248, 242, .94);
+          -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+          display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .pick::-webkit-scrollbar { display: none; }
+  .pick button { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 14px;
+                 border: 1.5px solid var(--line); background: #fff; color: var(--ev); font: 600 15px Figtree, sans-serif; cursor: pointer;
+                 transition: background-color .2s, border-color .2s, transform .12s; }
+  .pick button b { font-weight: 800; }
+  .pick button[aria-pressed="true"] { background: var(--ev); border-color: var(--ev); color: #F6EFE2; }
+  .pick button:active { transform: scale(.97); }
+
+  .sec { margin-top: 44px; }
+  .sec > h2 { font-size: 30px; line-height: 1.1; color: var(--ev); }
+  .sec > p { margin-top: 8px; color: var(--ink2); }
+  .why { margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid var(--line); }
+  .why b { display: block; font-size: 17px; color: var(--ev); }
+  .why span { color: var(--ink2); }
+
+  /* the home page, as it is now, in the chosen font */
+  .phone { margin-top: 16px; border-radius: 28px; overflow: hidden; background: #FBF8F2; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(23,34,29,.06), 0 14px 34px rgba(29,63,53,.1); }
+  .m-head { display: flex; align-items: center; gap: 8px; padding: 14px 18px; }
+  .m-head img { width: 42px; height: 28px; }
+  .m-head span { font: 800 22px/1 'Plus Jakarta Sans', sans-serif; letter-spacing: -.035em; color: var(--ev); }
+  .m-hero { position: relative; background: var(--sage); padding: 20px 18px 26px; }
+  .m-hero h1 { font-size: clamp(34px, 9.6vw, 52px); line-height: 1.04; color: var(--ev); max-width: 12ch; }
+  .m-hero p { margin-top: 10px; font-size: 17px; color: var(--ink2); max-width: 30ch; }
+  .m-card { position: relative; margin-top: 112px; padding: 16px; border-radius: 22px; background: #fff; }
+  .m-card label { font-weight: 600; font-size: 14px; color: #5B6A63; }
+  .m-in { margin-top: 6px; height: 50px; border-radius: 14px; background: #F3EFE7; display: flex; align-items: center; padding: 0 14px; color: #7B867F; }
+  .m-go { margin-top: 12px; height: 54px; border-radius: 16px; background: var(--ev); color: #F6EFE2; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+  .m-k3 { position: absolute; right: 22px; bottom: calc(100% - 3px); width: 96px; height: auto; }
+  .m-rows { padding: 22px 18px 24px; }
+  .m-rows h2 { font-size: 26px; color: var(--ev); }
+  .m-rows p { margin-top: 4px; color: var(--ink2); font-size: 15px; }
+
+  /* Kapi in the letters */
+  .ideas { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+  .ideas li { padding: 18px 18px 16px; border-radius: 20px; background: var(--sage); }
+  .ideas .word { font-size: clamp(66px, 20vw, 104px); line-height: 1.05; color: var(--ev); padding-top: .32em; }
+  .ideas .word.low { padding-top: .12em; }
+  .ideas .word.tall { padding-top: .62em; }
+  .ideas b { display: block; margin-top: 8px; font-size: 17px; color: var(--ev); }
+  .ideas b i { font-style: normal; display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 8px; border-radius: 50%; background: var(--ev); color: #F6EFE2; font-size: 14px; }
+  .ideas .d { display: block; color: var(--ink2); }
+
+  /* on real headlines */
+  .real { margin-top: 12px; padding: 22px 18px; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
+  .real h3 { color: var(--ev); line-height: 1.06; }
+  .real .h1 { font-size: clamp(34px, 9.6vw, 52px); max-width: 12ch; }
+  .real .h2 { font-size: 30px; padding-top: .18em; }
+  .real p { margin-top: 10px; font-size: 14.5px; color: var(--ink2); }
+  .real.sage { background: var(--sage); border-color: transparent; }
+  .real.green { background: var(--ev); border-color: transparent; }
+  .real.green h3 { color: #F6EFE2; }
+  .real.green p { color: rgba(246, 239, 226, .78); }
+
+  .how { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .how li { padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid var(--line); }
+  .how b { color: var(--ev); }
+  .ask { margin-top: 44px; padding: 22px 18px; border-radius: 22px; background: var(--ev); color: #F6EFE2; }
+  .ask h2 { font-size: 28px; line-height: 1.1; }
+  .ask p { margin-top: 8px; color: rgba(246, 239, 226, .82); }
+  @media (prefers-reduced-motion: reduce) { .pick button { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <small>Font board, 17 Dec. Not on the site.</small>
+    <h1 class="kf kl">Our own letters, with Kap<span data-k="dot">i</span> <span data-k="dot">i</span>n them</h1>
+    <p>Four other fonts on our real home page, then Kapi in the letters the way you described. Tap a font: this whole page changes to it.</p>
+  </header>
+
+  <nav class="pick" aria-label="Font">
+    <button type="button" data-f="a"><b>A</b> Nunito</button>
+    <button type="button" data-f="b"><b>B</b> Gabarito</button>
+    <button type="button" data-f="c"><b>C</b> Plus Jakarta Sans</button>
+    <button type="button" data-f="d"><b>D</b> Young Serif</button>
+    <button type="button" data-f="now">Now</button>
+  </nav>
+
+  <section class="sec">
+    <h2 class="kf">1. The font</h2>
+    <div class="why"><b id="why-name"></b><span id="why-text"></span></div>
+    <div class="phone" aria-label="The home page in this font">
+      <div class="m-head"><img src="/assets/brand/ecstay-mark.svg" alt=""><span>ECStay</span></div>
+      <div class="m-hero">
+        <h1 class="kf kl">Rooms for rent in Davao City</h1>
+        <p>Boarding houses, bedspaces and studios near your school or work.</p>
+        <div class="m-card"><img class="m-k3" src="/assets/kapi/peek.webp" alt=""><label>Where</label><div class="m-in">SM Lanang</div><div class="m-go">Show 20 rooms &rarr;</div></div>
+      </div>
+      <div class="m-rows"><h2 class="kf">Featured rooms</h2><p>Checked by ECStay</p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="kf">2. Kapi in the letters</h2>
+    <p>Like you said: at the start, in the middle, on top or at the end of a word. He is drawn like the logo's capybara, in the letters' own colour.</p>
+    <ol class="ideas">
+      <li><p class="word kf kl tall"><span data-k="peek">R</span>ooms</p><b><i>1</i>At the start</b><span class="d">He peeks over the R, paws on the edge.</span></li>
+      <li><p class="word kf kl low">ro<span data-k="face">o</span>ms</p><b><i>2</i>In the middle</b><span class="d">His face in the o, with his calamansi on top.</span></li>
+      <li><p class="word kf kl">roo<span data-k="nap">m</span>s</p><b><i>3</i>On top</b><span class="d">He naps on the m.</span></li>
+      <li><p class="word kf kl low">rooms<span data-k="stop">.</span></p><b><i>4</i>At the end</b><span class="d">He sleeps as the full stop.</span></li>
+      <li><p class="word kf kl low">C<span data-k="dot">i</span>ty</p><b><i>5</i>Everywhere, quietly</b><span class="d">The dots on i and j are his calamansi.</span></li>
+    </ol>
+  </section>
+
+  <section class="sec">
+    <h2 class="kf">3. On our headlines</h2>
+    <p>One Kapi per headline at most, so he stays special.</p>
+    <div class="real sage"><h3 class="kf kl h1">Rooms for rent <span data-k="dot">i</span>n Davao C<span data-k="dot">i</span>ty</h3><p>Home: the 3D Kapi is already there, so only the calamansi dots.</p></div>
+    <div class="real"><h3 class="kf kl h2">Featured ro<span data-k="face">o</span>ms</h3><p>A row title on the home page.</p></div>
+    <div class="real green"><h3 class="kf kl h2">Open your door<span data-k="stop">.</span></h3><p>The band that asks owners to become Keepers.</p></div>
+    <div class="real"><h3 class="kf kl h2">Saved roo<span data-k="nap">m</span>s</h3><p>The Saved page.</p></div>
+    <div class="real sage"><h3 class="kf kl h2">Mga kwart<span data-k="face">o</span>ng paupahan sa Davao C<span data-k="dot">i</span>ty</h3><p>Tagalog works the same way.</p></div>
+  </section>
+
+  <section class="sec">
+    <h2 class="kf">4. How it would work</h2>
+    <ul class="how">
+      <li><b>It stays real text.</b> Google still reads "Rooms for rent in Davao City", and so do screen readers. Only the shape of a few letters changes.</li>
+      <li><b>We start from an open font, not from zero.</b> Drawing all 200+ letters ourselves would take weeks and read worse. We take the font you pick (its licence allows changes and business use), add Kapi's letters, give it our own name, and the site loads our file.</li>
+      <li><b>Small text stays plain.</b> Kapi only goes in big headlines; prices, forms and long text keep the plain font so they are easy to read.</li>
+    </ul>
+  </section>
+
+  <section class="ask">
+    <h2 class="kf">Your pick</h2>
+    <p>Which font: A, B, C, D, or keep it as now? And which Kapi letters, 1 to 5 (any mix)?</p>
+  </section>
+</div>
+
+<script src="kapi-letters.js"></script>
+<script>
+  var FONTS = {
+    a: { fam: "'Nunito'", w: 900, ls: '-.01em', name: 'A. Nunito', why: 'Soft, round ends, like Kapi. Friendly and very easy to read on a phone.' },
+    b: { fam: "'Gabarito'", w: 800, ls: '-.02em', name: 'B. Gabarito', why: 'Round and simple, a bit more grown-up than A. Few sites use it, so it feels like ours.' },
+    c: { fam: "'Plus Jakarta Sans'", w: 800, ls: '-.03em', name: 'C. Plus Jakarta Sans', why: 'The letters of our logo. Headlines and the ECStay name would match.' },
+    d: { fam: "'Young Serif'", w: 400, ls: '-.01em', name: 'D. Young Serif', why: 'Warm and homey, like a painted sign on a boarding house.' },
+    now: { fam: "'Bricolage Grotesque'", w: 800, ls: '-.02em', name: 'Now: Bricolage Grotesque', why: 'What the site uses today, for comparing.' }
+  };
+  var cur = null;
+  function use(k) {
+    if (!FONTS[k]) k = 'b'; var F = FONTS[k]; cur = k;
+    var r = document.documentElement.style;
+    r.setProperty('--kf', F.fam); r.setProperty('--kw', F.w); r.setProperty('--kls', F.ls);
+    document.querySelectorAll('.pick button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.f === k)); });
+    document.getElementById('why-name').textContent = F.name;
+    document.getElementById('why-text').textContent = F.why;
+    try { history.replaceState(null, '', '#' + k); } catch (e) {}
+    return document.fonts.load(F.w + ' 40px ' + F.fam).then(function () { KapiLetters.draw(); document.body.setAttribute('data-ready', k); });
+  }
+  document.querySelectorAll('.pick button').forEach(function (b) { b.addEventListener('click', function () { use(b.dataset.f); }); });
+  var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { KapiLetters.draw(); }, 120); });
+  document.fonts.ready.then(function () { use((location.hash || '#b').slice(1)); });
+</script>
+</body>
+</html>
