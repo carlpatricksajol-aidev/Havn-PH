@@ -37,6 +37,7 @@
   var TYPE_DUO = { Bedspace: 'bunk', 'Shared room': 'users', 'Private room': 'door', Studio: 'couch' };
   var reduced = function () { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
   var missingArt = function () {
+    if (window.Kapi3) return '<span class="rp-kapi nf-k3" aria-hidden="true"><span class="k3-box" data-k3-tap data-k3-lines="' + H.esc(['Hmm… I can\'t find this room.', 'Let\'s find you another one.'].join('|')) + '">' + Kapi3.bubble(t('Hmm… I can\'t find this room.')) + '<span class="k3-hop">' + Kapi3.img('map', '', true) + '</span></span></span>';
     return window.Scene && Scene.kapi ? '<span class="rp-kapi">' + Scene.kapi(true) + '</span>' : '<img src="/assets/capy/kapi.webp" width="180" height="180" alt="">';
   };
   var nfBtns = function () {

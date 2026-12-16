@@ -188,7 +188,7 @@
   H.kapiToast = function (msg) {
     var el = document.getElementById('toast');
     if (!(window.Scene && Scene.kapiPose)) return H.toast(msg);
-    el.innerHTML = '<span class="tk-kapi" aria-hidden="true">' + Scene.kapiPose('peek') + '</span><span>' + H.esc(msg) + '</span>';
+    el.innerHTML = '<span class="tk-kapi' + (window.Kapi3 ? ' tk-k3' : '') + '" aria-hidden="true">' + (window.Kapi3 ? Kapi3.img('peek', '', true) : Scene.kapiPose('peek')) + '</span><span>' + H.esc(msg) + '</span>';
     el.classList.add('toast-kapi', 'show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 4600);

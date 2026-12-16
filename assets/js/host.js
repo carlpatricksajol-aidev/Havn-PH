@@ -113,7 +113,8 @@
             '<p class="kb-lead">' + esc(t('Students and workers near your place find you, message you, and move in.')) + '</p>' +
             startCta('kb-btn-lg') +
             '<p class="kb-fine">' + esc(t('Free to list. No card needed. About 10 minutes.')) + '</p>' +
-            kapiSays(t('Free to list. The rent is all yours.'), { pose: 'sit', hold: 'keys', eyes: 'happy', flip: true }) +
+            kapiSays(t('Free to list. The rent is all yours.'), { pose: 'sit', hold: 'keys', eyes: 'happy', flip: true, k3: 'hold', photo: H.photo('r-8f9ec210', 640), k3line: '',
+              lines: ['Free to list. The rent is all yours.', 'Your rooms could be in my paws next!', 'We check every listing within a day.'] }) +
           '</div>' +
           '<div class="kb-mapcard">' +
             '<label class="kb-pick"><span>' + esc(t('Where do renters look?')) + '</span>' +
@@ -206,7 +207,8 @@
     // Kapi peeks over the box (the organic redo, Carl 16 Dec 2026): his line says what this step wants; on the code
     // step his eyes follow the box being typed in, and he smiles when all six digits are in.
     return '<div class="lg' + (cls ? ' ' + cls : '') + '"><div class="lg-box">' +
-        (window.Kapi2 ? '<div class="lg-kapi" aria-hidden="true"><div class="lg-bubble"><span></span></div>' + Kapi2({ pose: 'peek' }) + '</div>' : '') +
+        (window.Kapi3 ? '<div class="lg-kapi lg-k3" aria-hidden="true"><div class="lg-bubble"><span></span></div><span class="k3-up"><span class="k3-hop">' + Kapi3.img('peek', 'k3-open', true) + Kapi3.img('eyes', 'k3-shy', true) + '</span></span></div>'
+          : window.Kapi2 ? '<div class="lg-kapi" aria-hidden="true"><div class="lg-bubble"><span></span></div>' + Kapi2({ pose: 'peek' }) + '</div>' : '') +
         '<header class="lg-head">' + (back ? '<button type="button" class="lg-x" data-auth-leave aria-label="' + esc(t('Back')) + '">' + H.icon('arrow-left') + '</button>' : '') +
           '<h1 class="lg-title"></h1></header>' +
         (keeper ? authSteps(step) : '') +
@@ -219,6 +221,8 @@
     var sp = $('.lg-bubble span', k); sp.textContent = words;
     k.classList.remove('say'); void k.offsetWidth; k.classList.add('say');
     k.classList.toggle('happy', mood === 'happy');
+    // the code step: Kapi in 3D covers his eyes ("I won't look") and rises a little with each digit
+    k.classList.toggle('shy', mood === 'shy'); if (mood !== 'shy') k.style.removeProperty('--p');
   }
   function authLook(host, x, y) { var g = $('.lg-kapi .kp-look', host); if (g) { g.style.setProperty('--lx', x + 'px'); g.style.setProperty('--ly', y + 'px'); } }
   // The title in the bar, and what the arrow beside it does on this step (with its name for screen readers).
@@ -298,14 +302,19 @@
           '<button type="submit" class="lg-btn">' + esc(t('Continue')) + '</button>' +
         '</form>' +
         '<p class="lg-resend"><button type="button" class="lg-link" data-resend disabled></button></p>';
-      authSay(host, t(byText ? 'Type the 6 digits from the text.' : 'Type the 6 digits from the email.'));
+      authSay(host, window.Kapi3 ? t(byText ? 'I won\'t look! Type the 6 digits from the text.' : 'I won\'t look! Type the 6 digits from the email.') : t(byText ? 'Type the 6 digits from the text.' : 'Type the 6 digits from the email.'), 'shy');
       var boxes = $$('.lg-otp input', card), f = $('form', card), e = $('.lg-err', card), rs = $('[data-resend]', card);
       // the boxes show done / current / empty, and Kapi's eyes follow the one being typed in
       var paint = function () {
         var at = -1; boxes.forEach(function (b, i) { if (document.activeElement === b) at = i; b.classList.toggle('done', !!b.value); b.classList.toggle('now', document.activeElement === b); });
         if (at > -1) authLook(host, -2.2 + at * .5, 2.2);
         var full = boxes.every(function (b) { return !!b.value; });
-        var k = $('.lg-kapi', host); if (k) k.classList.toggle('happy', full);
+        var k = $('.lg-kapi', host);
+        if (k) {
+          var had = k.classList.contains('happy'), got = boxes.filter(function (b) { return !!b.value; }).length;
+          k.classList.toggle('happy', full); k.classList.toggle('shy', !full); k.style.setProperty('--p', (got / 6).toFixed(3));
+          if (full && !had && window.Kapi3) Kapi3.hop($('.k3-hop', k));
+        }
       };
       boxes.forEach(function (b) { ['focus', 'input', 'blur'].forEach(function (ev) { b.addEventListener(ev, function () { setTimeout(paint, 0); }); }); });
       var left = 30;
@@ -522,6 +531,12 @@
   /* Kapi beside a greeting with the one line that matters most right now (the organic redo, Carl 16 Dec 2026; the
      research's "a greeting that carries news"). Decoration: the same facts are on the page, so screen readers skip it. */
   function kapiSays(line, o) {
+    o = o || {};
+    if (window.Kapi3 && o.k3) {
+      var art = o.k3 === 'hold' ? Kapi3.hold(o.photo || H.photo('r-191b644f', 640)) : Kapi3.img(o.k3, '', true), say = o.k3line !== undefined ? o.k3line : line;
+      return '<div class="kpz kpz3 kpz3-' + o.k3 + '" aria-hidden="true">' + (say ? '<div class="kpz-say">' + esc(say) + '</div>' : '') +
+        '<span class="k3-box" data-k3-tap' + (o.lines ? ' data-k3-lines="' + esc(o.lines.join('|')) + '"' : '') + (o.cf ? ' data-k3-cf-now' : '') + '><span class="k3-hop">' + art + '</span></span></div>';
+    }
     if (!window.Kapi2) return '';
     return '<div class="kpz" aria-hidden="true">' + (line ? '<div class="kpz-say">' + esc(line) + '</div>' : '') + Kapi2(o || { pose: 'sit', hold: 'keys' }) + '</div>';
   }
@@ -560,7 +575,7 @@
       amenities: 'What renters get, the curfew and visitors', photos: 'At least 5 photos of the place', contact: 'Your mobile number, then a last look before you send it' };
     var prep = ['At least 5 recent photos of the rooms, the CR and the outside', 'Monthly price for each room type, plus advance and deposit', 'The exact location, so renters see the walk to school or work', 'A mobile number where renters can reach you'];
     return '<div class="hz-first">' + hzHead(t('Your first listing'), esc(t('You have no listing yet. Add your place in six short steps, about 10 minutes. It saves as you type, so you can stop and come back.'))) +
-      kapiSays('', { pose: 'sit', hold: 'keys', eyes: 'happy' }) + '</div>' +
+      kapiSays('', { pose: 'sit', hold: 'keys', eyes: 'happy', k3: 'hold', photo: '/assets/kapi/print-plus.svg', lines: ['Your place goes in my print. Let\'s add it!', 'About 10 minutes. It saves as you type.'] }) + '</div>' +
       '<a class="hz-btn hz-btn-main hz-btn-lg hz-start" href="/host/new" data-link>' + H.icon('plus') + '<span>' + esc(t('Add your boarding house')) + '</span></a>' +
       '<div class="hz-two">' +
         hzSec(t('The six steps'), '<ol class="hz-steps">' + ECS.STEPS.map(function (s, i) {
@@ -627,8 +642,12 @@
     var wrote = 0; Object.keys(d.per).forEach(function (k) { wrote += d.per[k].msgs || 0; });
     var one = function (x, a, b) { return x === 1 ? t(a) : t(b, { n: numf(x) }); };
     var kLine = n ? (n === 1 ? t('1 renter is waiting for your answer!') : t('{n} renters are waiting for your answer!', { n: n })) : freeLine(d.ls) || placesLine(d.ls) || t('Let\'s add your place.');
+    var lv = freshLive(), cf = H.store.get('ecs-live-cf', {}) || {}, party = !n && lv && !cf[lv.id];
+    if (party) { cf[lv.id] = 1; H.store.set('ecs-live-cf', cf); }
+    var k3 = n ? 'peek' : lv ? 'wave' : 'sleep';
+    if (!n && lv) kLine = t('{name} is live! Renters can find it now.', { name: lv.name || t('Your place') });
     return '<header class="hz-hi hz-hi-k"><div class="hz-hi-t"><h1>' + esc(firstName ? t('Hi {name}', { name: firstName }) : t('Hi')) + '</h1><p>' + esc(t('What do you want to do?')) + '</p></div>' +
-        kapiSays(kLine, { pose: 'sit', hold: 'keys', eyes: n ? 'open' : 'happy' }) + '</header>' +
+        kapiSays(kLine, { pose: 'sit', hold: 'keys', eyes: n ? 'open' : 'happy', k3: k3, cf: party }) + '</header>' +
       '<ul class="hz-jobs">' +
         job('answer', 'chat-circle-dots', t('Answer renters'), answer, n) +
         job('rooms', 'bed', t('Rooms free'), freeLine(d.ls) || t('Shows once a place is live')) +
@@ -641,9 +660,13 @@
   /* "Your listing is live": once per place, in its first 14 days live, with the two things a Keeper does next (see it as
      renters do, share the link). Closing it, or using either button, keeps it closed on this device. No Kapi here now
      (Carl, 10 Dec 2026: Kapi only on About and the 404). */
-  function liveNote() {
+  // a place that went live in the last 14 days and whose note the Keeper has not closed
+  function freshLive() {
     var seen = H.store.get('ecs-live-seen', {}) || {};
-    var l = dash.ls.filter(function (x) { return x.status === 'live' && !seen[x.id] && x.published_at && Date.now() - new Date(x.published_at).getTime() < 14 * 864e5; })[0];
+    return dash.ls.filter(function (x) { return x.status === 'live' && !seen[x.id] && x.published_at && Date.now() - new Date(x.published_at).getTime() < 14 * 864e5; })[0];
+  }
+  function liveNote() {
+    var l = freshLive();
     if (!l) return '';
     return '<div class="hz-live" role="region" data-live="' + esc(l.id) + '" aria-labelledby="hz-live-t">' + H.duo('check-circle') +
       '<div class="hz-live-b"><h2 id="hz-live-t">' + esc(t('{name} is live', { name: l.name || t('Untitled listing') })) + '</h2>' +
@@ -859,7 +882,7 @@
     var rLine = fresh ? (fresh === 1 ? t('A Keeper wrote back to you!') : t('{n} Keepers wrote back to you!', { n: fresh })) :
       d.rt.length ? t('Waiting for a Keeper to answer.') : saved.length ? t('Message a Keeper about a room you saved.') : t('Find a room near your school or work.');
     return '<header class="ya-head ya-head-k"><div><h1>' + esc(t('Your account')) + '</h1>' +
-        (who ? '<p>' + esc(who) + '</p>' : '') + '</div>' + kapiSays(rLine, { pose: 'sit', hold: 'bag', eyes: fresh ? 'happy' : 'open' }) + '</header>' +
+        (who ? '<p>' + esc(who) + '</p>' : '') + '</div>' + kapiSays(rLine, { pose: 'sit', hold: 'bag', eyes: fresh ? 'happy' : 'open', k3: fresh ? 'wave' : 'student' }) + '</header>' +
       '<section class="ya-sec"><div class="ya-sec-h"><h2>' + esc(t('Rooms you asked about')) +
           (fresh ? ' <span class="ya-new">' + esc(fresh === 1 ? t('1 new message') : t('{n} new messages', { n: fresh })) + '</span>' : '') + '</h2>' +
         (d.rt.length ? '<a class="ya-more" href="/messages" data-link>' + esc(t('All messages')) + '</a>' : '') + '</div>' +
@@ -1364,7 +1387,7 @@
           '<div class="e9-foot"><div class="e9-foot-in">' +
             '<button type="button" class="xb xb-line e9-back" data-prev>' + H.duo('arrow-left') + '<span>' + esc(t('Back')) + '</span></button>' +
             // Kapi walks along the steps as the listing fills in (the organic redo, Carl 16 Dec 2026)
-            '<span class="e9-dots" aria-hidden="true">' + steps.map(function () { return '<i></i>'; }).join('') + (window.Kapi2 ? '<span class="e9-kapi">' + Kapi2({ pose: 'loaf', flip: true }) + '</span>' : '') + '</span>' +
+            '<span class="e9-dots" aria-hidden="true">' + steps.map(function () { return '<i></i>'; }).join('') + (window.Kapi3 ? '<span class="e9-kapi e9-k3">' + Kapi3.img('keys', 'e9-kwalk', true) + Kapi3.img('wave', 'e9-kwave', true) + '</span>' : window.Kapi2 ? '<span class="e9-kapi">' + Kapi2({ pose: 'loaf', flip: true }) + '</span>' : '') + '</span>' +
             '<button type="button" class="xb e9-next" data-next></button>' +
           '</div></div>' +
         '</div>';
@@ -1430,6 +1453,7 @@
       $$('.e9-dots i', host).forEach(function (d, i) { d.className = i === cur ? 'on' : done[i] ? 'done' : ''; d.style.setProperty('--f', i < cur ? 1 : i === cur ? ((sub + 1) / Math.max(1, pages.length)).toFixed(3) : 0); });
       var dotsEl = $('.e9-dots', host);
       if (dotsEl) dotsEl.style.setProperty('--kx', ((cur + (sub + 1) / Math.max(1, pages.length)) / steps.length).toFixed(3));
+      var ek = $('.e9-k3', host); if (ek) ek.classList.toggle('e9-end', cur === steps.length - 1 && sub === pages.length - 1);
       var nx = $('[data-next]', host), more = sub < pages.length - 1, last = cur === steps.length - 1 && !more, edit = l.status === 'live' || l.status === 'paused' || l.status === 'review';
       if (!nx.disabled) {
         var lab = last ? '<span>' + esc(t(edit ? 'Save changes' : 'Send for review')) + '</span>' + H.duo(edit ? 'check' : 'paper-plane-tilt', 'go') :

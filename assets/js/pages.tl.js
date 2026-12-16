@@ -23,6 +23,16 @@
 <div class="ab-map" data-street-plan></div>
 </div>
 
+<section class="ab-vs" aria-labelledby="ab-vs-t">
+<h2 id="ab-vs-t">Paghahanap ng kwarto: ang nakasanayan, at sa ECStay</h2>
+<ul>
+<li><span class="ab-old"><i data-duo="x-circle"></i><span><b>"PM is the key"</b>Lihim ang presyo hangga't hindi ka nagtatanong.</span></span><span class="ab-new"><i data-duo="check-circle"></i><span>May presyo ang bawat kwarto, pati ang kailangan para makalipat.</span></span></li>
+<li><span class="ab-old"><i data-duo="x-circle"></i><span><b>Reservation fee sa hindi kakilala</b>Binabayaran sa mga Facebook group, para sa kwartong baka hindi totoo.</span></span><span class="ab-new"><i data-duo="check-circle"></i><span>Tinitingnan namin ang bawat listing bago ito lumabas, at hindi kailanman tumatanggap ng bayad ang ECStay.</span></span></li>
+<li><span class="ab-old"><i data-duo="x-circle"></i><span><b>Isa-isang gate</b>Paglalakad para hanapin kung sino ang may bakante.</span></span><span class="ab-new"><i data-duo="check-circle"></i><span>Makikita mo ang lakad papunta sa school mo, sa totoong kalye, bago ka pumunta.</span></span></li>
+<li><span class="ab-old"><i data-duo="x-circle"></i><span><b>Naghihintay sa post</b>Mga comment at mensaheng walang sagot.</span></span><span class="ab-new"><i data-duo="check-circle"></i><span>I-message mo mismo ang Keeper. Walang ahente, at walang bayad para magtanong.</span></span></li>
+</ul>
+</section>
+
 <div class="ab-two">
 <section>
 <h2>Kung naghahanap ka ng kwarto</h2>

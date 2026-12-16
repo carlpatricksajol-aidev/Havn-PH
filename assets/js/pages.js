@@ -15,6 +15,16 @@ window.ECS_PAGES = {
 <div class="ab-map" data-street-plan></div>
 </div>
 
+<section class="ab-vs" aria-labelledby="ab-vs-t">
+<h2 id="ab-vs-t">Finding a room the usual way, and on ECStay</h2>
+<ul>
+<li><span class="ab-old"><i data-duo="x-circle"></i><span><b>"PM is the key"</b>The price is a secret until you ask.</span></span><span class="ab-new"><i data-duo="check-circle"></i><span>Every room shows its price, and what it costs to move in.</span></span></li>
+<li><span class="ab-old"><i data-duo="x-circle"></i><span><b>Reservation fees to strangers</b>Paid in Facebook groups, for rooms that may not be real.</span></span><span class="ab-new"><i data-duo="check-circle"></i><span>We check every listing before it goes live, and ECStay never takes payments.</span></span></li>
+<li><span class="ab-old"><i data-duo="x-circle"></i><span><b>Gate to gate</b>Walking around to see who has a room free.</span></span><span class="ab-new"><i data-duo="check-circle"></i><span>See the walk to your school along the real streets, before you go.</span></span></li>
+<li><span class="ab-old"><i data-duo="x-circle"></i><span><b>Waiting under a post</b>Comments and messages that get no answer.</span></span><span class="ab-new"><i data-duo="check-circle"></i><span>Message the Keeper yourself. No agent, and no fee to ask.</span></span></li>
+</ul>
+</section>
+
 <div class="ab-two">
 <section>
 <h2>If you are looking for a room</h2>

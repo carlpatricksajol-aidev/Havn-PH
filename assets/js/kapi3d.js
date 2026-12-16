@@ -16,14 +16,17 @@
  */
 (function () {
   var K = (window.Kapi3 = {});
-  var SIZE = { hold: [479, 880], peek: [419, 480], wave: [408, 720], sleep: [494, 300], awake: [494, 300], student: [313, 520] };
+  var SIZE = { hold: [479, 880], peek: [419, 480], eyes: [419, 480], wave: [408, 720], sleep: [494, 300], awake: [494, 300], student: [313, 520], keys: [239, 360], map: [343, 640] };
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var FINE = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  K.img = function (pose, cls) {
+  // eager: on the first screen (no lazy loading, so he is there as the page opens)
+  K.img = function (pose, cls, eager) {
     var s = SIZE[pose] || [400, 400];
-    return '<img class="k3-img' + (cls ? ' ' + cls : '') + '" src="/assets/kapi/' + pose + '.webp" width="' + s[0] + '" height="' + s[1] + '" alt="" decoding="async" loading="lazy" draggable="false">';
+    return '<img class="k3-img' + (cls ? ' ' + cls : '') + '" src="/assets/kapi/' + pose + '.webp" width="' + s[0] + '" height="' + s[1] + '" alt="" decoding="async"' + (eager ? '' : ' loading="lazy"') + ' draggable="false">';
   };
+  // a bubble that is there from the start (a tap changes its words)
+  K.bubble = function (text) { return '<span class="k3-say on" data-stay aria-hidden="true">' + H.esc(text) + '</span>'; };
   // Kapi holding up a print: the photo sits behind his picture, in the window cut out of it (as in the Keeper pop-up)
   K.hold = function (photo) {
     var w = [21.091, 49.901, 58.182, 27.723];
@@ -39,7 +42,7 @@
     if (!s) { s = document.createElement('span'); s.className = 'k3-say'; s.setAttribute('aria-hidden', 'true'); box.appendChild(s); }
     s.textContent = text;
     s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');
-    clearTimeout(s._t); s._t = setTimeout(function () { s.classList.remove('on'); }, ms || 2800);
+    clearTimeout(s._t); if (ms !== 0 && !s.hasAttribute('data-stay')) s._t = setTimeout(function () { s.classList.remove('on'); }, ms || 2800);
   };
   K.confetti = function (box, n) {
     if (RM || !box) return;
@@ -81,6 +84,10 @@
   function watch(root) {
     if (RM || !('IntersectionObserver' in window)) return;
     var items = (root.matches && root.matches('[data-k3-rise]') ? [root] : []).concat(Array.prototype.slice.call(root.querySelectorAll ? root.querySelectorAll('[data-k3-rise]:not(.k3-seen)') : []));
+    // [data-k3-cf-now]: a burst of confetti once it is on the page (a Keeper's listing just went live)
+    Array.prototype.forEach.call(root.querySelectorAll ? root.querySelectorAll('[data-k3-cf-now]') : [], function (el) {
+      el.removeAttribute('data-k3-cf-now'); setTimeout(function () { K.confetti(el, 30); }, 700);
+    });
     items.forEach(function (el) {
       el.classList.add('k3-seen');
       if (el.getBoundingClientRect().top < innerHeight * .9) return;

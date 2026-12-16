@@ -836,7 +836,8 @@
       } else if (S.saved) {
         // Saved has its own words. No account is needed: saved rooms are kept in this browser.
         box.innerHTML =
-          '<div class="empty empty-saved">' + (window.Scene && Scene.kapiPose ? '<span class="rx-art" aria-hidden="true">' + Scene.kapiPose('bath') + '</span>' : emptyIcon('heart')) + '<h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.icon('heart') + '<span>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</span></p>' +
+          '<div class="empty empty-saved">' + (window.Kapi3 ? '<span class="rx-art rx-k3" aria-hidden="true"><span class="k3-box" data-k3-tap data-k3-lines="' + H.esc(['Tap a heart on a room and it lands in my print.', 'Saving rooms needs no account.'].join('|')) + '">' + Kapi3.bubble(t('Tap a heart on a room and it lands in my print.')) + '<span class="k3-hop">' + Kapi3.hold('/assets/kapi/print-heart.svg') + '</span></span></span>'
+            : window.Scene && Scene.kapiPose ? '<span class="rx-art" aria-hidden="true">' + Scene.kapiPose('bath') + '</span>' : emptyIcon('heart')) + '<h2>' + H.esc(t('No saved rooms yet')) + '</h2><p>' + H.icon('heart') + '<span>' + H.esc(t('Tap the heart on any room to keep it here.')) + '</span></p>' +
             '<a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('Browse rooms')) + '</a></div>';
       } else if (boxOn(S) && results(S, true).length) {
         var c = boxCenter(S.bbox);
@@ -864,7 +865,8 @@
         altRooms = alt;
         var typed = S.q && one;   // only a typed search, and nothing is called that
         // Nothing matches: Kapi peeks over the note (the one place on /rooms he shows, concept round, 4 Dec).
-        box.innerHTML = '<div class="empty empty-none">' + (window.Scene && Scene.kapiPose ? '<span class="rx-art rx-peek" aria-hidden="true">' + Scene.kapiPose('peek') + '</span>' : emptyIcon(typed ? 'magnifying-glass' : 'sliders-horizontal')) + '<h2>' + H.esc(typed ? t('Nothing found for “{q}”', { q: S.q }) : t('No boarding houses match your filters')) + '</h2>' +
+        box.innerHTML = '<div class="empty empty-none">' + (window.Kapi3 ? '<span class="rx-art rx-peek rx-k3" aria-hidden="true"><span class="k3-box" data-k3-tap data-k3-lines="' + H.esc(['Try a bigger budget or another school.', 'Take a filter or two off, and I\'ll look again.'].join('|')) + '"><span class="k3-hop">' + Kapi3.img('peek', '', true) + '</span></span></span>'
+          : window.Scene && Scene.kapiPose ? '<span class="rx-art rx-peek" aria-hidden="true">' + Scene.kapiPose('peek') + '</span>' : emptyIcon(typed ? 'magnifying-glass' : 'sliders-horizontal')) + '<h2>' + H.esc(typed ? t('Nothing found for “{q}”', { q: S.q }) : t('No boarding houses match your filters')) + '</h2>' +
           '<p>' + H.esc(typed ? t('Check the spelling, or search for a school, a mall or a barangay.') : help.length ? t('Take one filter off to see rooms:') : bud ? t('The lowest price listed is {p} a month.', { p: H.peso(bud) }) :
             S.place ? t('Try removing the school filter or raising your budget.') : t('Try fewer filters or a higher budget.')) + '</p>' +
           (help.length ? '<ul class="empty-drop">' + help.map(function (f, i) {
@@ -930,6 +932,33 @@
   }
 
   A.footHtml = footHtml;   // the room page ends with the same footer
+
+  /* The footer pages, the assistantly.com way (Carl, 16 Dec 2026). Kapi has a job near the top of Help, Contact and
+     Keeper Standards (a tap: a hop and a true line); never on the report form, and Stay safe (scams) has none. */
+  function quietDoc() { return /[?&]topic=report/.test(location.search); }
+  function docKapi(arg, inner) {
+    if (!window.Kapi3 || quietDoc()) return;
+    var K = {
+      help: { art: Kapi3.img('wave', '', true), say: 'Hi! Tap a question and the answer opens.', lines: ['Hi! Tap a question and the answer opens.', 'Still stuck? Write to us. We reply by email.'] },
+      contact: { art: Kapi3.img('wave', '', true), say: 'We read every message and reply.', lines: ['We read every message and reply.', 'Prefer to talk? Call or text us.'] },
+      'listing-standards': { art: Kapi3.hold(H.photo('r-76fbd04a', 640)) + '<span class="dk3-seal">' + H.duo('seal-check') + '</span>', lines: ['This is what we check.', 'Real photos, an honest price, the right pin.'] }
+    }[arg];
+    var h1 = K && inner.querySelector('.doc > h1'); if (!h1) return;
+    h1.insertAdjacentHTML('afterend', '<span class="dk3 dk3-' + arg + '" aria-hidden="true"><span class="k3-box" data-k3-tap data-k3-lines="' + H.esc(K.lines.join('|')) + '">' +
+      (K.say ? Kapi3.bubble(t(K.say)) : '') + '<span class="k3-hop">' + K.art + '</span></span></span>');
+  }
+  // The two ways in, at the end of the footer pages (assistantly ends every page with its "Find your Unicorn").
+  function whoBlock() {
+    if (!window.Kapi3) return '';
+    return '<section class="h3-sec h3-who doc-who" aria-labelledby="dw-t"><div class="h3-head"><h2 id="dw-t">' + H.esc(t('Which one are you?')) + '</h2></div><div class="h3-wgrid">' +
+      '<div class="h3-wcard"><span class="h3-wart" aria-hidden="true">' + Kapi3.img('student') + '</span><b>' + H.esc(t('I need a room')) + '</b>' +
+        '<span>' + H.esc(t('Search by school, mall or area, save the ones you like and message the Keeper.')) + '</span>' +
+        '<span class="dw-do"><a class="h3-wgo" href="/rooms" data-link>' + H.esc(t('Find a room')) + '</a></span></div>' +
+      '<div class="h3-wcard h3-keeper"><span class="h3-wart" aria-hidden="true">' + Kapi3.hold(H.photo('r-191b644f', 640)) + '</span><b>' + H.esc(t('I have rooms to rent')) + '</b>' +
+        '<span>' + H.esc(t('List your boarding house for free. Renters message you, and you answer from your phone.')) + '</span>' +
+        '<span class="dw-do"><a class="h3-wgo" href="/list" data-link>' + H.esc(t('Become a Keeper')) + '</a><button type="button" class="dw-lead" data-ll-open>' + H.esc(t('Or leave your number')) + '</button></span></div>' +
+      '</div></section>';
+  }
 
   /* The sound switch (footer): buttons and icons make a quiet sound when pressed (motion.js); this turns it off for
      this browser. Shown where the browser can play it (CSS: html.mo-on). */
@@ -1047,20 +1076,25 @@
             : window.Scene && Scene.kapi ? Scene.kapi(true) : '';
         });
         if (arg === 'contact') HostView.contactForm($('.doc-form', inner));
+        docKapi(arg, inner);
+        if (/^(about|help|contact|listing-standards)$/.test(arg) && !quietDoc()) inner.insertAdjacentHTML('beforeend', whoBlock());
         var planSlot = $('[data-street-plan]', inner); if (planSlot && window.HomeView && HomeView.streetPlan) planSlot.innerHTML = HomeView.streetPlan();
         meta(P.title, P.description, false);
         var hash = location.hash && document.getElementById(location.hash.slice(1));
         window.scrollTo(0, hash ? hash.getBoundingClientRect().top + window.scrollY - 90 : 0);
-        // About: its blocks rise in one after another as they scroll into view (Carl, 16 Dec 2026, after assistantly.com)
-        if (arg === 'about' && window.Scene && Scene.reveal) {
-          $$('.ab-top > *, .ab-two > section, .doc-about > h2, .ab-pledge > div, .ab-meet', inner).forEach(function (el) { el.setAttribute('data-rv', ''); });
+        // the blocks rise in one after another as they scroll into view (Carl, 16 Dec 2026, after assistantly.com)
+        var RV = { about: '.ab-top > *, .ab-vs, .ab-two > section, .doc-about > h2, .ab-pledge > div, .ab-meet', help: '.doc-help > section', contact: '.doc-contact .doc-intro > *, .doc-contact .doc-form',
+          'listing-standards': '.doc-listing-standards > h2, .doc-listing-standards > ul, .doc-listing-standards > p' };
+        if (RV[arg] && window.Scene && Scene.reveal) {
+          $$(RV[arg] + ', .doc-who .h3-head, .doc-who .h3-wcard', inner).forEach(function (el) { el.setAttribute('data-rv', ''); });
           Scene.reveal(inner);
         }
         return;
       }
     }
     if (kind === 'missing') {
-      inner.innerHTML = '<div class="nf">' + (window.Scene && Scene.kapi ? '<span class="nf-kapi">' + Scene.kapi(true) + '</span>' : '<img src="/assets/capy/kapi.webp" width="180" height="180" alt="">') +
+      inner.innerHTML = '<div class="nf">' + (window.Kapi3 ? '<span class="nf-kapi nf-k3" aria-hidden="true"><span class="k3-box" data-k3-tap data-k3-lines="' + H.esc(['Hmm… this street isn\'t on my map.', 'Let\'s find you a room instead.'].join('|')) + '">' + Kapi3.bubble(t('Hmm… this street isn\'t on my map.')) + '<span class="k3-hop">' + Kapi3.img('map', '', true) + '</span></span></span>'
+        : window.Scene && Scene.kapi ? '<span class="nf-kapi">' + Scene.kapi(true) + '</span>' : '<img src="/assets/capy/kapi.webp" width="180" height="180" alt="">') +
         '<h1>' + H.esc(t('We couldn\'t find that page')) + '</h1><p>' + H.esc(t('The link may be old, or the page has moved. Kapi can help you find a room instead.')) + '</p>' +
         '<div class="nf-btns"><a class="btn btn-primary" href="/rooms" data-link>' + H.esc(t('See all rooms')) + '</a><a class="btn btn-ghost" href="/" data-link data-home>' + H.esc(t('Go to the home page')) + '</a></div></div>';
       meta(t('Page not found'), '', true);

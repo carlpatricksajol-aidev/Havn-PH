@@ -17,6 +17,11 @@ assistantly.com ("That's the quality that I want for Kapi").
 | `sleep.webp` | `08b55afa-b449-4c91-b686-062ae35d5db4` | lying asleep (flat underside) |
 | `awake.webp` | `2c645fe6-117f-4540-bdf7-7bd8cc70c038` | the same picture with his eyes open (an edit of the sleeping one, so the two line up) |
 | `student.webp` | `035e222e-1bf5-496a-83fc-cae5eb91f796` | walking with a backpack and a phone |
+| `eyes.webp` | `24dba10f-b733-459c-a694-68854501e6c4` | the peek with his paws over his eyes (an edit of the peek; both cut to one frame so the sign-in can swap them) |
+| `keys.webp` | `76cd6bea-3d7a-4b8b-994e-0f138939592b` | walking with a house key (the listing form's steps; shown flipped, facing the way he goes) |
+| `map.webp` | `2c2b34d8-9bc1-4ae9-b50b-bd47e6129bdd` | puzzled, holding a street map (404, a room that is gone) |
+
+`print-heart.svg` and `print-plus.svg` are the empty prints he holds on an empty Saved list and on a Keeper's first listing.
 
 `process.py` turns the 1024 px renders (saved next to it as hold-b.png, peek-a.png, wave-a.png, sleep-b.png,
 awake-b.png, student-a.png) into `assets/kapi/*.webp` and writes `layout.json`: where the print's photo window and

@@ -91,3 +91,24 @@ info['student'] = {'size': size, 'bytes': nbytes, 'aspect': round(size[0] / size
 
 print(json.dumps({k: v for k, v in info.items() if k in ('sleep', 'awake', 'student')}))
 json.dump(info, open(os.path.join(here, 'layout.json'), 'w'), indent=1)
+
+# ---- for the other pages (plan board, 16 Dec 2026): covering his eyes (sign-in code), walking with a key (listing
+# form's step bar), lost with a map (404 and a room that is not there) ---------------------------------------------
+for src, name, h, pad in [('eyes-a.png', 'eyes.webp', 480, 2), ('keys-a.png', 'keys.webp', 360, 4), ('map-b.png', 'map.webp', 640, 4)]:
+    im, box = crop_alpha(Image.open(os.path.join(here, src)).convert('RGBA'), pad=pad)
+    size, nbytes = save(im, name, h)
+    info[name.split('.')[0]] = {'size': size, 'bytes': nbytes, 'aspect': round(size[0] / size[1], 4)}
+print(json.dumps({k: v for k, v in info.items() if k in ('eyes', 'keys', 'map')}))
+json.dump(info, open(os.path.join(here, 'layout.json'), 'w'), indent=1)
+
+# ---- peek and eyes share one crop, so the sign-in can swap them in place (16 Dec 2026, later) -------------------
+pk = Image.open(os.path.join(here, 'peek-a.png')).convert('RGBA')
+ey = Image.open(os.path.join(here, 'eyes-a.png')).convert('RGBA')
+both = np.maximum(np.array(pk)[..., 3], np.array(ey)[..., 3])
+ys, xs = np.nonzero(both > 6)
+box = (max(0, xs.min() - 2), max(0, ys.min() - 2), min(pk.width, xs.max() + 3), min(pk.height, ys.max() + 1))
+for im, name in [(pk, 'peek.webp'), (ey, 'eyes.webp')]:
+    size, nbytes = save(im.crop(box), name, 480)
+    info[name.split('.')[0]] = {'size': size, 'bytes': nbytes, 'aspect': round(size[0] / size[1], 4)}
+print(json.dumps({k: v for k, v in info.items() if k in ('peek', 'eyes')}))
+json.dump(info, open(os.path.join(here, 'layout.json'), 'w'), indent=1)
