@@ -4,7 +4,7 @@
  *   1. A soft green hero: the keyword headline, and the search card with Kapi sitting on it. He asks "Where do you
  *      study or work?", answers with the real count when a place or budget is picked, and a hand-drawn arrow points
  *      at the box on someone's first visit. Every suggestion, chip and the button say how many rooms they give.
- *   2. Featured rooms (Verified and Premium plans) in an evergreen doorway, the price on top; the rail swaps it.
+ *   2. Featured rooms (Verified and Premium plans) as big swipe cards that lean back on a curve (17 Dec 2026).
  *   3. Rooms near each school (tabs + a row of the site's own cards).
  *   4. "No more 'PM is the key'": three true reasons to use the site.
  *   5. Kinds of room, drawn in Kapi's sticker style; renter or Keeper; rent safely (no Kapi near money); places.
@@ -66,52 +66,48 @@
     '</section>';
   }
 
-  /* ---------------- 2. Featured rooms in the doorway ---------------- */
-  var FEAT = [], fi = 0;
+  /* ---------------- 2. Featured rooms: big swipe cards ----------------
+   * Carl, 17 Dec 2026: "since this is featured rooms. Maybe let's create this as a card big cards with motion and a good
+   * design as well", then, from the board of three ways (design/featured/): "go with the swipe cards and make it live".
+   * Featured = the Verified and Premium plans, Premium first. Each card: the photo (Sample, who can stay, slots left,
+   * the heart, how many photos), what and where with the Verified Keeper seal, the house, the walk and the CR, then the
+   * price and an arrow on one line, at the same height on every card. The whole card opens the room. */
+  var FEAT = [];
   function featList() {
     return api.list({}).filter(function (l) { return l.plan === 'premium' || l.plan === 'verified'; })
       .sort(function (a, b) { return (b.plan === 'premium') - (a.plan === 'premium'); }).slice(0, 8);
   }
+  function featCard(l, i) {
+    var title = App.cardTitle(l), saved = H.saved.has(l.id), n = (l.photos || []).length;
+    var walk = App.walkShort ? App.walkShort(l) : H.nearText(l, null, true), walkFull = H.nearText(l);
+    var cr = App.crBits ? App.crBits(l) : [t(l.bath === 'own' ? 'Own CR' : 'Shared CR'), t(l.bath === 'own' ? 'Own CR' : 'Shared CR')];
+    var tags = (l.sample ? '<span class="fcd-tag">' + esc(t('Sample')) + '</span>' : '') +
+      (l.gender === 'female' || l.gender === 'male' ? '<span class="fcd-tag">' + esc(H.genderLabel(l.gender)) + '</span>' : '') +
+      (l.status === 'full' || l.status === 'few' ? '<span class="fcd-tag fcd-' + l.status + '">' + esc(H.statusLabel(l)) + '</span>' : '');
+    return '<div class="fcd-slot" style="--i:' + i + '"><article class="fcd-card" data-id="' + esc(l.id) + '">' +
+      '<div class="fcd-ph"><img src="' + esc(H.photo(l.photos[0], 1200)) + '" alt="" loading="lazy" decoding="async">' +
+        (tags ? '<span class="fcd-tags">' + tags + '</span>' : '') +
+        '<button type="button" class="heart" data-save="' + esc(l.id) + '" aria-pressed="' + saved + '" aria-label="' + esc(saved ? t('Remove from saved') : t('Save this room')) + '">' + H.duo('heart') + '</button>' +
+        (n > 1 ? '<span class="fcd-n">' + H.duo('images') + '<span aria-hidden="true">' + n + '</span><span class="x-sr">' + esc(t('{n} photos', { n: n })) + '</span></span>' : '') +
+      '</div>' +
+      '<div class="fcd-b"><h3 class="fcd-t"><a href="/room/' + esc(l.id) + '" data-link>' + esc(title) + '</a>' +
+          (App.markOn(l) ? '<span class="fcd-seal" title="' + esc(t('Verified Keeper')) + '">' + H.duo('seal-check') + '<span class="x-sr">' + esc(t('Verified Keeper')) + '</span></span>' : '') + '</h3>' +
+        (title !== l.name ? '<p class="fcd-h">' + esc(l.name) + '</p>' : '') +
+        '<ul class="fcd-facts"><li class="fcd-walk" title="' + esc(walkFull) + '">' + H.duo('person-simple-walk') + '<span aria-hidden="true">' + esc(walk) + '</span><span class="x-sr">' + esc(walkFull) + '</span></li>' +
+          '<li title="' + esc(cr[1]) + '">' + H.duo('toilet') + (cr[0] === cr[1] ? '<span>' + esc(cr[0]) + '</span>' : '<span aria-hidden="true">' + esc(cr[0]) + '</span><span class="x-sr">' + esc(cr[1]) + '</span>') + '</li></ul>' +
+        '<div class="fcd-foot"><p class="fcd-price"><b>' + esc(H.priceText(l)) + '</b> ' + esc(t('a month')) + '</p><span class="fcd-go" aria-hidden="true">' + H.duo('arrow-right') + '</span></div>' +
+      '</div></article></div>';
+  }
   function featHtml() {
-    FEAT = featList(); fi = 0;
+    FEAT = featList();
     if (!FEAT.length) return '';
-    return '<section class="h3-sec h3-feat" aria-labelledby="hm-feat"><div class="h3-head"><h2 id="hm-feat">' + esc(t('Featured rooms')) + '</h2>' +
-        '<span class="h3-note">' + H.duo('seal-check') + esc(t('Checked by ECStay')) + '</span></div>' +
-      '<div class="h3-door" id="h3-door"><div class="h3-arch"><div class="h3-ph" id="h3-ph"></div><span class="h3-price" id="h3-price"></span><div class="h3-thumbs" id="h3-thumbs"></div></div>' +
-        '<div class="h3-db"><h3 id="h3-dt"></h3><p class="h3-dh" id="h3-dh"></p><div class="h3-facts" id="h3-df"></div>' +
-        '<a class="h3-dgo" id="h3-dgo" href="#" data-link>' + esc(t('See this room')) + H.icon('arrow-right') + '</a></div></div>' +
-      '<div class="h3-rail" id="h3-rail" role="tablist" aria-label="' + esc(t('Featured rooms')) + '">' +
-        FEAT.map(function (l, i) {
-          return '<button type="button" role="tab" aria-selected="' + (i === 0) + '" data-i="' + i + '"><img src="' + esc(H.photo(l.photos[0], 640)) + '" alt="" loading="lazy" decoding="async"><span><b>' + esc(l.name) + '</b><span>' + esc(t('{price} a month', { price: H.priceText(l) })) + '</span></span></button>';
-        }).join('') + '</div></section>';
-  }
-  function facts(l, schoolId) {
-    var who = l.gender === 'female' ? ['gender-female', t('Women only')] : l.gender === 'male' ? ['gender-male', t('Men only')] : ['users', t('Anyone')];
-    return '<span class="h3-fact h3-walk">' + H.duo('person-simple-walk') + esc(H.nearText(l, schoolId, true)) + '</span>' +
-      '<span class="h3-fact">' + H.duo(who[0]) + esc(who[1]) + '</span>' +
-      (l.bath === 'own' ? '<span class="h3-fact">' + H.duo('toilet') + esc(t('Own CR')) + '</span>' : '');
-  }
-  function doorShow(host, l, k, first) {
-    var ph = $('#h3-ph', host), img = new Image(), old = $$('img', ph);
-    img.src = H.photo(l.photos[k] || l.photos[0], 1200); img.alt = ''; img.decoding = 'async';
-    if (!first && !RM.matches) img.className = 'enter';
-    img.onload = function () { ph.appendChild(img); setTimeout(function () { old.forEach(function (o) { if (o.parentNode) o.parentNode.removeChild(o); }); }, 560); };
-    $$('#h3-thumbs button', host).forEach(function (b, i) { b.setAttribute('aria-pressed', i === k); });
-  }
-  function doorSet(host, i, first) {
-    fi = i; var l = FEAT[i], d = $('#h3-door', host); if (!l || !d) return;
-    var fill = function () {
-      $('#h3-dt', host).textContent = App.cardTitle(l);
-      $('#h3-dh', host).textContent = l.name + (l.host && l.host.name ? ' · ' + t('Keeper {name}', { name: l.host.name }) : '');
-      $('#h3-df', host).innerHTML = facts(l);
-      $('#h3-price', host).innerHTML = esc(H.peso(H.priceRange(l).lo)) + '<small>' + esc(t('a month')) + '</small>';
-      $('#h3-dgo', host).setAttribute('href', '/room/' + l.id);
-      $('#h3-thumbs', host).innerHTML = l.photos.slice(0, 3).map(function (p, k) { return '<button type="button" data-k="' + k + '" aria-pressed="' + (k === 0) + '" aria-label="' + esc(t('Photo {n}', { n: k + 1 })) + '"><img src="' + esc(H.photo(p, 640)) + '" alt=""></button>'; }).join('');
-      d.classList.remove('swap');
-    };
-    $$('#h3-rail button', host).forEach(function (b, k) { b.setAttribute('aria-selected', k === i); });
-    doorShow(host, l, 0, first);
-    if (first || RM.matches) fill(); else { d.classList.add('swap'); setTimeout(fill, 200); }
+    return '<section class="h3-feat fcd" aria-labelledby="hm-feat"><div class="h3-sec fcd-in"><div class="h3-head"><h2 id="hm-feat">' + esc(t('Featured rooms')) + '</h2>' +
+        '<span class="h3-note">' + H.duo('seal-check') + esc(t('Checked by ECStay')) + '</span></div></div>' +
+      '<div class="fcd-track" id="fcd-track">' + FEAT.map(featCard).join('') + '</div>' +
+      (FEAT.length > 1 ? '<div class="fcd-nav"><button type="button" class="fcd-arrow" data-fstep="-1" aria-label="' + esc(t('Previous room')) + '">' + H.duo('arrow-left') + '</button>' +
+        '<span class="fcd-dots" aria-hidden="true">' + FEAT.map(function () { return '<i></i>'; }).join('') + '<b class="fcd-pill"></b></span>' +
+        '<button type="button" class="fcd-arrow" data-fstep="1" aria-label="' + esc(t('Next room')) + '">' + H.duo('arrow-right') + '</button></div>' : '') +
+    '</section>';
   }
 
   /* ---------------- 3. Rooms near each school ---------------- */
@@ -204,7 +200,7 @@
     var empty = emptyHtml();
     host.innerHTML = '<div class="hm3">' + heroHtml() + (empty || featHtml() + nearHtml()) + whyHtml() + (empty ? '' : kindsHtml()) + whoHtml() + safeHtml() + (empty ? '' : placesHtml()) + '</div>' + api.foot;
     bindHero(host);
-    if (FEAT.length) bindDoor(host);
+    if (FEAT.length) bindFeat(host);
     reveal(host);
     bindNear(host);
   };
@@ -214,7 +210,7 @@
   // assistantly.com: "their smooth scrolling on each section is actually good"). Scene.reveal does the watching.
   function reveal(host) {
     if (!(window.Scene && Scene.reveal)) return;
-    $$('.h3-feat > *, .h3-near > *, .h3-why-in > *, .h3-kinds .h3-head, .h3-kgrid > *, .h3-who .h3-head, .h3-wgrid > *, .h3-safe .h3-head, .h3-safe ol > li, .h3-places .h3-head, .h3-pg, .h3-first > *', host)
+    $$('.h3-feat .h3-head, .h3-feat .fcd-nav, .h3-near > *, .h3-why-in > *, .h3-kinds .h3-head, .h3-kgrid > *, .h3-who .h3-head, .h3-wgrid > *, .h3-safe .h3-head, .h3-safe ol > li, .h3-places .h3-head, .h3-pg, .h3-first > *', host)
       .forEach(function (el) { el.setAttribute('data-rv', ''); });
     Scene.reveal(host);
   }
@@ -333,10 +329,49 @@
       setTimeout(function () { App.go(api.url(s)); }, RM.matches ? 0 : 260);
     });
   }
-  function bindDoor(host) {
-    doorSet(host, 0, true);
-    $('#h3-rail', host).addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && +b.getAttribute('data-i') !== fi) doorSet(host, +b.getAttribute('data-i')); });
-    $('#h3-thumbs', host).addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) doorShow(host, FEAT[fi], +b.getAttribute('data-k')); });
+  /* The swipe cards move with the row. A phone measures from where a card snaps (lined up with the title): that card
+   * stands straight, the next one leans right and sinks a little, like cards held in a hand. A wide screen leaves the
+   * cards in full view straight and leans the ones at the edges away. Only transform and opacity change, once a frame
+   * while the row scrolls. Reduced motion: the cards stay straight and do not deal in. */
+  var featAsk = null;
+  window.addEventListener('resize', function () { if (featAsk) featAsk(true); });
+  function bindFeat(host) {
+    var sec = $('.fcd', host), track = $('#fcd-track', host); if (!sec || !track) return;
+    var slots = $$('.fcd-slot', track), pill = $('.fcd-pill', sec), dots = $('.fcd-dots', sec), cur = -1, raf = 0;
+    var paint = function () {
+      raf = 0; if (!track.isConnected || !slots.length) return;
+      var cs = getComputedStyle(track), padL = parseFloat(cs.paddingLeft) || 0, cw = slots[0].offsetWidth, step = cw + (parseFloat(cs.columnGap) || 14);
+      // the cards in full view (one on a phone, two or three on a wide screen) stand straight; the middle of them is the measure
+      var vis = Math.max(1, Math.floor((track.clientWidth - 2 * padL + step - cw) / step + .05)), mid = track.scrollLeft + padL + (vis * step - (step - cw)) / 2, dz = (vis - 1) / 2, best = 0, bd = 1e9;
+      slots.forEach(function (s, i) {
+        var at = Math.abs((s.offsetLeft - padL - track.scrollLeft) / step), d = (s.offsetLeft + cw / 2 - mid) / step;
+        if (at < bd) { bd = at; best = i; }
+        d = d > 0 ? Math.max(0, d - dz) : Math.min(0, d + dz);
+        var a = RM.matches ? 0 : Math.min(1, Math.abs(d)), c = Math.max(-1.4, Math.min(1.4, d));
+        s.style.transform = a ? 'translateY(' + (a * a * 18).toFixed(1) + 'px) rotate(' + (c * 3.2).toFixed(2) + 'deg) scale(' + (1 - a * .075).toFixed(3) + ')' : '';
+        s.style.opacity = a ? (1 - a * .22).toFixed(3) : '';
+      });
+      if (pill && dots.clientWidth && best !== cur) {
+        var w = dots.clientWidth, cell = w / slots.length, l = best * cell + (cell - 18) / 2, to = [l, w - l - 18];
+        if (window.Motion && Motion.stretch) Motion.stretch(pill, to, 5); else pill.style.clipPath = 'inset(0 ' + to[1] + 'px 0 ' + to[0] + 'px round 5px)';
+      }
+      cur = best;
+      var max = track.scrollWidth - track.clientWidth;
+      $$('[data-fstep]', sec).forEach(function (b) { b.disabled = +b.getAttribute('data-fstep') < 0 ? track.scrollLeft < 4 : track.scrollLeft > max - 4; });
+    };
+    featAsk = function (resized) { if (resized && pill) { pill._at = null; cur = -1; } if (!raf) raf = requestAnimationFrame(paint); };
+    track.addEventListener('scroll', function () { featAsk(); }, { passive: true });
+    sec.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fstep]'); if (!b) return;
+      var to = Math.max(0, Math.min(slots.length - 1, cur + +b.getAttribute('data-fstep')));
+      track.scrollTo({ left: slots[to].offsetLeft - (parseFloat(getComputedStyle(track).paddingLeft) || 0), behavior: RM.matches ? 'auto' : 'smooth' });
+    });
+    paint();
+    // the cards deal in from the right once, when the row comes into view: it says the row moves sideways
+    if (RM.matches || !('IntersectionObserver' in window)) return;
+    sec.classList.add('arm');
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { sec.classList.add('in'); io.disconnect(); } }, { threshold: .2 });
+    io.observe(track);
   }
   function bindNear(host) {
     var tabs = $('#h3-tabs', host), track = $('#h3-track', host), bar = $('#h3-bar', host); if (!tabs) return;

@@ -9475,42 +9475,13 @@ body:has(.hz) .bottom-nav { background: #fff; }
 .h3-note { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--brass-text); white-space: nowrap; }
 .h3-note .di { width: 18px; height: 18px; color: var(--brass); }
 
-/* featured: a doorway with the room inside */
-.h3-feat { margin-top: 26px; }
-.h3-feat .h3-head { flex-wrap: wrap; }
-.h3-door { display: grid; gap: 18px; }
-.h3-arch { position: relative; width: min(100%, 420px); margin: 30px auto 0; aspect-ratio: 1 / 1.08; border-radius: 50% 50% 24px 24px / 46.3% 46.3% 24px 24px; background: var(--evergreen); padding: 10px; box-shadow: 0 18px 40px rgba(29, 63, 53, .22); }
-.h3-ph { position: relative; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; background: #2B4A40; }
-.h3-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.h3-ph img.enter { animation: k2doorin .55s var(--o-out) both; }
+/* featured rooms: big swipe cards since 17 Dec 2026 (r62_featured_cards.css); the doorway is gone */
 @keyframes k2doorin { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
-.h3-price { position: absolute; left: 50%; top: -26px; transform: translateX(-50%); display: grid; place-items: center; align-content: center; width: 92px; height: 92px; border-radius: 50%; background: #fff; box-shadow: 0 6px 18px rgba(23, 34, 29, .16); text-align: center;
   font: 800 19px/1.05 'Gabarito', 'Figtree', sans-serif; color: var(--brass-text); }
-.h3-price small { display: block; font: 600 12px/1.2 'Figtree', sans-serif; color: var(--muted); }
-.h3-thumbs { position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%); display: flex; gap: 8px; }
-.h3-thumbs button { width: 54px; height: 54px; padding: 0; border-radius: 16px; border: 3px solid #fff; overflow: hidden; background: #ddd; box-shadow: 0 4px 12px rgba(23, 34, 29, .18); cursor: pointer; transition: transform .15s var(--o-out), border-color .2s; }
-.h3-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.h3-thumbs button[aria-pressed="true"] { border-color: var(--brass); transform: translateY(-4px); }
-.h3-db { padding-top: 14px; text-align: center; }
-.h3-db h3 { font-size: 26px; line-height: 1.1; font-weight: 800; color: var(--text); }
 .h3-dh { margin: 4px 0 0; color: var(--muted); }
-.h3-facts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
-.h3-fact { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border-radius: 8px; background: #F1ECE3; font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.h3-fact .di { width: 16px; height: 16px; }
-.h3-fact.h3-walk { background: var(--o-sage); color: var(--evergreen); }
 .h3-dgo { margin-top: 16px; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 14px; background: var(--evergreen); color: #fff; font-weight: 700; text-decoration: none; transition: transform .12s; }
 .h3-dgo:active { transform: scale(.97); }
 .h3-dgo .i { width: 18px; height: 18px; }
-.h3-db > * { transition: opacity .2s; }
-.h3-door.swap .h3-db > * { opacity: 0; }
-.h3-rail { display: flex; gap: 10px; overflow-x: auto; margin: 40px -18px 0; padding: 2px 18px 8px; scroll-snap-type: x proximity; scrollbar-width: none; }
-.h3-rail::-webkit-scrollbar { display: none; }
-.h3-rail button { flex: none; scroll-snap-align: start; display: flex; align-items: center; gap: 10px; width: 236px; padding: 8px 12px 8px 8px; border-radius: 18px; border: 1.5px solid var(--o-line); background: #fff; text-align: left; font: inherit; color: var(--text); cursor: pointer; transition: border-color .2s, background-color .2s, transform .12s; }
-.h3-rail button:active { transform: scale(.98); }
-.h3-rail img { flex: none; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
-.h3-rail b { display: block; font-size: 15px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.h3-rail span span { font-size: 14px; font-weight: 700; color: var(--brass-text); }
-.h3-rail button[aria-selected="true"] { border-color: var(--evergreen); background: var(--o-sage); }
 
 /* rooms near each school: tabs + the site's own cards */
 .h3-tabs { display: flex; gap: 4px; overflow-x: auto; margin: 0 -18px 14px; padding: 0 18px; scrollbar-width: none; }
@@ -9598,12 +9569,7 @@ body:has(.hz) .bottom-nav { background: #fff; }
   .h3-quick-row { justify-content: center; flex-wrap: wrap; padding: 2px 0 6px; }
   .h3-sec { padding: 0 32px; }
   .h3-sec h2 { font-size: 32px; }
-  .h3-door { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: center; gap: 48px; }
-  .h3-arch { margin: 30px 0 0; }
-  .h3-db { text-align: left; }
-  .h3-db h3 { font-size: 36px; }
-  .h3-facts { justify-content: flex-start; }
-  .h3-rail, .h3-tabs { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+  .h3-tabs { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
   .h3-track-wrap { margin: 0; }
   .h3-track { padding-left: 0; padding-right: 0; }
   .h3-cardw { width: 290px; }
@@ -9633,7 +9599,7 @@ body:has(.hz) .bottom-nav { background: #fff; }
 @keyframes k2door { 0% { transform: scale(0); } 32% { transform: scale(1.1); } 44% { transform: scale(1.1); } 100% { transform: scale(24); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .kapi2 .kp-body, .kapi2 .kp-eye, .kapi2 .kp-ear, .kapi2 .kp-z text, .kapi2 .kp-steam path, .h3-kapi.hop .kapi2, .h3-kapi.happy .kp-fruit, .h3-ghost::after, .h3-deco, .h3-track.in .h3-cardw, .h3-ph img.enter { animation: none !important; }
+  .kapi2 .kp-body, .kapi2 .kp-eye, .kapi2 .kp-ear, .kapi2 .kp-z text, .kapi2 .kp-steam path, .h3-kapi.hop .kapi2, .h3-kapi.happy .kp-fruit, .h3-ghost::after, .h3-deco, .h3-track.in .h3-cardw { animation: none !important; }
   .h3-doodle path { animation: none; stroke-dashoffset: 0; }
   .h3-bubble { transition: opacity .2s; }
 }
@@ -10209,3 +10175,89 @@ html, body { background: var(--o-bg); }
 /* home: the search card has no Kapi over it any more, so it sits close under the lead */
 .h3-find { margin-top: 22px; }
 @media (min-width: 760px) { .h3-find { margin-top: 30px; } }
+
+/* ---------- Featured rooms as big swipe cards (home) ----------
+   Carl, 17 Dec 2026: "since this is featured rooms. Maybe let's create this as a card big cards with motion and a good
+   design as well", then, from the board (design/featured/): "go with the swipe cards and make it live".
+   A row of big cards that snaps card by card. A phone lines the card up with the title and the next one peeks in on the
+   right, leaning back on a curve (home.js moves each card as the row scrolls); a wide screen shows two or three side by
+   side and the ones at the edges lean away. The cards deal in from the right once. Prices sit at the same height. */
+.h3-feat.fcd { margin-top: 30px; }
+.fcd-in.h3-sec { margin-top: 0; }
+.fcd .h3-head { flex-wrap: wrap; margin-bottom: 0; }
+.fcd-track { --cw: min(78vw, 330px); position: relative; display: flex; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none; padding: 22px calc(100% - var(--cw) - 18px) 30px 18px; scroll-padding-inline: 18px; }
+.fcd-track::-webkit-scrollbar { display: none; }
+.fcd-slot { flex: none; width: var(--cw); scroll-snap-align: start; scroll-snap-stop: always; transform-origin: 50% 100%; }
+.fcd.arm .fcd-card { opacity: 0; }
+.fcd.arm.in .fcd-card { animation: fcdin .7s var(--o-out) both; animation-delay: calc(var(--i) * 70ms); }
+@keyframes fcdin { from { opacity: 0; transform: translateX(90px) rotate(5deg); } to { opacity: 1; transform: none; } }
+
+/* the card: a big photo, what and where, the walk and the CR, then the price and the arrow on one line */
+.fcd-card { position: relative; height: 100%; display: flex; flex-direction: column; padding: 8px; border-radius: 28px; background: #fff; box-shadow: var(--o-shadow); color: var(--text); }
+.fcd-ph { position: relative; aspect-ratio: 4 / 5; border-radius: 21px; overflow: hidden; background: var(--o-sage); }
+.fcd-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .7s var(--o-out); }
+.fcd-tags { position: absolute; z-index: 2; top: 12px; left: 12px; right: 64px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.fcd-tag { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 9px; background: rgba(255, 255, 255, .94); font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.fcd-tag.fcd-few { color: var(--brass-text); }
+.fcd-tag.fcd-full { background: var(--text); color: #fff; }
+.fcd-n { position: absolute; z-index: 2; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border-radius: 9px;
+  background: rgba(23, 34, 29, .58); color: #fff; font-size: 13px; font-weight: 600; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); pointer-events: none; }
+.fcd-n .di { width: 16px; height: 16px; --duo-o: .4; }
+#main .fcd .heart { position: absolute; z-index: 3; top: 10px; right: 10px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 13px; background: rgba(255, 255, 255, .94); cursor: pointer; }
+#main .fcd .heart::before { display: none; }
+#main .fcd .heart .di { width: 22px; height: 22px; color: var(--ink); --duo: var(--love); --duo-o: 0; }
+#main .fcd .heart[aria-pressed="true"] .di { color: var(--love); --duo-o: 1; animation: pop .3s var(--ease); }
+.fcd-b { flex: 1; display: flex; flex-direction: column; padding: 14px 10px 4px; }
+.fcd-t { font: 800 22px/1.12 var(--f-disp); letter-spacing: -.005em; color: var(--text); text-wrap: balance; }
+.fcd-t a { color: inherit; text-decoration: none; }
+.fcd-t a::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 28px; }
+.fcd-t a:focus-visible { outline: none; }
+.fcd-card:has(.fcd-t a:focus-visible) { outline: 3px solid var(--brass); outline-offset: 3px; }
+.fcd-seal { display: inline-block; margin-left: 5px; vertical-align: -2px; }
+.fcd-seal .di { width: 20px; height: 20px; color: var(--e600, #33624F); --duo: var(--brass); --duo-o: .55; }
+.fcd-h { margin: 3px 0 0; font-size: 14.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fcd-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; padding: 0; list-style: none; }
+.fcd-facts li { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border-radius: 8px; background: #F1ECE3; font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.fcd-facts li.fcd-walk { background: var(--o-sage); color: var(--evergreen); }
+.fcd-facts .di { width: 16px; height: 16px; }
+.fcd-foot { margin-top: auto; padding-top: 12px; border-top: 1.5px dashed rgba(23, 34, 29, .13); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fcd-price { margin: 0; font-size: 14px; line-height: 1.15; color: var(--muted); }
+.fcd-price b { display: block; font: 800 23px/1.05 var(--f-disp); letter-spacing: -.005em; color: var(--brass-text); }
+.fcd-go { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--evergreen); color: #fff; transition: transform .2s var(--o-out); }
+.fcd-go .di { width: 22px; height: 22px; --duo-o: .35; }
+.fcd-card:active .fcd-go { transform: scale(.94); }
+@media (hover: hover) and (pointer: fine) {
+  .fcd-card:hover .fcd-ph img { transform: scale(1.045); }
+  .fcd-card:hover .fcd-go { transform: translateX(3px); }
+}
+
+/* under the row: dots on a phone (the dark one stretches to the card you're on), arrows on a wide screen */
+.fcd-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: -6px; }
+.fcd-dots { position: relative; display: flex; height: 10px; }
+.fcd-dots i { width: 20px; height: 10px; display: grid; place-items: center; }
+.fcd-dots i::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: rgba(23, 34, 29, .2); }
+.fcd-pill { position: absolute; inset: 0; background: var(--evergreen); clip-path: inset(0 100% 0 0 round 5px); }
+.fcd-arrow { display: none; width: 48px; height: 48px; place-items: center; padding: 0; border-radius: 50%; border: 1.5px solid var(--o-line); background: #fff; color: var(--evergreen); cursor: pointer; transition: transform .15s var(--o-out), opacity .2s; }
+.fcd-arrow .di { width: 20px; height: 20px; }
+.fcd-arrow:active { transform: scale(.94); }
+.fcd-arrow[disabled] { opacity: .35; cursor: default; }
+
+@media (min-width: 760px) {
+  .h3-feat.fcd { margin-top: 44px; }
+  .fcd-track { --cw: min(400px, calc((min(100vw, 1240px) - 64px - 22px) / 2.25)); --pad: max(32px, calc((100% - 1240px) / 2 + 32px));
+    gap: 22px; padding: 28px var(--pad) 38px; scroll-padding-inline: var(--pad); }
+  .fcd-ph { aspect-ratio: 1 / 1; }
+  .fcd-t { font-size: 23px; }
+  .fcd-dots { display: none; }
+  .fcd-arrow { display: grid; }
+}
+@media (min-width: 1100px) {
+  .fcd-track { --cw: calc((min(100vw, 1240px) - 64px - 44px) / 3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fcd.arm .fcd-card { opacity: 1; }
+  .fcd.arm.in .fcd-card { animation: none; }
+  .fcd-ph img, .fcd-go { transition: none; }
+  #main .fcd .heart[aria-pressed="true"] .di { animation: none; }
+}

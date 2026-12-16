@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECStay featured rooms: big cards, three ways</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1D3F35">
+<link rel="icon" href="/assets/brand/ecstay-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&family=Figtree:wght@400..800&display=swap">
+<link rel="stylesheet" href="featured.css">
+</head>
+<body>
+<header class="bd-top">
+  <h1>Featured rooms as big cards</h1>
+  <p>Three ways to show them, built on the six featured rooms the site has now (all samples). Swipe, flick and tap them, on your phone too. Pick one, or tell me what to mix.</p>
+  <nav class="bd-jump" aria-label="The three ways">
+    <a href="#opt-a"><b>A</b>Swipe cards</a>
+    <a href="#opt-b"><b>B</b>A deck to flick</a>
+    <a href="#opt-c"><b>C</b>Open one, compare all</a>
+  </nav>
+</header>
+
+<main>
+  <section class="opt" id="opt-a" aria-label="A. Swipe cards">
+    <div class="opt-label"><b>A</b><div><h2>Swipe cards <span class="opt-tag">My pick</span></h2>
+      <p>A row of big cards. The one you're on stands up; the next ones lean back on a curve as you swipe, like cards held in a hand. On a computer, three stand side by side and the ones at the edges lean away.</p></div></div>
+    <div id="a-host"></div>
+    <ul class="opt-why">
+      <li>Shows the most rooms with the least effort: swipe, and the next card is already peeking.</li>
+      <li>The curve follows your finger, so it feels like holding the cards. The cards deal in from the right once, which shows the row moves sideways.</li>
+      <li>Every price sits at the same height on every card, so they are easy to compare.</li>
+    </ul>
+  </section>
+
+  <section class="opt" id="opt-b" aria-label="B. A deck to flick">
+    <div class="opt-label"><b>B</b><div><h2>A deck to flick</h2>
+      <p>One big card on top of a pile. Flick it aside and it tucks under the pile; the next room comes up. On a computer, the pile fans out and you can pick any card.</p></div></div>
+    <div id="b-host"></div>
+    <ul class="opt-why">
+      <li>The most playful of the three: people remember flicking a pile of cards.</li>
+      <li>One room at a time, so each one gets the whole screen. Slower for comparing prices.</li>
+    </ul>
+  </section>
+
+  <section class="opt" id="opt-c" aria-label="C. Open one, compare all">
+    <div class="opt-label"><b>C</b><div><h2>Open one, compare all</h2>
+      <p>Every featured room is a strip with its place and price. Tap one and it opens into a big card while the open one folds away.</p></div></div>
+    <div id="c-host"></div>
+    <ul class="opt-why">
+      <li>All six prices at a glance, before you open anything.</li>
+      <li>On a computer the strips stand side by side and the open one widens.</li>
+    </ul>
+  </section>
+</main>
+<footer class="bd-end"><p>Tell me A, B or C (or what to mix), and I'll build it into the home page on the draft for you to check before it goes live.</p></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="featured.js"></script>
+</body>
+</html>

@@ -949,6 +949,8 @@
       '{n} waiting for you': '{n} naghihintay sa iyo',
       '{n} min · {school}': '{n} minuto · {school}',
       '{km} km · {school}': '{km} km · {school}',
+      // the home page's featured cards (17 Dec 2026)
+      'Previous room': 'Nakaraang kwarto', 'Next room': 'Susunod na kwarto',
       'Sound': 'Tunog',
       'Is it still available?': 'Bakante pa po ba?',
       'Can I visit this week?': 'Pwede po ba akong bumisita ngayong linggo?',

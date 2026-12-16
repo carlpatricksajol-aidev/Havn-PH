@@ -620,23 +620,27 @@
     if (!schoolId && l.landmark && d.km > 3) return l.landmark;
     return d.min <= 25 ? t('{n} min · {school}', { n: d.min, school: d.school.short }) : t('{km} km · {school}', { km: d.km.toFixed(1), school: d.school.short });
   }
+  A.walkShort = walkShort;   // the home page's featured cards say the walk the same short way
   // One fact: its icon, the words shown (if any) and the full words (read out, and the tooltip).
   function fact(icons, words, shown, cls) {
     return '<li' + (cls ? ' class="' + cls + '"' : '') + ' title="' + H.esc(words) + '">' + icons +
       (shown === words ? '<span>' + H.esc(shown) + '</span>' : (shown ? '<span aria-hidden="true">' + H.esc(shown) + '</span>' : '') + '<span class="x-sr">' + H.esc(words) + '</span>') + '</li>';
   }
-  /* What the card adds from the Keeper's answers (concept round, 4 Dec), each only when answered:
-     the CR as how many share one ("6 per CR"), the curfew ("10 PM"), what the bills add to the price, the rating. */
-  function crFact(l) {
+  /* The CR in a few words and in full: [shown, words] ("6 per CR", "6 people share one CR"). The home page's
+     featured cards say it the same way. */
+  A.crBits = function (l) {
     var rs = (l.rooms || []).filter(function (r) { return r.cr; }), sh = rs.filter(function (r) { return r.cr === 'shared'; });
     var ns = sh.map(function (r) { return +r.per_cr || 0; }).filter(function (n) { return n >= 2; });
-    if (rs.length && !sh.length) return fact(H.duo('toilet'), t('Own CR'), t('Own CR'), 'cf-cr');
-    if (!ns.length) { var b = l.bath === 'own' ? t('Own CR') : t('Shared CR'); return fact(H.duo('toilet'), b, b, 'cf-cr'); }
+    if (rs.length && !sh.length) return [t('Own CR'), t('Own CR')];
+    if (!ns.length) { var b = l.bath === 'own' ? t('Own CR') : t('Shared CR'); return [b, b]; }
     var hi = Math.max.apply(null, ns), lo = Math.min.apply(null, ns);
     var words = sh.length < rs.length ? t('Own CR in some rooms; in the others up to {n} people share one CR', { n: hi })
       : lo < hi ? t('Up to {n} people share one CR', { n: hi }) : t('{n} people share one CR', { n: hi });
-    return fact(H.duo('toilet'), words, t('{n} per CR', { n: hi }), 'cf-cr');
-  }
+    return [t('{n} per CR', { n: hi }), words];
+  };
+  /* What the card adds from the Keeper's answers (concept round, 4 Dec), each only when answered:
+     the CR as how many share one ("6 per CR"), the curfew ("10 PM"), what the bills add to the price, the rating. */
+  function crFact(l) { var c = A.crBits(l); return fact(H.duo('toilet'), c[1], c[0], 'cf-cr'); }
   function curfewFact(l) {
     var h = parseInt((l.house || {}).curfew, 10); if (isNaN(h)) return '';
     var ap = h % 24 < 12 ? 'AM' : 'PM', hh = h % 12 || 12;

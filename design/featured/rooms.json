@@ -1,0 +1,172 @@
+[
+ {
+  "id": "4a812337-517a-429e-9be7-dd9e5820598f",
+  "name": "Lanang Workers' Residence",
+  "title": "Rooms in Lanang",
+  "area": "Lanang",
+  "keeper": "Ms. Grace",
+  "plan": "premium",
+  "sample": true,
+  "verified": true,
+  "status": "available",
+  "statusLabel": "Available now",
+  "who": "Anyone",
+  "cr": "Own CR",
+  "walk": "2.6 km to USeP",
+  "price": "₱5,200–8,000",
+  "lo": 5200,
+  "kinds": [
+   "Shared room",
+   "Private room"
+  ],
+  "rating": null,
+  "photos": [
+   "u-0eb0c9a3",
+   "r-d48d41fc",
+   "r-e9bd5b70",
+   "m-6d910638",
+   "m-8f9ec210"
+  ]
+ },
+ {
+  "id": "5a8dfafb-8e86-498f-9c23-8ad931700597",
+  "name": "Maharlika Residences",
+  "title": "Private room in Poblacion",
+  "area": "Poblacion",
+  "keeper": "Tita Marisol",
+  "plan": "premium",
+  "sample": true,
+  "verified": true,
+  "status": "available",
+  "statusLabel": "Available now",
+  "who": "Women only",
+  "cr": "Own CR",
+  "walk": "About 6 min to AdDU",
+  "price": "₱8,500",
+  "lo": 8500,
+  "kinds": [
+   "Private room"
+  ],
+  "rating": null,
+  "photos": [
+   "r-e01d08dd",
+   "r-173e10f9",
+   "r-44f95861",
+   "m-4a0f0f98",
+   "m-4a602277"
+  ]
+ },
+ {
+  "id": "cb4fa3e1-5dfb-4eb3-bd75-b9404c76dd45",
+  "name": "Matina Stayhouse",
+  "title": "Bedspace in Matina",
+  "area": "Matina",
+  "keeper": "Ate Lyn",
+  "plan": "premium",
+  "sample": true,
+  "verified": true,
+  "status": "available",
+  "statusLabel": "Available now",
+  "who": "Anyone",
+  "cr": "Shared CR",
+  "walk": "About 8 min to UM Matina",
+  "price": "₱3,800",
+  "lo": 3800,
+  "kinds": [
+   "Bedspace"
+  ],
+  "rating": null,
+  "photos": [
+   "r-46550766",
+   "r-6d910638",
+   "r-550d1a39",
+   "m-7ea79054",
+   "m-73d53165"
+  ]
+ },
+ {
+  "id": "289e9e59-b724-481c-ad80-375218feb201",
+  "name": "Ilustre Street Apartments",
+  "title": "Rooms in Poblacion",
+  "area": "Poblacion",
+  "keeper": "Dr. Ana",
+  "plan": "verified",
+  "sample": true,
+  "verified": true,
+  "status": "available",
+  "statusLabel": "Available now",
+  "who": "Anyone",
+  "cr": "Own CR",
+  "walk": "About 7 min to DDC",
+  "price": "₱7,500–9,500",
+  "lo": 7500,
+  "kinds": [
+   "Private room",
+   "Studio"
+  ],
+  "rating": null,
+  "photos": [
+   "s-6742c9cc",
+   "s-e2e7025b",
+   "u-0d45ed16",
+   "s-da357e55",
+   "m-3dbd0031"
+  ]
+ },
+ {
+  "id": "07eeb922-40ca-4a07-8452-2163c868b307",
+  "name": "Santa Ana Ladies' Dorm",
+  "title": "Shared room in Poblacion",
+  "area": "Poblacion",
+  "keeper": "Nanay Fe",
+  "plan": "verified",
+  "sample": true,
+  "verified": true,
+  "status": "available",
+  "statusLabel": "Available now",
+  "who": "Women only",
+  "cr": "Shared CR",
+  "walk": "About 7 min to HCDC",
+  "price": "₱4,500",
+  "lo": 4500,
+  "kinds": [
+   "Shared room"
+  ],
+  "rating": null,
+  "photos": [
+   "r-c3f664ea",
+   "s-2e281677",
+   "r-5bdb6cad",
+   "m-191b644f",
+   "s-7ea79054"
+  ]
+ },
+ {
+  "id": "9c818aeb-60ac-4f3a-9002-2f6f0ea0df95",
+  "name": "Casa Bajada",
+  "title": "Studio in Bajada",
+  "area": "Bajada",
+  "keeper": "Engr. Paulo",
+  "plan": "verified",
+  "sample": true,
+  "verified": true,
+  "status": "available",
+  "statusLabel": "Available now",
+  "who": "Anyone",
+  "cr": "Own CR",
+  "walk": "About 16 min to USeP",
+  "price": "₱12,000",
+  "lo": 12000,
+  "kinds": [
+   "Studio"
+  ],
+  "rating": null,
+  "photos": [
+   "r-a7ecbd80",
+   "r-82cb7fca",
+   "u-37acec97",
+   "m-5fefe8c9",
+   "r-62de96e3"
+  ]
+ }
+]
