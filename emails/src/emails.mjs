@@ -30,7 +30,7 @@ export const EMAILS = {
     subject: 'Welcome to ECStay, {{name}}',
     preheader: 'Your place, in front of students and young workers in Davao. Here’s how it works.',
     reason: 'You got this email because you made an ECStay account to list a place.',
-    art: { src: A + 'scene-keeper.jpg', alt: 'Davao in the evening, with Kapi the capybara on the riverbank', bg: '#11302A' },
+    art: { src: A + 'scene-keeper.jpg', alt: 'Davao in the evening, with Kapi the capybara walking along the river with a house key', bg: '#11302A' },
     body: [
       h1('Welcome, {{name}}'),
       p('ECStay helps students and young workers find a room near school or work in Davao. Here’s how your place gets&nbsp;on&nbsp;it:'),
@@ -49,7 +49,7 @@ export const EMAILS = {
     subject: 'Welcome to ECStay, {{name}}',
     preheader: 'See the room, the price and the exact spot before you go.',
     reason: 'You got this email because you made an ECStay account.',
-    art: { src: A + 'scene-renter.jpg', alt: 'Davao by day, with Kapi the capybara on the riverbank', bg: '#E9F0E6' },
+    art: { src: A + 'scene-renter.jpg', alt: 'Davao by day, with Kapi the capybara walking along the river with his backpack and phone', bg: '#E9F0E6' },
     body: [
       h1('Welcome, {{name}}'),
       p('Find a room near your school or work in Davao, and see the price and the exact spot before&nbsp;you&nbsp;go.'),

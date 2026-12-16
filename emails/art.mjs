@@ -1,5 +1,5 @@
-// ECStay emails: the pictures, drawn by the site's own code (assets/js/scene.js: the Davao scene, Kapi) and saved in
-// assets/email/. Run it again whenever the scene or Kapi changes.
+// ECStay emails: the pictures, drawn by the site's own code (assets/js/scene.js: the Davao scene) with Kapi as the site
+// shows him (the 3D renders in assets/kapi), saved in assets/email/. Run it again whenever the scene or Kapi changes.
 //
 //   node emails/art.mjs [base]        base: the site served locally (default http://localhost:5174)
 //
@@ -48,41 +48,53 @@ const shot = async (p, name, transparent) => {
   console.log('wrote', name);
 };
 
+// Kapi as the site shows him since 16 Dec 2026: the 3D renders in assets/kapi (sizes as in assets/js/kapi3d.js), standing
+// on the bank with a soft shadow under his feet. At night he is dimmed to the scene's light.
+const KAPI = { keys: [239, 360], student: [313, 520], wave: [408, 720] };
+const kapiOn = (p) => p.waitForFunction(() => [...document.querySelectorAll('#em-art img')].every((i) => i.complete && i.naturalWidth));
+// runs in the page: Kapi (pose, w x h of the render) kh tall, his feet on the bank at x = left
+const KAPI_JS = `(s, info, pose, size, kh, left, night) => {
+  const kw = kh * size[0] / size[1], foot = info.riverY - 5 * info.unit;
+  const sh = document.createElement('i'); sh.className = 'em-k';
+  sh.style.cssText = 'position:absolute;left:' + (left + kw * .14) + 'px;top:' + (foot - 10) + 'px;width:' + (kw * .72) + 'px;height:20px;border-radius:50%;background:rgba(8,28,22,' + (night ? .6 : .3) + ');filter:blur(6px)';
+  const k = document.createElement('img'); k.className = 'em-k'; k.alt = ''; k.src = '/assets/kapi/' + pose + '.webp';
+  k.style.cssText = 'position:absolute;left:' + left + 'px;top:' + (foot - kh) + 'px;width:' + kw + 'px;height:' + kh + 'px;' + (night ? 'filter:brightness(.8) saturate(.9)' : '');
+  s.append(sh, k);
+}`;
+
 // ---- the scenes (1x, 1200 wide) ----
 const lo = await page(1);
-// 1-2. The welcome pictures: the Davao scene, Kapi on the bank. Keepers get the evening (lit windows), renters the day.
-for (const [name, mode] of [['scene-keeper.jpg', 'night'], ['scene-renter.jpg', 'day']]) {
+// 1-2. The welcome pictures: the Davao scene with Kapi on the bank. Keepers get the evening (lit windows) and Kapi with a
+// house key; renters get the day and Kapi with his backpack and phone, out looking for a room.
+for (const [name, mode, pose] of [['scene-keeper.jpg', 'night', 'keys'], ['scene-renter.jpg', 'day', 'student']]) {
   await stage(lo, 1200, 460, mode === 'night' ? '#11302A' : '#E9F0E6');
-  await lo.evaluate((mode) => {
-    const s = document.getElementById('em-art'), box = document.createElement('div');
+  await lo.evaluate(([mode, pose, size, KAPI_JS]) => {
+    const s = document.getElementById('em-art'), box = document.createElement('div'), put = eval(KAPI_JS);
     box.style.cssText = 'position:absolute;inset:0'; s.appendChild(box);
     Scene.mount(box, { mode, seed: 11, river: true, parallax: false, housesWide: [.56, .68, .82], palmsWide: [.5, .62, .76, .93, .3, .04], onBuild: (info) => {
       s.querySelectorAll('.em-k').forEach((x) => x.remove());
-      // Kapi lying on the bank (kapi2.js, the organic redo of 16 Dec 2026), happy; his box has his own proportions
-      const kh = 112, kw = kh * 224 / 150, k = document.createElement('div'); k.className = 'em-k';
-      k.style.cssText = `position:absolute;left:${info.w * .1}px;top:${info.riverY - kh * .93}px;width:${kw}px;height:${kh}px`;
-      k.innerHTML = window.Kapi2 ? Kapi2({ pose: 'loaf', eyes: 'happy' }) : Scene.kapi(true); s.appendChild(k);
+      put(s, info, pose, size, 290, info.w * .11, mode === 'night');
     } });
-  }, mode);
+  }, [mode, pose, KAPI[pose], KAPI_JS]);
+  await kapiOn(lo);
   await shot(lo, name);
 }
 // 3. "Your listing is live": Kapi's big moment, waving on the bank, with confetti
 await stage(lo, 1200, 500, '#E9F0E6');
-await lo.evaluate(([CONFETTI, CC]) => {
-  const s = document.getElementById('em-art'), box = document.createElement('div');
+await lo.evaluate(([CONFETTI, CC, size, KAPI_JS]) => {
+  const s = document.getElementById('em-art'), box = document.createElement('div'), put = eval(KAPI_JS);
   box.style.cssText = 'position:absolute;inset:0'; s.appendChild(box);
   Scene.mount(box, { mode: 'day', seed: 7, river: true, parallax: false, housesWide: [.62, .74, .88], palmsWide: [.58, .7, .84, .96], onBuild: (info) => {
     s.querySelectorAll('.em-k, .em-c').forEach((x) => x.remove());
-    const kh = 190, kw = kh * 206 / 130, k = document.createElement('div'); k.className = 'em-k';
-    k.style.cssText = `position:absolute;left:${info.w * .1}px;top:${info.riverY - kh * .86}px;width:${kw}px;height:${kh}px`;
-    k.innerHTML = Scene.kapiStage(); s.appendChild(k);
     CONFETTI.forEach(([x, y, c, r], i) => {
       const e = document.createElement('i'); e.className = 'em-c';
       e.style.cssText = `position:absolute;left:${x * info.w}px;top:${y * info.h}px;width:${i % 3 ? 13 : 10}px;height:${i % 3 ? 22 : 16}px;border-radius:3px;background:${CC[c]};transform:rotate(${r}deg)`;
       s.appendChild(e);
     });
+    put(s, info, 'wave', size, 350, info.w * .1, false);   // after the confetti: a piece never sits on his face
   } });
-}, [CONFETTI, CC]);
+}, [CONFETTI, CC, KAPI.wave, KAPI_JS]);
+await kapiOn(lo);
 await shot(lo, 'live.jpg');
 await lo.close();
 

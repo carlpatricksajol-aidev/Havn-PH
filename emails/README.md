@@ -3,7 +3,8 @@
 Every email ECStay sends, rebuilt 5 Dec 2026 in the site's new look: ivory page, a white card with rounded corners,
 Bricolage Grotesque headlines and Figtree text (Gmail and Outlook show Helvetica or Arial instead), one evergreen pill
 button, and the site's footer (the hill, then evergreen). Good news gets a picture painted by the site's own code (the
-Davao scene, Kapi); money, IDs, review notes and scam warnings stay straight and plain, with no Kapi.
+Davao scene) with Kapi as the site shows him, the 3D render (a house key for Keepers, his backpack for renters, a wave
+when a listing goes live); money, IDs, review notes and scam warnings stay straight and plain, with no Kapi.
 
 ```
 emails/
@@ -11,7 +12,7 @@ emails/
                      "Stay safe" box, small picture, sign-in code. Each gives its HTML and its plain text.
   src/emails.mjs     every email: subject, preheader, why they got it, the data it uses, its picture, its pieces
   build.mjs          writes dist/: <name>.html, <name>.txt, subjects.json, supabase-otp.html
-  art.mjs            draws the pictures into assets/email/ from the site's code (scene.js)
+  art.mjs            draws the pictures into assets/email/ from the site's code (scene.js) and Kapi's renders
   preview.mjs        fills every email with sample data and photographs it (600, 375, 375 dark)
 ```
 
@@ -58,4 +59,5 @@ Confirm signup), subject `{{ .Token }} is your ECStay sign-in code`. Until then 
 - The `<style>` block holds only what inline styles cannot: phones (480 and narrower: tighter padding, full-width
   buttons) and dark mode (Apple Mail, iOS Mail; the logo swaps to the light one).
 - Every picture has a plain colour behind it and alt text, so an email with images off still reads.
-- The pictures are ECStay's own drawings (no stock, nothing paid). The scenes are JPEG to keep emails light.
+- The pictures are ECStay's own (the scene drawn by the site's code, Kapi rendered on ECStay's own image account; no
+  stock). The scenes are JPEG to keep emails light (40 to 52 KB).
