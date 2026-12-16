@@ -9871,3 +9871,9 @@ html, body { background: var(--o-bg); }
 .mx-msg.theirs .mx-text { background: #F1ECE3; }
 .mx-av { background: var(--evergreen); }
 .mx-btn, .mx-btn2 { border-radius: 14px; }
+/* the room page (rd-*): the price people scan for, in brass; round main buttons */
+.rd-price b, .rd-bar-p b { color: var(--brass-text); }
+.rd-cta, .rd-call, .rd-bar-b button { border-radius: 14px; }
+
+/* one Kapi per screen where he is already the main picture (page not found, room not found) */
+#main :is(#view-page, #view-room):has(.nf, .rp-missing) .foot3-kapi { display: none; }
