@@ -112,7 +112,7 @@
   function featuredFor(s) {
     if (s.saved) return [];
     var sc = placeSchool(s);
-    var pool = HAVN_LISTINGS.filter(function (l) { return l.plan === 'premium' && l.status !== 'full' && (!s.gender || l.gender === s.gender); });
+    var pool = HAVN_LISTINGS.filter(function (l) { return l.plan === 'premium' && l.status !== 'full' && matches(l, s); });
     if (!pool.length) return [];
     var turn = Math.floor(Date.now() / 36e5) % pool.length;
     pool = pool.slice(turn).concat(pool.slice(0, turn));
@@ -676,6 +676,7 @@
       (l.status === 'full' || l.status === 'few' ? '<span class="ct ct-' + l.status + '">' + H.esc(H.statusLabel(l)) + '</span>' : '');
     return '<article class="card c2' + (l.status === 'full' ? ' is-full' : '') + '" data-id="' + l.id + '">' +
       '<div class="card-media"' + slidesAttr + '>' + media +
+        (featured && l.photos && l.photos.length>1 ? '<button class="browse-tour" data-tour="'+H.esc(l.id)+'">&#9654; &nbsp;'+H.esc(t('Photo tour'))+'</button>' : '') +
         (tags ? '<span class="c2-tags">' + tags + '</span>' : '') +
         '<button type="button" class="heart" data-save="' + l.id + '" aria-pressed="' + saved + '" aria-label="' + H.esc(saved ? t('Remove from saved') : t('Save this room')) + '">' + H.duo('heart') + '</button>' +
       '</div>' +
@@ -685,6 +686,7 @@
         '<p class="c2-sub">' + (title !== l.name ? '<span class="c2-name">' + H.esc(l.name) + '</span>' : '') +
           '<span class="c2-walk" title="' + H.esc(walkFull) + '"><span aria-hidden="true">' + H.esc(walkShort(l, school)) + '</span><span class="x-sr">' + H.esc(walkFull) + '</span></span></p>' +
         '<p class="card-price"><b>' + H.priceText(l) + '</b> ' + H.esc(t('a month')) + '</p>' +
+        (l.deposit!=null && l.advance!=null ? '<p class="cost-line">'+H.esc(t('Move-in estimate'))+' &middot; '+H.esc(moveCost(l))+'</p>' : '') +
         (overBy ? '<p class="card-over">' + H.esc(t('{amt} over your budget', { amt: H.peso(overBy) })) + '</p>' : '') +
       '</a>' +
     '</article>';
@@ -810,6 +812,28 @@
   }
 
   /* refit: false keeps the map where it is (the person is moving it). */
+  function moveCost(l) {
+    if (l.advance == null || l.deposit == null) return t('Ask the Keeper');
+    return H.peso(H.priceRange(l).lo * (Number(l.advance) + Number(l.deposit)));
+  }
+  function comparison(list) {
+    var esc = H.esc;
+    var lines = [
+      ['Rent',function(l){return H.priceText(l);}],
+      ['Move-in estimate',moveCost],
+      ['Room type',function(l){return roomKinds(l).map(function(k){return t(k);}).join(', ');}],
+      ['Bathroom',function(l){return t(l.bath==='own'?'Own CR':'Shared CR');}],
+      ['Location',function(l){return H.nearText(l,null,true);}],
+      ['Availability',function(l){return H.statusLabel(l);}]
+    ];
+    return '<details class="compare"><summary>'+esc(t('Compare saved rooms'))+' ('+list.length+')</summary>'+
+      '<p>'+esc(t('Estimates use the lowest rent to calculate advance and deposit. Confirm all costs with the Keeper.'))+'</p>'+
+      '<div tabindex="0"><table><thead><tr><th scope="col">'+esc(t('Room'))+'</th>'+
+      list.map(function(l){return '<th scope="col"><a data-link href="/room/'+esc(l.id)+'">'+esc(l.name)+' &#8599;</a></th>';}).join('')+
+      '</tr></thead><tbody>'+lines.map(function(row){
+        return '<tr><th scope="row">'+esc(t(row[0]))+'</th>'+list.map(function(l){return '<td>'+esc(row[1](l))+'</td>';}).join('')+'</tr>';
+      }).join('')+'</tbody></table></div></details>';
+  }
   function renderResults(refit) {
     var list = results(S);
     var box = $('#results-body');
@@ -821,12 +845,14 @@
     var feat = featuredFor(S), fbox = $('#featured'), fids = feat.map(function (l) { return l.id; });
     if (fbox) {
       fbox.innerHTML = !feat.length ? '' : '<section class="featured" aria-labelledby="featured-title">' +
-        '<div class="featured-head">' + STAR_ICON + '<h2 id="featured-title">' + H.esc(t('Featured rooms')) + '</h2></div>' +
+        '<div class="featured-head">' + STAR_ICON + '<h2 id="featured-title">' + H.esc(t('Featured rooms')) + '</h2><small class="paid-label">' + H.esc(t('Sponsored')) + '</small></div>' +
         '<div class="featured-track">' + feat.map(function (l) { return A.cardHtml(l, true, { featured: true, single: true }); }).join('') + '</div></section>';
       H.bindSlides(fbox);
     }
     var rest = list.filter(function (l) { return fids.indexOf(l.id) === -1; });
     // Saved, with rooms in it: Kapi naps on "rooms" (Carl 17 Dec 2026: Kapi in 3D on the words). Empty Saved has its own Kapi.
+    var compare = $('#compare-slot');
+    if(compare) compare.innerHTML = S.saved && list.length>1 ? comparison(list) : '';
     var rTitle = title(list), rEl = $('#results-title');
     if (S.saved && list.length && window.Kapi3 && Kapi3.word) rEl.innerHTML = Kapi3.word(rTitle, rTitle.split(' ').pop(), 'nap', { h: 1.45, at: .5, lines: ['Your saved rooms stay in this browser.', 'Zzz…'] });
     else rEl.textContent = rTitle;
@@ -1010,7 +1036,7 @@
   function leaveHome() {
     if (findObs) { findObs.disconnect(); findObs = null; }
     $('#site-header').classList.remove('find-on');
-    var h = $('#view-home'); h.hidden = true; h.innerHTML = '';
+    var h = $('#view-home'); HomeView.leave(h); h.hidden = true; h.innerHTML = '';
   }
 
   var docSpy = null;   // the "On this page" list's watcher on a long page
@@ -1156,7 +1182,7 @@
                 return '<option value="' + o[0] + '">' + H.esc(t(o[1])) + '</option>';
               }).join('') +
             '</select></div></div>' +
-          '<div id="results-body"></div>' +
+          '<div id="compare-slot"></div><div id="results-body"></div>' +
           '<div id="sample-slot">' + sampleNote() + '</div>' +
           // The site footer closes the list column: it scrolls with the rooms and is never under the map.
           '<div class="results-foot">' + footHtml() + '</div>' +
@@ -1300,6 +1326,8 @@
 
   /* ---------------- Room view ---------------- */
   function showRoom(id) {
+    var toast = document.getElementById('toast');
+    if(toast) toast.classList.remove('show');
     var l = H.byId(id);
     if (view === 'browse') browseScroll = window.scrollY;
     if (view === 'home') homeScroll = window.scrollY;

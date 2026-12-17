@@ -957,8 +957,20 @@
     // The ratings come with the listings (a failed ratings fetch only means no stars are shown).
     ECS.listingsReady = Promise.all([ECS.liveListings(), ECS.ratingsOn ? ECS.liveRatings().catch(function () { return []; }) : []]).then(function (got) {
       var rows = got[0], rated = {}; (got[1] || []).forEach(function (r) { rated[r.listing_id] = r; });
-      var have = {}; HAVN_LISTINGS.forEach(function (l) { have[l.id] = true; });
-      rows.map(ECS.toSite).filter(function (l) { return !have[l.id] && l.photos.length && typeof l.lat === 'number'; }).forEach(function (l) { l.ratings = rated[l.dbId] || null; HAVN_LISTINGS.unshift(l); });
+      var have = new Map(HAVN_LISTINGS.map(function(l){ return [l.id,l]; }));
+      rows.map(ECS.toSite).forEach(function(l){
+        var existing = have.get(l.id);
+        if (!l.photos.length || typeof l.lat !== 'number' || (existing && !existing.previewSnapshot)) return;
+        l.ratings = rated[l.dbId] || null;
+        if (existing) {
+          // Refresh local preview data without duplicating samples or changing carousel order.
+          if (l.sample && l.photos.every(function(url,i){
+            return existing.photos[i] && url.endsWith('/'+existing.photos[i]+'-1200.webp');
+          }) && l.photos.length === existing.photos.length) l.photos = existing.photos;
+          HAVN_LISTINGS[HAVN_LISTINGS.indexOf(existing)] = l;
+        } else HAVN_LISTINGS.unshift(l);
+        have.set(l.id,l);
+      });
     }).catch(function () { ECS.listingsFailed = true; }).then(function () { ECS.listingsLoaded = true; document.dispatchEvent(new CustomEvent('havn:listings')); });
   } else { ECS.listingsLoaded = true; ECS.listingsReady = Promise.resolve(); }
 

@@ -177,7 +177,7 @@
     var mine = /[?&]mine=1/.test(location.search);
     var backA = window.HavnBackLink ? window.HavnBackLink() : '';
     var backHref = (backA.match(/href="([^"]*)"/) || [])[1] || '/rooms';
-    var contactLabel = t(l.sample ? 'Ask the ECStay team' : 'Contact Keeper');
+    var contactLabel = t(l.localDemo ? 'Preview only' : l.sample ? 'Ask the ECStay team' : 'Contact Keeper');
 
     // A question the Keeper has not answered yet: one button, and the message opens with that question in it.
     var ask = function (q) {
@@ -251,7 +251,7 @@
       return marked ? '<span class="' + cls + '" title="' + esc(t('Verified Keeper')) + '"' + (idDone ? ' aria-hidden="true">' + D('seal-check') : '>' + D('seal-check') + '<span class="x-sr">' + esc(t('Verified Keeper')) + '</span>') + '</span>' : '';
     };
     var keeperName = l.sample ? t('ECStay team') : kname ? t('Keeper: {name}', { name: kname }) : t('Keeper');
-    var keeperSub = l.sample ? t('Sample listing: messages come to us') : l.reviewedAt ? t('Checked by ECStay on {date}', { date: day(l.reviewedAt) }) : t('On ECStay since {year}', { year: l.host.since });
+    var keeperSub = l.localDemo ? t('This sample room is for preview only.') : l.sample ? t('Sample listing: messages come to us') : l.reviewedAt ? t('Checked by ECStay on {date}', { date: day(l.reviewedAt) }) : t('On ECStay since {year}', { year: l.host.since });
     if (idDone) keeperSub = t('Verified Keeper') + ' · ' + keeperSub;
     var hostRow = '<div class="rd-host">' + avatar('') + '<div><b>' + esc(keeperName) + seal('rd-seal') + '</b><span>' + esc(keeperSub) + '</span></div></div>';
 
@@ -430,7 +430,7 @@
       (many ? '<p class="rd-free">' + esc(t('Costs for the {type}.', { type: t(first.type).toLowerCase() })) + '</p>' : '') +
     '</div>' + (l.sample ? '' : '<p class="rd-report"><a href="' + report + '" data-link>' + D('flag') + '<span>' + esc(t('Report this listing')) + '</span></a></p>') + '</aside>';
     var bar = '<div class="rd-bar">' +
-      '<div class="rd-bar-p"><p><b class="tnum">' + H.priceText(l) + '</b> ' + esc(t('/ month')) + '</p><p class="rd-st s-' + l.status + '">' + esc(H.statusLabel(l)) + '</p></div>' +
+      '<div class="rd-bar-p"><p><b class="tnum">' + (many?esc(t('From'))+' ':'') + H.peso(rent) + '</b> ' + esc(t('/ month')) + '</p><p class="rd-st s-' + l.status + '">' + esc(H.statusLabel(l)) + '</p></div>' +
       '<div class="rd-bar-b">' + (l.plan ? '<button type="button" class="rd-call" data-reach="tel" aria-label="' + esc(t('Call the Keeper')) + '">' + D('phone') + '</button>' : '') +
       '<button type="button" class="rd-cta" data-contact>' + esc(contactLabel) + '</button></div></div>';
     var similar = sameArea.length ? '<section class="rd-similar"><h2>' + esc(t('Similar rooms nearby')) + '</h2><div class="rd-track">' +
@@ -441,7 +441,13 @@
         (mine ? '<p class="rd-mine">' + D('info') + '<span>' + esc(t('This is your listing, as renters see it.')) + '</span><a href="/host?tab=listings" data-link>' + esc(t('Back to Listings')) + '</a></p>'
               : '<div class="rd-back">' + backA + '</div>') +
         head + gallery +
-        '<div class="rd-cols"><div class="rd-main">' + intro + hostRow + highlights + about + roomsHtml + money + included + where + '</div>' + card + '</div>' +
+        '<div class="rd-cols"><div class="rd-main">' + intro +
+        '<nav class="room-jump">'+
+          [['money','What you pay'],['included',"What's included"],['where','Location'],['keeper',l.sample?'About this listing':'Meet your Keeper']].map(function(x){
+            if(x[0]==='included' && !included)return '';
+            return '<button data-goto="'+x[0]+'">'+esc(t(x[1]))+'</button>';
+          }).join('')+'</nav>'+
+        hostRow + '<button type="button" class="ask-visit" data-contact data-ask="'+esc(t('Can I visit this week?'))+'">'+D('calendar-blank')+esc(t('Ask about a viewing'))+' &rarr;</button>' + highlights + roomsHtml + money + about + included + where + '</div>' + card + '</div>' +
         ratings + know + keeper + similar + bar +
       '</article>' + (window.App && App.footHtml ? App.footHtml() : '');
 
@@ -696,6 +702,7 @@
 
   // ask: a question from the page ("Ask the Keeper" beside something not answered yet), already in the message.
   function openContact(l, ask) {
+    if(l.localDemo){ H.toast(t('This sample room is for preview only.')); return; }
     if (window.ECS && ECS.enabled() && window.HostView) { HostView.inquire(l, ask); return; }
     var ms = months();
     var near = H.nearName(l);
