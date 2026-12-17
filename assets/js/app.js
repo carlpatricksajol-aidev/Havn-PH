@@ -844,9 +844,41 @@
     if (bw && wasSaved !== !!S.saved) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); // the map gets its space back
     var feat = featuredFor(S), fbox = $('#featured'), fids = feat.map(function (l) { return l.id; });
     if (fbox) {
-      fbox.innerHTML = !feat.length ? '' : '<section class="featured" aria-labelledby="featured-title">' +
-        '<div class="featured-head">' + STAR_ICON + '<h2 id="featured-title">' + H.esc(t('Featured rooms')) + '</h2><small class="paid-label">' + H.esc(t('Sponsored')) + '</small></div>' +
-        '<div class="featured-track">' + feat.map(function (l) { return A.cardHtml(l, true, { featured: true, single: true }); }).join('') + '</div></section>';
+      fbox.innerHTML = !feat.length ? '' : '<section class="spotlight" aria-labelledby="featured-title">'+
+        '<header><h2 id="featured-title">'+H.esc(t('Featured rooms'))+'</h2><small>'+H.esc(t('Sponsored'))+'</small>'+
+        '<div class="spot-nav"><button aria-label="'+H.esc(t('Previous room'))+'">&#8249;</button><button aria-label="'+H.esc(t('Next room'))+'">&#8250;</button></div></header>'+
+        '<div class="spot-track">'+feat.map(function(l){
+          var esc=H.esc, sc=placeSchool(S), school=sc?sc.id:null, saved=H.saved.has(l.id);
+          var info=[l.sample&&t('Sample'),(l.gender==='female'||l.gender==='male')&&H.genderLabel(l.gender),l.status==='few'&&H.statusLabel(l)].filter(Boolean);
+          return '<article data-id="'+esc(l.id)+'"><a class="spot-link" data-link href="/room/'+esc(l.id)+'">'+
+            '<img src="'+esc(H.photo(l.photos[0],1200))+'" alt="">'+
+            (feat.length===1 && l.photos.length>=3?l.photos.slice(1,3).map(function(photo){return '<img class="spot-extra" src="'+esc(H.photo(photo,640))+'" alt="">';}).join(''):'')+
+            (info.length?'<small>'+esc(info.join(' · '))+'</small>':'')+
+            '<div class="spot-caption"><h3>'+esc(A.cardTitle(l))+' <span aria-hidden="true">&#8599;</span></h3>'+
+            '<p>'+esc(H.nearText(l,school,true))+' &middot; '+esc(t(l.bath==='own'?'Own CR':'Shared CR'))+'</p>'+
+            '<strong>'+esc(H.priceText(l))+'</strong> '+esc(t('a month'))+'</div></a>'+
+            (l.photos.length>1?'<button class="spot-tour" data-tour="'+esc(l.id)+'"><span aria-hidden="true">&#9654;</span> '+esc(t('Photo tour'))+'</button>':'')+
+            '<button class="heart" data-save="'+esc(l.id)+'" aria-pressed="'+saved+'" aria-label="'+esc(t(saved?'Remove from saved':'Save this room'))+'">'+H.icon('heart')+'</button></article>';
+        }).join('')+'</div></section>';
+      if(fbox.railObserver)fbox.railObserver.disconnect();
+      if(feat.length){
+        var rail=$('.spot-track',fbox),nav=$('.spot-nav',fbox),controls=nav.querySelectorAll('button');
+        var sync=function(){
+          var max=rail.scrollWidth-rail.clientWidth;
+          nav.hidden=max<2;
+          controls[0].disabled=rail.scrollLeft<2;
+          controls[1].disabled=rail.scrollLeft>=max-2;
+        };
+        controls.forEach(function(b,i){
+          b.onclick=function(){
+            rail.scrollBy({left:(i?1:-1)*(rail.children[1].offsetLeft-rail.children[0].offsetLeft),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+          };
+        });
+        rail.onscroll=sync;
+        fbox.railObserver=new ResizeObserver(sync);
+        fbox.railObserver.observe(rail);
+        sync();
+      }
       H.bindSlides(fbox);
     }
     var rest = list.filter(function (l) { return fids.indexOf(l.id) === -1; });
@@ -1174,8 +1206,8 @@
     var host = $('#view-browse');
     host.innerHTML =
       '<div class="browse ' + (mode === 'map' ? 'mode-map' : 'mode-list') + '">' +
+        '<div id="featured"></div>' +
         '<section class="results" aria-labelledby="results-title">' +
-          '<div id="featured"></div>' +
           '<div class="results-head"><h1 id="results-title"></h1>' +
             '<div class="sort">' + H.duo('arrows-down-up') + '<label for="sort">' + H.esc(t('Sort')) + '</label><select id="sort">' +
               [['rec', 'Recommended'], ['low', 'Lowest price'], ['high', 'Highest price'], ['near', 'Nearest']].map(function (o) {
@@ -1193,10 +1225,10 @@
     $('#sort', host).addEventListener('change', function (e) { S.sort = e.target.value; apply(false); });
     var browse = $('.browse', host);
     browse.addEventListener('mouseover', function (e) {
-      var c = e.target.closest('.card'); if (c && bmap) bmap.hover(c.getAttribute('data-id'), true);
+      var c = e.target.closest('.card,.spot-track article'); if (c && bmap) bmap.hover(c.getAttribute('data-id'), true);
     });
     browse.addEventListener('mouseout', function (e) {
-      var c = e.target.closest('.card'); if (c && bmap && !c.contains(e.relatedTarget)) bmap.hover(c.getAttribute('data-id'), false);
+      var c = e.target.closest('.card,.spot-track article'); if (c && bmap && !c.contains(e.relatedTarget)) bmap.hover(c.getAttribute('data-id'), false);
     });
     if (bmap) { bmap.destroy(); bmap = null; bmapP = null; }
     renderResults();

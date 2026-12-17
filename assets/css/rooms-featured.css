@@ -1,0 +1,78 @@
+/* Rooms page: Featured rooms as big photo cards with the words on the photo, a row of their own above the list
+ * and the map, with arrows (Carl's own page, ECStay-rooms-featured.html, 18 Dec 2026). Loads after renter-home.css. */
+#main .browse>#featured{grid-column:1/-1;min-width:0}
+#main .browse>#featured:empty{display:none}
+.spotlight{margin:18px 24px 4px}
+.spotlight header{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+.spotlight header h2{font:400 clamp(26px,2.45vw,42px)/1.1 Georgia,serif;letter-spacing:-.045em;color:#153e35;margin:0}
+.spotlight header small{font-size:13px;color:#735535}
+.spot-nav:not([hidden]){margin-left:auto;display:flex;gap:4px}
+.spot-nav button{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#e4eee5;color:#10392e;font:28px/1 Arial}
+.spot-nav button:disabled{background:transparent;color:#95a09b}
+.spot-track{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:18px}
+.spot-track article{min-width:0;position:relative;height:clamp(238px,32vh,355px);border-radius:18px;overflow:hidden;background:#143a34}
+.spot-link,.spot-link img,.spot-link:after{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.spot-link:after{content:"";background:linear-gradient(180deg,#051b1412 10%,transparent 22%,#091d1777 53%,#061c17ed 100%)}
+.spot-link small,.spot-caption,.spot-tour{position:absolute;z-index:1}
+.spot-link small{top:15px;left:16px;max-width:75%;border-radius:7px;background:#fffaf0ed;color:#253932;font-size:12px;font-weight:650;padding:6px 10px}
+.spot-caption{bottom:20px;left:21px;right:16px;color:white;font-size:14px}
+.spot-caption h3{color:white;font:400 clamp(24px,2vw,35px)/1.07 Georgia,serif;letter-spacing:-.035em;margin:0}
+.spot-caption h3 span{font:18px Arial;color:#ffdc9c}
+.spot-caption p{margin:6px 0 17px;font-size:14px}
+.spot-caption strong{font-size:20px;letter-spacing:-.025em}
+.spot-tour{right:15px;bottom:14px;color:#133a32;background:#ffe3ad;border-radius:30px;font-size:14px;font-weight:700;padding:13px 17px}
+.spot-tour span{font-size:11px;margin-right:4px}
+.spot-tour:hover{background:#fff5d9}
+.spot-track .heart{z-index:2;right:10px;top:8px}
+.spot-link:focus-visible{outline:3px solid #ffda95;outline-offset:-5px}
+@media(prefers-reduced-motion:no-preference){
+.spot-link img{transition:transform .5s ease}
+.spot-link:hover img{transform:scale(1.04)}
+}
+@media(max-width:1250px){
+.spot-caption{left:14px;bottom:16px;font-size:12px}
+.spot-caption strong{font-size:17px}
+.spot-tour{padding:12px;font-size:13px;right:10px;bottom:9px}
+}
+@media(max-width:1023px){
+.mode-map>#featured{display:none}
+.spotlight{margin:14px 0 2px}
+.spotlight header{margin:0 16px 9px;gap:9px}
+.spotlight header small{font-size:12px}
+.spot-track{display:flex;gap:12px;overflow:auto;padding:0 16px;scroll-padding:0 16px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.spot-track article{flex:0 0 45%;scroll-snap-align:start}
+.spot-track article:only-child{flex-basis:100%}
+}
+@media(max-width:740px){
+.spotlight header h2{font-size:24px}
+.spot-track article{flex-basis:92%;height:clamp(234px,32svh,300px)}
+.spot-caption p{font-size:13px}
+}
+@media(max-width:375px){
+.spot-track article{flex-basis:100%}
+.spotlight header{flex-wrap:wrap}
+.spotlight header h2{font-size:21px}
+.spot-caption strong{font-size:16px}
+.spot-tour{padding:11px 9px;font-size:12px}
+}
+.spot-track article{container-type:inline-size}
+@container(max-width:390px){
+.spot-caption strong{display:block}
+.spot-caption p{margin-bottom:10px}
+.spot-caption{line-height:1.2}
+.spot-caption h3{font-size:24px}
+}
+@media(max-width:560px){
+.spotlight header{display:grid;grid-template-columns:1fr auto;gap:3px 6px}
+.spotlight header small{grid-area:2/1}
+.spot-nav{grid-area:1/2/3/3}
+#main .results-head{flex-wrap:wrap;gap:10px}
+#main #results-title{min-width:min(175px,100%)}
+}
+@media(min-width:1024px){
+.spot-link:has(.spot-extra){display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.spot-link:has(.spot-extra) img{position:static;min-height:0;min-width:0}
+.spot-link:has(.spot-extra):after{background:linear-gradient(0deg,#041e18dc,transparent 60%)}
+.spot-link:has(.spot-extra):hover img{transform:none}
+}
+@media(max-width:1023px){.spot-extra{display:none}}

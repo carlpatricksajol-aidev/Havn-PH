@@ -461,7 +461,7 @@
 /* Shared photo tour for sponsored rooms on home and search. */
 (function(){
   function openTour(trigger){
-    var rail=trigger.closest('.rent-story, .featured-track');
+    var rail=trigger.closest('.rent-story, .featured-track, .spot-track');
     if(!rail)return;
     var rooms=Array.from(rail.querySelectorAll('[data-tour]'),function(b){
       return HAVN_LISTINGS.find(function(l){return l.id===b.dataset.tour;});
