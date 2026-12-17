@@ -683,11 +683,13 @@
       '<a class="card-body" href="' + href + '" data-link>' +
         '<h2 class="card-title"><span>' + H.esc(title) + '</span>' +
           (verified ? '<span class="card-seal" title="' + H.esc(t('Verified Keeper')) + '">' + H.duo('seal-check') + '<span class="x-sr">' + H.esc(t('Verified Keeper')) + '</span></span>' : '') + rate + '</h2>' +
-        '<p class="c2-sub">' + (title !== l.name ? '<span class="c2-name">' + H.esc(l.name) + '</span>' : '') +
-          '<span class="c2-walk" title="' + H.esc(walkFull) + '"><span aria-hidden="true">' + H.esc(walkShort(l, school)) + '</span><span class="x-sr">' + H.esc(walkFull) + '</span></span></p>' +
-        '<p class="card-price"><b>' + H.priceText(l) + '</b> ' + H.esc(t('a month')) + '</p>' +
-        (l.deposit!=null && l.advance!=null ? '<p class="cost-line">'+H.esc(t('Move-in estimate'))+' &middot; '+H.esc(moveCost(l))+'</p>' : '') +
-        (overBy ? '<p class="card-over">' + H.esc(t('{amt} over your budget', { amt: H.peso(overBy) })) + '</p>' : '') +
+        /* Each fact on its own row, and the house-name row is there even when empty, so the walk and the price sit
+           at the same height on every card in a row (Carl, 18 Dec 2026: "It should have their own div"). */
+        (title !== l.name ? '<div class="c2-name">' + H.esc(l.name) + '</div>' : '<div class="c2-name" aria-hidden="true">&nbsp;</div>') +
+        '<div class="c2-near"><span class="c2-walk" title="' + H.esc(walkFull) + '"><span aria-hidden="true">' + H.esc(walkShort(l, school)) + '</span><span class="x-sr">' + H.esc(walkFull) + '</span></span></div>' +
+        '<div class="card-price"><b>' + H.priceText(l) + '</b> ' + H.esc(t('a month')) + '</div>' +
+        (l.deposit!=null && l.advance!=null ? '<div class="cost-line">'+H.esc(t('Move-in estimate'))+' &middot; '+H.esc(moveCost(l))+'</div>' : '') +
+        (overBy ? '<div class="card-over">' + H.esc(t('{amt} over your budget', { amt: H.peso(overBy) })) + '</div>' : '') +
       '</a>' +
     '</article>';
   }
