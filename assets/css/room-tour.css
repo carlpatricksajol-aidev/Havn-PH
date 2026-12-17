@@ -1,0 +1,81 @@
+/* Photo tour pop-up (Featured rooms, home and /rooms): the photo with a strip of all its photos under it, the
+ * room types as buttons, the price large, Save and Close at the top of the sheet (Carl's own page,
+ * ECStay-rooms-premium.html, 18 Dec 2026). Loads after rooms-featured.css. */
+body .room-tour[open]{width:min(1160px,94vw);max-height:94dvh;margin:auto;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(370px,1fr);gap:0;background:#fff;color:#172827;border:0;outline:none;border-radius:24px;padding:14px;box-shadow:0 20px 90px #05131340;font:500 15px/1.45 Figtree,"Segoe UI",sans-serif}
+body .room-tour::backdrop{background:#071315a1;backdrop-filter:blur(10px)}
+.room-tour button{cursor:pointer;font-family:inherit}
+.room-tour button:focus-visible,.room-tour a:focus-visible{outline:3px solid #ca923c;outline-offset:-3px}
+.tour-gallery{display:flex;flex-direction:column;min-width:0;gap:10px}
+.room-tour .tour-frame{flex:1;min-height:clamp(360px,54vh,530px);border-radius:15px;background:#eee;overflow:hidden}
+.room-tour .tour-frame>img{object-fit:cover;object-position:center}
+.room-tour .tour-controls{position:static}
+.room-tour .tour-frame button,.room-tour .tour-top button{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#152a26;background:#fffffff2;border:none;box-shadow:0 2px 10px #11231b15;width:42px;height:42px;border-radius:50%;padding:0}
+.room-tour .tour-frame button{position:absolute;top:50%;transform:translateY(-50%)}
+.room-tour .tour-prev{left:15px}
+.room-tour .tour-next{right:15px}
+.room-tour .tour-frame .tour-toggle{top:auto;bottom:15px;left:16px;transform:none;width:auto;padding:0 14px 0 11px;height:37px;border-radius:30px;background:#101a1cd6;color:white;backdrop-filter:blur(8px)}
+.room-tour .tour-toggle i{display:flex}
+.room-tour .tour-toggle svg{width:16px;height:16px;fill:currentColor}
+.room-tour .tour-toggle span{margin:0;background:none;padding:0;font-variant-numeric:tabular-nums;font-weight:650}
+.tour-film{display:flex;gap:7px;overflow:auto;scrollbar-width:none;position:relative}
+.tour-film button{padding:3px;border:2px solid transparent;border-radius:12px;flex:0 0 14.4%;min-width:68px;aspect-ratio:1.36}
+.tour-film img{width:100%;height:100%;object-fit:cover;border-radius:7px;opacity:.75}
+.tour-film button[aria-current=true]{border-color:#184c40}
+.tour-film button:hover img,.tour-film button[aria-current=true] img{opacity:1}
+.room-tour .tour-sheet{padding:10px clamp(20px,2.6vw,40px) 14px;align-self:stretch;display:flex;flex-direction:column}
+.tour-top{display:flex;align-items:center;gap:10px;margin-bottom:26px}
+.room-tour .tour-top small{font-weight:600;font-size:13px;color:#596863;margin-right:auto}
+.room-tour .tour-top button{position:static;box-shadow:none;background:#f3f5f3;font-size:14px;font-weight:600}
+.room-tour .tour-top .tour-save{width:auto;padding-inline:13px;border-radius:30px}
+.room-tour .tour-save[aria-pressed=true] svg{fill:#bd414e;color:#bd414e}
+.room-tour .tour-sheet h2{font:700 clamp(27px,2.5vw,37px)/1.1 Figtree,"Segoe UI",sans-serif;letter-spacing:-.042em;color:#102823;margin:0 0 10px;text-wrap:balance}
+.room-tour .tour-meta{color:#53605e;font-size:15px;line-height:1.5}
+.room-tour select[hidden]{display:none}
+.tour-types{display:flex;gap:7px;margin-top:26px;flex-wrap:wrap}
+.tour-types button{border:1px solid #d6ddda;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600}
+.tour-types button[aria-pressed=true]{background:#eaf3ef;color:#16483b;border-color:#16483b}
+.tour-types span{font-weight:650;color:#31544b}
+.tour-price{color:#61716c;margin:8px 0 18px}
+.tour-price b{font-size:32px;letter-spacing:-.045em;color:#132d26;margin-right:4px}
+.room-tour .tour-sheet dl{background:#f4f6f4;border-radius:15px;padding:12px 18px;margin:0}
+.room-tour .tour-sheet dl div{padding:5px 0;color:#50605b}
+.room-tour .tour-sheet dd{color:#142924;font-weight:600}
+.room-tour .tour-sheet dl div:last-child{padding-top:12px;margin-top:8px;border-color:#dce2df;color:#142924}
+.room-tour .tour-sheet dl div:last-child dd{font-weight:750}
+.room-tour .tour-sheet .tour-note{font-size:13px;margin:10px 0 24px;color:#62706a}
+.room-tour .tour-actions{margin-top:auto;gap:16px}
+.room-tour .tour-actions>*{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:650}
+.room-tour .tour-actions a{flex:1;border-radius:12px;padding:16px;background:#103d33}
+.room-tour .tour-actions button{color:#18463b;height:50px}
+.room-tour .tour-actions button[hidden]{display:none}
+.room-tour .tour-actions button svg{width:15px}
+.room-tour .tour-actions a:hover{background:#206050}
+@media(max-width:850px){
+body .room-tour[open]{display:block;width:min(100%,600px);max-height:100dvh;padding:0;border-radius:18px}
+.room-tour .tour-frame{flex:none;height:clamp(215px,35dvh,375px);min-height:0;border-radius:0}
+.tour-gallery{gap:6px}
+.tour-film{padding-inline:10px;gap:2px}
+.tour-film button{min-width:60px}
+.room-tour .tour-sheet{padding:10px 18px 18px}
+.tour-top{margin-bottom:10px}
+.room-tour .tour-sheet h2{font-size:26px;margin-bottom:4px}
+.room-tour .tour-meta{font-size:14px}
+.tour-types{margin-top:14px}
+.tour-price{margin:4px 0 10px}
+.tour-price b{font-size:26px}
+.room-tour .tour-sheet dl{padding:9px 14px}
+.room-tour .tour-sheet dl div{font-size:14px;padding:3px 0}
+.room-tour .tour-sheet .tour-note{margin:8px 0 14px}
+.room-tour .tour-actions{position:sticky;bottom:0;background:white;padding:8px 0;gap:12px}
+.room-tour .tour-actions a{padding:13px 8px}
+.room-tour .tour-top .tour-close{position:absolute;top:12px;right:12px;z-index:3}
+}
+@media(max-width:600px){body .room-tour[open]{border-radius:0}}
+@media(max-width:850px){
+.room-tour .tour-top .tour-close{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,calc(50vw - 284px));box-shadow:0 2px 12px #11231b24}
+}
+@media(max-width:600px){
+body .room-tour[open]{height:100dvh;display:flex;flex-direction:column}
+.room-tour .tour-gallery{flex:none}
+.room-tour .tour-sheet{flex:1;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+}

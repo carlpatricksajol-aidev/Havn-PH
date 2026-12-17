@@ -476,26 +476,35 @@
     }
     dialog.className='room-tour';
     dialog.setAttribute('aria-labelledby','tour-name');
-    dialog.innerHTML='<div class="tour-frame"><img alt=""><div class="tour-progress"></div>'+
-      '<button class="tour-save"><span data-save-label></span></button>'+
-      '<button class="tour-close" aria-label="'+esc(t('Close'))+'">&times;</button>'+
-      '<div class="tour-controls"><button class="tour-toggle"></button><span></span>'+
-      '<button class="tour-prev" aria-label="'+esc(t('Previous photo'))+'">&#8592;</button>'+
-      '<button class="tour-next" aria-label="'+esc(t('Next photo'))+'">&#8594;</button></div></div>'+
-      '<div class="tour-sheet"><small></small><h2 id="tour-name"></h2><p class="tour-meta"></p>'+
-      '<select aria-label="'+esc(t('Room type'))+'"></select><dl></dl><p class="tour-note">'+esc(t('Confirm fees and utilities with the Keeper.'))+'</p>'+
-      '<div class="tour-actions"><a data-link>'+esc(t('View room'))+' &#8599;</a><button>'+esc(t('Next tour'))+' &#8594;</button></div></div>';
+    function icon(path){
+      return '<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+    }
+    var arrow=icon('M4 12h16m-7-7 7 7-7 7');
+    dialog.innerHTML='<div class="tour-gallery"><div class="tour-frame"><img alt="">'+
+      '<div class="tour-controls"><button class="tour-prev" aria-label="'+esc(t('Previous photo'))+'">'+icon('M15 5l-7 7 7 7')+'</button>'+
+      '<button class="tour-next" aria-label="'+esc(t('Next photo'))+'">'+icon('M9 5l7 7-7 7')+'</button>'+
+      '<button class="tour-toggle"><i></i><span></span></button></div></div><div class="tour-film"></div></div>'+
+      '<div class="tour-sheet"><div class="tour-top"><small></small>'+
+      '<button class="tour-save">'+icon('M12 21 3.6 12.7C-1.7 7.4 5.2-.7 12 5.9 18.8-.7 25.7 7.4 20.4 12.7Z')+'<span data-save-label></span></button>'+
+      '<button class="tour-close" aria-label="'+esc(t('Close'))+'">'+icon('M6 6l12 12M18 6 6 18')+'</button></div>'+
+      '<h2 id="tour-name"></h2><p class="tour-meta"></p>'+
+      '<select hidden aria-label="'+esc(t('Room type'))+'"></select><div class="tour-types"></div>'+
+      '<div class="tour-price" aria-live="polite"></div><dl></dl><p class="tour-note">'+esc(t('Confirm fees and utilities with the Keeper.'))+'</p>'+
+      '<div class="tour-actions"><a data-link>'+esc(t('View room'))+arrow+'</a><button>'+esc(t('Next tour'))+icon('M9 5l7 7-7 7')+'</button></div></div>';
     document.body.appendChild(dialog);
     function costs(){
       var l=rooms[index], rent=Number(find('select').value);
       function line(key,n){return '<div><dt>'+esc(t(key))+'</dt><dd>'+esc(n==null?t('Ask the Keeper'):H.peso(n))+'</dd></div>';}
       var adv=l.advance==null?null:rent*l.advance, dep=l.deposit==null?null:rent*l.deposit;
-      find('dl').innerHTML=line('Rent',rent)+line('Advance',adv)+line('Deposit',dep)+line('Move-in estimate',adv==null||dep==null?null:adv+dep);
+      find('.tour-price').innerHTML='<b>'+esc(H.peso(rent))+'</b> '+esc(t('a month'));
+      find('.tour-types').querySelectorAll('button').forEach(function(b,k){b.setAttribute('aria-pressed',k===find('select').selectedIndex);});
+      find('dl').innerHTML=line('Advance',adv)+line('Deposit',dep)+line('Move-in estimate',adv==null||dep==null?null:adv+dep);
     }
     function run(on){
       clearTimeout(timer);
       playing=on;
-      find('.tour-toggle').textContent=(on?'\u2161  ':'\u25b6  ')+t(on?'Pause tour':'Play tour');
+      find('.tour-toggle i').innerHTML=icon(on?'M8 5v14M16 5v14':'M7 4l12 8-12 8Z');
+      find('.tour-toggle').setAttribute('aria-label',t(on?'Pause tour':'Play tour'));
       if(on)timer=setTimeout(function(){
         if(photo+1>=rooms[index].photos.length||document.hidden){run(false);return;}
         show(photo+1,true);
@@ -510,18 +519,32 @@
       img.src=H.photo(l.photos[photo],1200);
       img.alt=l.name+' '+(photo+1)+' / '+count;
       find('.tour-controls span').textContent=(photo+1)+' / '+count;
-      find('.tour-progress').style.width=((photo+1)/count*100)+'%';
+      var film=find('.tour-film');
+      Array.from(film.children).forEach(function(b,k){b.setAttribute('aria-current',k===photo);});
+      var current=film.children[photo];
+      if(current)film.scrollLeft=current.offsetLeft-(film.clientWidth-current.offsetWidth)/2;
       if(!reduced)img.animate([{opacity:.6,transform:'scale(1.035)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'});
       run(auto&&count>1);
     }
     function render(){
       var l=rooms[index], options=(l.rooms||[]).filter(function(r){return r.price;});
       if(!options.length)options=[l];
-      find('small').textContent=[t('Sponsored'),l.sample?t('Sample'):'',l.area].filter(Boolean).join(' · ');
+      find('small').textContent=[t('Sponsored'),l.sample?t('Sample'):''].filter(Boolean).join(' · ');
       find('h2').textContent=l.name;
-      find('.tour-meta').textContent=H.nearText(l,null,true)+' · '+t(l.bath==='own'?'Own CR':'Shared CR');
-      find('select').innerHTML=options.map(function(r){return '<option value="'+Number(r.price)+'">'+esc(t(r.type)+' · '+H.peso(r.price)+' '+t('a month'))+'</option>';}).join('');
-      find('select').disabled=options.length===1;
+      find('.tour-meta').textContent=[l.area,H.nearText(l,null,true),t(l.bath==='own'?'Own CR':'Shared CR')].filter(Boolean).join(' · ');
+      find('select').innerHTML=options.map(function(r){return '<option value="'+Number(r.price)+'">'+esc(t(r.type))+'</option>';}).join('');
+      find('.tour-types').innerHTML=options.map(function(r){
+        var tag=options.length===1?'span':'button';
+        return '<'+tag+'>'+esc(t(r.type))+'</'+tag+'>';
+      }).join('');
+      find('.tour-types').querySelectorAll('button').forEach(function(b,k){
+        b.onclick=function(){find('select').selectedIndex=k;costs();emit('tour_cost');};
+      });
+      var film=find('.tour-film');
+      film.innerHTML=l.photos.map(function(id,k){
+        return '<button aria-label="'+esc(l.name)+' '+(k+1)+' / '+l.photos.length+'"><img alt="" src="'+esc(H.photo(id,640))+'"></button>';
+      }).join('');
+      Array.from(film.children).forEach(function(b,k){b.onclick=function(){step(k-photo);};});
       var save=find('.tour-save'), saved=H.saved.has(l.id);
       save.dataset.save=l.id;
       save.setAttribute('aria-pressed',String(saved));
@@ -529,7 +552,7 @@
       find('a').href='/room/'+l.id;
       find('.tour-actions button').hidden=rooms.length===1;
       find('.tour-controls').hidden=l.photos.length<2;
-      costs();show(0,!reduced);
+      costs();show(0,false);
       dialog.scrollTop=0;
       emit('tour_open');
     }
