@@ -71,18 +71,18 @@ Explore rooms: ${site}/rooms
 
 // welcome: a Keeper who just started their first listing
 export const keeperArrival={
-  h:welcomeCard({lead:'Hi {{name}}, I’m Kapi. Let’s get your place in front of students and young workers looking for a room in Davao.',href:`${site}/host/new`,cta:'Add your place',
+  h:welcomeCard({lead:'Hi {{name}}, I’m Kapi. Let’s get your place in front of students and young workers looking for a room in Davao.',href:`${site}/host`,cta:'Finish your listing',
     note:'Listing is free. Renters pay you directly, after they’ve seen the&nbsp;room.',
-    steps:[['Add your place','Photos, room prices and the pin on your building. About 10&nbsp;minutes.'],['We check it','Within 1 day, and we email you when it’s live.'],['Renters write to you','We email you each time. You answer from your ECStay&nbsp;inbox.']]}),
+    steps:[['Finish your listing','Photos, room prices and the pin on your building. What you’ve typed is already&nbsp;saved.'],['We check it','Within 1 day, and we email you when it’s live.'],['Renters write to you','We email you each time. You answer from your ECStay&nbsp;inbox.']]}),
   t:`Welcome to ECStay!
 
 Hi {{name}}, I’m Kapi. Let’s get your place in front of students and young workers looking for a room in Davao.
 
-Add your place: ${site}/host/new
+Finish your listing: ${site}/host
 
 Listing is free. Renters pay you directly, after they’ve seen the room.
 
-1. Add your place: Photos, room prices and the pin on your building. About 10 minutes.
+1. Finish your listing: Photos, room prices and the pin on your building. What you’ve typed is already saved.
 2. We check it: Within 1 day, and we email you when it’s live.
 3. Renters write to you: We email you each time. You answer from your ECStay inbox.`
 };
