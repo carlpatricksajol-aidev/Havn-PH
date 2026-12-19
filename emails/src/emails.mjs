@@ -1,4 +1,4 @@
-import { arrival, access } from './account.mjs';
+import { arrival, keeperArrival, access } from './account.mjs';
 // ECStay emails: every email, in words and pieces (src/blocks.mjs). Short: one thing happened, one thing to do.
 // `data` lists the placeholders supabase/functions/notify sends for it (besides site_url); build.mjs refuses an email
 // that uses one notify does not send. `art` is the painted picture at the top of the card (assets/email, drawn by
@@ -25,18 +25,8 @@ export const EMAILS = {
     subject: 'Welcome to ECStay, {{name}}',
     preheader: 'Your place, in front of students and young workers in Davao. Here’s how it works.',
     reason: 'You got this email because you made an ECStay account to list a place.',
-    art: { src: A + 'scene-keeper.jpg', alt: 'Davao in the evening, with Kapi the capybara walking along the river with a house key', bg: '#11302A' },
-    body: [
-      h1('Welcome, {{name}}'),
-      p('ECStay helps students and young workers find a room near school or work in Davao. Here’s how your place gets&nbsp;on&nbsp;it:'),
-      steps([
-        ['Add your place', 'Photos, room prices and the pin on your building. About 10&nbsp;minutes.'],
-        ['We check it', 'Within 1 day, and we email you when it’s live.'],
-        ['Renters write to you', 'We email you each time. You answer from your ECStay&nbsp;inbox.'],
-      ]),
-      button('{{site_url}}/host/new', 'Add your place &rarr;', 'Add your place'),
-      small('Listing is free. Renters pay you directly, after they’ve seen the&nbsp;room.'),
-    ],
+    layout: 'arrival',
+    body: [keeperArrival],
   },
 
   'welcome-renter': {

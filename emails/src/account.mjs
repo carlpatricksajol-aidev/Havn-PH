@@ -38,21 +38,26 @@ ${welcome?`<tr><td align="center" style="padding:26px 0 15px">${image('logo',124
 ${body}
 </td></tr></table></td></tr>
 <tr><td align="center" class="foot" style="padding:22px 20px 10px;font:13px/20px ${TEXT};color:#57695f">
-<a href="${site}" style="color:#37554a;font-weight:bold">ECStay</a> &middot; Davao City, Philippines<br>${e.reason}</td></tr>
+<a href="${site}" style="color:#37554a;font-weight:bold">ECStay</a> &middot; Davao City, Philippines<br>${e.reason}${e.marketing?`<br>Don’t want tips and reminders? <a href="{{unsubscribe_url}}" style="color:#37554a">Turn them off</a>.`:''}</td></tr>
 </table><!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`;
 }
 
-export const arrival={
-  h:`<h1 class="hero" style="margin:0;font:800 51px/54px ${DISP};letter-spacing:-2px;color:${ink}">Welcome to ECStay!</h1>
-<p style="margin:18px 0 24px;font:17px/26px ${TEXT};color:${muted};overflow-wrap:anywhere">Hi {{name}}, I’m Kapi. Let’s find you a room in Davao close to your school or work.</p>
+const welcomeCard=({lead,href,cta,note,steps})=>`<h1 class="hero" style="margin:0;font:800 51px/54px ${DISP};letter-spacing:-2px;color:${ink}">Welcome to ECStay!</h1>
+<p style="margin:18px 0 24px;font:17px/26px ${TEXT};color:${muted};overflow-wrap:anywhere">${lead}</p>
 <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td class="action" bgcolor="${ink}" style="border-radius:30px;mso-padding-alt:16px 30px">
-<a class="action" href="${site}/rooms" style="display:inline-block;background:${ink};color:white;text-decoration:none;border-radius:30px;padding:16px 30px;font:700 17px/22px ${TEXT}">Explore rooms &nbsp;&rarr;</a>
-</td></tr></table>
+<a class="action" href="${href}" style="display:inline-block;background:${ink};color:white;text-decoration:none;border-radius:30px;padding:16px 30px;font:700 17px/22px ${TEXT}">${cta} &nbsp;&rarr;</a>
+</td></tr></table>${note?`
+<p style="margin:14px 0 0;font:14px/21px ${TEXT};color:${muted}">${note}</p>`:''}
 <table ${table} style="margin-top:28px"><tr><td align="left" style="border-top:1px solid #d4dfd7;padding-top:22px">
-${[['Start with a landmark','Search for a campus, mall or workplace to see walking times.'],['Make a shortlist','Tap the heart to save rooms and compare move-in costs.'],['Arrange a visit','Message the Keeper directly. See the room before you pay.']].map(([title,copy],i)=>`<table ${table}><tr><td width="46" valign="top"><table role="presentation" cellspacing="0" cellpadding="0"><tr><td align="center" width="32" height="32" bgcolor="#ffda72" style="border-radius:16px;font:700 16px ${DISP};color:${ink}">${i+1}</td></tr></table></td>
+${steps.map(([title,copy],i)=>`<table ${table}><tr><td width="46" valign="top"><table role="presentation" cellspacing="0" cellpadding="0"><tr><td align="center" width="32" height="32" bgcolor="#ffda72" style="border-radius:16px;font:700 16px ${DISP};color:${ink}">${i+1}</td></tr></table></td>
 <td valign="top" style="padding-bottom:${i===2?0:17}px"><strong style="font:700 18px/23px ${DISP};color:${ink}">${title}</strong><p style="margin:3px 0 0;font:15px/21px ${TEXT};color:${muted}">${copy}</p></td></tr></table>`).join('')}
-</td></tr></table>`,
+</td></tr></table>`;
+
+// welcome-renter: a renter who just finished their details
+export const arrival={
+  h:welcomeCard({lead:'Hi {{name}}, I’m Kapi. Let’s find you a room in Davao close to your school or work.',href:`${site}/rooms`,cta:'Explore rooms',
+    steps:[['Start with a landmark','Search for a campus, mall or workplace to see walking times.'],['Make a shortlist','Tap the heart to save rooms and compare move-in costs.'],['Arrange a visit','Message the Keeper directly. See the room before you pay.']]}),
   t:`Welcome to ECStay!
 
 Hi {{name}}, I’m Kapi. Let’s find you a room in Davao close to your school or work.
@@ -62,6 +67,24 @@ Explore rooms: ${site}/rooms
 1. Search for a campus, mall or workplace to see walking times.
 2. Tap the heart to save rooms and compare move-in costs.
 3. Message the Keeper directly. See the room before you pay.`
+};
+
+// welcome: a Keeper who just started their first listing
+export const keeperArrival={
+  h:welcomeCard({lead:'Hi {{name}}, I’m Kapi. Let’s get your place in front of students and young workers looking for a room in Davao.',href:`${site}/host/new`,cta:'Add your place',
+    note:'Listing is free. Renters pay you directly, after they’ve seen the&nbsp;room.',
+    steps:[['Add your place','Photos, room prices and the pin on your building. About 10&nbsp;minutes.'],['We check it','Within 1 day, and we email you when it’s live.'],['Renters write to you','We email you each time. You answer from your ECStay&nbsp;inbox.']]}),
+  t:`Welcome to ECStay!
+
+Hi {{name}}, I’m Kapi. Let’s get your place in front of students and young workers looking for a room in Davao.
+
+Add your place: ${site}/host/new
+
+Listing is free. Renters pay you directly, after they’ve seen the room.
+
+1. Add your place: Photos, room prices and the pin on your building. About 10 minutes.
+2. We check it: Within 1 day, and we email you when it’s live.
+3. Renters write to you: We email you each time. You answer from your ECStay inbox.`
 };
 
 export const access={
