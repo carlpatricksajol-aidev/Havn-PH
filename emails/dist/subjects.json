@@ -9,7 +9,7 @@
   },
   "welcome-renter": {
     "subject": "Welcome to ECStay, {{name}}",
-    "preheader": "See the room, the price and the exact spot before you go."
+    "preheader": "Compare rent, check walking times and plan your first visit."
   },
   "listing-submitted": {
     "subject": "We got your listing: {{listing_name}}",

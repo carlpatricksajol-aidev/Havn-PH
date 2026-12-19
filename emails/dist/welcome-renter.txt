@@ -1,16 +1,12 @@
-Welcome, {{name}}
+Welcome to ECStay!
 
-Find a room near your school or work in Davao, and see the price and the exact spot before you go.
+Hi {{name}}, I’m Kapi. Let’s find you a room in Davao close to your school or work.
 
-1. Search near your school or work: See how many minutes each room is on foot.
-2. Save the ones you like: Tap the heart to compare them later.
-3. Ask the Keeper: Write to them on ECStay. Their answer shows in your Messages.
+Explore rooms: {{site_url}}/rooms
 
-Find a room: {{site_url}}/rooms
-
-Stay safe:
-- See the room before you pay anything.
-- ECStay never asks you for payment. If someone says to pay ECStay, it isn’t us.
+1. Search for a campus, mall or workplace to see walking times.
+2. Tap the heart to save rooms and compare move-in costs.
+3. Message the Keeper directly. See the room before you pay.
 
 --
 

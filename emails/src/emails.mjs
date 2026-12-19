@@ -1,3 +1,4 @@
+import { arrival, access } from './account.mjs';
 // ECStay emails: every email, in words and pieces (src/blocks.mjs). Short: one thing happened, one thing to do.
 // `data` lists the placeholders supabase/functions/notify sends for it (besides site_url); build.mjs refuses an email
 // that uses one notify does not send. `art` is the painted picture at the top of the card (assets/email, drawn by
@@ -10,18 +11,12 @@ const A = '{{site_url}}/assets/email/';
 
 export const EMAILS = {
   'sign-in-code': {
-    layout: 'plain',
     data: ['code'],
     subject: '{{code}} is your ECStay sign-in code',
     preheader: 'It works once, for 10 minutes.',
     reason: 'You got this email because this address was typed on the ECStay sign-in page.',
-    body: [
-      sys.h1('Your sign-in code'),
-      sys.p('Type it on ECStay to finish signing&nbsp;in.'),
-      code('{{code}}'),
-      sys.small('It works once and stops working in 10 minutes.'),
-      sys.small('Didn’t ask for it? You can ignore this email. ECStay never asks for this code by call, text or chat.'),
-    ],
+    layout: 'access',
+    body: [access],
   },
 
   welcome: {
@@ -47,20 +42,10 @@ export const EMAILS = {
   'welcome-renter': {
     data: ['name', 'unsubscribe_url'],
     subject: 'Welcome to ECStay, {{name}}',
-    preheader: 'See the room, the price and the exact spot before you go.',
+    preheader: 'Compare rent, check walking times and plan your first visit.',
     reason: 'You got this email because you made an ECStay account.',
-    art: { src: A + 'scene-renter.jpg', alt: 'Davao by day, with Kapi the capybara walking along the river with his backpack and phone', bg: '#E9F0E6' },
-    body: [
-      h1('Welcome, {{name}}'),
-      p('Find a room near your school or work in Davao, and see the price and the exact spot before&nbsp;you&nbsp;go.'),
-      steps([
-        ['Search near your school or work', 'See how many minutes each room is on foot.'],
-        ['Save the ones you like', 'Tap the heart to compare them later.'],
-        ['Ask the Keeper', 'Write to them on ECStay. Their answer shows in your Messages.'],
-      ]),
-      button('{{site_url}}/rooms', 'Find a room &rarr;', 'Find a room'),
-      safe(['See the room before you pay anything.', 'ECStay never asks you for payment. If someone says to pay ECStay, it isn’t&nbsp;us.']),
-    ],
+    layout: 'arrival',
+    body: [arrival],
   },
 
   'listing-submitted': {

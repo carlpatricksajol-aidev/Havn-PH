@@ -1,12 +1,14 @@
 Your sign-in code
 
-Type it on ECStay to finish signing in.
+Enter this code on ECStay to finish signing in:
 
-    {{code}}
+{{code}}
 
-It works once and stops working in 10 minutes.
+One use. Expires in 10 minutes.
 
-Didn’t ask for it? You can ignore this email. ECStay never asks for this code by call, text or chat.
+Keep this code private. ECStay will never ask you to share it by phone, text or chat.
+
+Didn’t request a code? You can ignore this email.
 
 --
 

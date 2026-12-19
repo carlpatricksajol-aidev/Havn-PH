@@ -1,3 +1,4 @@
+import { accountLayout } from './src/account.mjs';
 // ECStay emails: build. Plain Node, nothing to install.
 //
 //   node emails/build.mjs
@@ -175,7 +176,7 @@ export function build() {
   const subjects = {}, out = {};
   for (const [name, e] of Object.entries(EMAILS)) {
     const body = e.body.map((b) => b.h).join('\n');
-    const html = (e.layout === 'plain' ? plainLayout : main)(e, body);
+    const html = ['arrival','access'].includes(e.layout) ? accountLayout(e,body,head,pre) : (e.layout === 'plain' ? plainLayout : main)(e, body);
     const txt = text(e);
     // every placeholder must be one notify sends for this email (or site_url, which it always adds)
     const ok = new Set(['site_url', ...e.data]);

@@ -8,6 +8,7 @@ when a listing goes live); money, IDs, review notes and scam warnings stay strai
 
 ```
 emails/
+  src/account.mjs    renter welcome and sign-in code layouts, using assets/email/kapi-peek.png and kapi-keys.png
   src/blocks.mjs     the pieces: headline, text, button(s), steps, message bubble, facts, listing card, note,
                      "Stay safe" box, small picture, sign-in code. Each gives its HTML and its plain text.
   src/emails.mjs     every email: subject, preheader, why they got it, the data it uses, its picture, its pieces
@@ -48,10 +49,11 @@ reaches people only when the site is deployed. The pictures load from `SITE_URL/
 
 ## The sign-in code in Supabase
 
-`dist/supabase-otp.html` is `sign-in-code` with Supabase's own variables (`{{ .Token }}`, `{{ .SiteURL }}`). It is
-plain on purpose: white, the reader's system font, the app icon, the code as live text (copies in one tap), two lines.
-After the site is deployed, paste it into the Supabase dashboard: Authentication > Emails > Templates > Magic link (and
-Confirm signup), subject `{{ .Token }} is your ECStay sign-in code`. Until then Supabase keeps sending the old one.
+`dist/supabase-otp.html` is `sign-in-code` with Supabase's own variables (`{{ .Token }}`, `{{ .SiteURL }}`). It uses live text for the code. Publish the new Kapi PNGs alongside the email files.
+Check that the email code lifetime is 10 minutes before enabling this copy.
+After deployment, use the template for Magic link and Confirm signup in Supabase Auth with the subject
+`{{ .Token }} is your ECStay sign-in code` (the code in the subject keeps Gmail from stacking new codes under old
+ones in one thread). Until then Supabase keeps sending the old one.
 
 ## Email-client notes
 
