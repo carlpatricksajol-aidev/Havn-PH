@@ -2581,6 +2581,10 @@ button.kn:hover { border-color: var(--evergreen); box-shadow: var(--shadow-hover
 .adm-sum { margin-bottom: 22px; }
 .adm-sum li { display: block; }
 .adm-sum .kn { height: 100%; }
+/* Clarity on the Insights tab (admin.js): its own block under the site's numbers; page addresses keep their case */
+.adm-cl { margin-top: 26px; }
+.adm-cl .kn-row { margin-top: 18px; }
+.adm-cl .ab-l { text-transform: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Filter chips (with a dot in the stage's colour on Leads) */

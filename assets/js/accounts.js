@@ -474,6 +474,7 @@
         return Promise.resolve(out);
       },
       adminInsights: function () { return fail(t('The admin workspace works with real accounts only.')); },
+      accessToken: function () { return fail(t('The admin workspace works with real accounts only.')); },
       countSite: function () { return Promise.resolve(); },
       adminData: function () { return fail(t('The admin workspace works with real accounts only.')); },
       hideRating: function () { return fail(t('The admin workspace works with real accounts only.')); },
@@ -714,6 +715,8 @@
       },
       // Admins: visits and searches by day, and each listing's views and saves, for the last 30 days.
       adminInsights: function () { return client().then(function (c) { return c.rpc('admin_insights'); }).then(check); },
+      // the signed-in person's access token, for our own server functions that check who is asking (api/clarity.js)
+      accessToken: function () { return client().then(function (c) { return c.auth.getSession(); }).then(function (r) { var s = r.data && r.data.session; if (!s) throw new Error(t('Please sign in first.')); return s.access_token; }); },
       // One more visit to the site, or one more search for a place (the database skips the team).
       countSite: function (kind, key) { return client().then(function (c) { return c.rpc('count_site', { kind: kind, key: key || '' }); }).then(function () {}, function () {}); },
       // One more view or save of a live listing (the database skips the Keeper's own visits and the team's).

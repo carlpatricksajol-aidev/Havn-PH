@@ -84,6 +84,7 @@
     if (!host._admBound) { host._admBound = true; bind(host); }
     loadPapers(host);
     fillWalks(host, d);
+    fillClarity(host);
   }
 
   /* ---- Walks along the streets (Carl, 16 Dec 2026: the walking times on the cards should be true). Worked out for a
@@ -490,7 +491,71 @@
         card('Most opened listings', 'Live listings by how often renters opened them.', bars(seen.map(function (x) { return [listById[x.listing_id].name || t('Untitled listing'), x.views]; }), 'No listing has been opened yet. This fills in once listings are live.')) +
         card('Live listings by area', 'Where the supply is.', bars(areaTop, 'No live listings yet.')) +
       '</div></div>' +
-      '<p class="adm-quiet">' + esc(t('Visits and searches are counted from 15 Nov 2026. A visit is one browser on one day; the team is not counted.')) + '</p>';
+      '<p class="adm-quiet">' + esc(t('Visits and searches are counted from 15 Nov 2026. A visit is one browser on one day; the team is not counted.')) + '</p>' +
+      clarityShell();
+  }
+
+  /* ---- Clarity (Carl, 20 Dec 2026: "add the Clarity summary inside Insights"): how people use the public pages, from
+     Microsoft Clarity's last 3 days. api/clarity.js reads it with the Clarity token, which stays on the server, and
+     answers admins only. Clarity allows 10 reads a day, so the answer is kept on this device for 3 hours (removed on
+     sign out). The links open Clarity itself (Carl's Microsoft sign-in), where the heatmaps and replays are. ---- */
+  var CLARITY = 'https://clarity.microsoft.com/projects/view/zvtihg1wd7/', CL_KEEP = 3 * 3600e3, clMem = null, clBusy = null;
+  document.addEventListener('ecs:auth', function () { if (!ECS.user) { clMem = null; try { localStorage.removeItem('ecs-clarity'); } catch (e) {} } });
+  function clarityShell() {
+    var link = function (p, label, main) { return '<a class="btn ' + (main ? 'btn-primary' : 'btn-ghost') + ' btn-sm" href="' + CLARITY + p + '" target="_blank" rel="noopener">' + esc(t(label)) + H.icon('external') + '</a>'; };
+    return '<div class="adm-cl" data-clarity><section class="kcard"><div class="kcard-h"><h2>' + esc(t('How people use the pages')) + '</h2></div>' +
+      '<p class="adm-quiet">' + esc(t('From Microsoft Clarity, the last 3 days: the public pages, for people who are not signed in.')) + '</p>' +
+      '<div data-cl-top><div class="host-loading"><span class="spin"></span></div></div>' +
+      '<div class="msg-act">' + link('dashboard', 'Open Clarity', true) + link('heatmaps', 'Heatmaps') + link('impressions', 'Recordings') + '</div></section>' +
+      '<div data-cl-more></div></div>';
+  }
+  function fillClarity(host) {
+    if (!host.querySelector('[data-clarity]')) return;
+    if (!clMem) { try { clMem = JSON.parse(localStorage.getItem('ecs-clarity') || 'null'); } catch (e) {} }
+    if (clMem && clMem.data) showClarity(clMem.data);
+    if ((clMem && Date.now() - clMem.got < CL_KEEP) || clBusy) return;
+    clBusy = (ECS.accessToken ? ECS.accessToken() : Promise.reject()).then(function (tok) {
+      return fetch('/api/clarity', { headers: { Authorization: 'Bearer ' + tok } }).then(function (r) { return r.json(); });
+    }).then(function (x) { return x && typeof x === 'object' ? x : { error: 'clarity' }; }, function () { return { error: 'clarity' }; }).then(function (x) {
+      clBusy = null;
+      if (!x.error) { clMem = { got: Date.now(), data: x }; try { localStorage.setItem('ecs-clarity', JSON.stringify(clMem)); } catch (e) {} }
+      showClarity(x.error ? (clMem && clMem.data) || null : x, x.error);
+    });
+  }
+  function showClarity(s, err) {
+    var top = document.querySelector('[data-clarity] [data-cl-top]'), more = document.querySelector('[data-clarity] [data-cl-more]');
+    if (!top || !more) return;
+    var MSG = {
+      setup: 'Clarity is not connected yet: its API token goes into Vercel as CLARITY_TOKEN.',
+      token: 'Clarity did not accept its API token. Make a new one in Clarity under Settings, Data Export.',
+      limit: 'Clarity allows 10 reads a day and today\'s are used up. The numbers come back tomorrow.',
+      signin: 'Please sign in again to see the Clarity numbers.', admin: 'Only admins can see the Clarity numbers.',
+      clarity: 'Clarity could not be reached just now. Try again later.' };
+    var note = function (m) { return '<p class="adm-quiet">' + esc(t(m)) + '</p>'; };
+    var when = s && s.at ? new Date(s.at).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    var foot = s ? note(t('Updated {time}. Team visits are counted here; in Clarity, filter out the custom tag team = yes.', { time: when })) : '';
+    if (err && !s) { top.innerHTML = note(MSG[err] || MSG.clarity); more.innerHTML = ''; return; }
+    var warn = err ? note(MSG[err] || MSG.clarity) : s.limited ? note(MSG.limit) : '';
+    if (!s.sessions) { top.innerHTML = warn + '<div class="kcard-empty">' + H.icon('info') + '<p>' + esc(t('No visits in the last 3 days yet. While the site is closed, only the team\'s visits show here.')) + '</p></div>' + foot; more.innerHTML = ''; return; }
+    var fmt = function (n) { return Number(n).toLocaleString('en-PH'); };
+    var tile = function (icon, v, label, tone) { return '<li><div class="kn"><span class="kn-ic ' + (tone || '') + '">' + H.icon(icon) + '</span><span class="kn-b"><b>' + esc(v) + '</b><span>' + esc(t(label)) + '</span></span></div></li>'; };
+    top.innerHTML = warn + '<ul class="kn-row adm-sum">' +
+      tile('eye', fmt(s.sessions), 'Visits', 'green') +
+      (s.users != null ? tile('users', fmt(s.users), 'Visitors') : '') +
+      (s.pagesPerSession != null ? tile('home', (Math.round(s.pagesPerSession * 10) / 10).toLocaleString('en-PH'), 'Pages per visit') : '') +
+      (s.scroll != null ? tile('grid', Math.round(s.scroll) + '%', 'Scrolled down, on average') : '') + '</ul>' + foot;
+    var bars = function (list, unit) {
+      var max = Math.max.apply(null, list.map(function (x) { return x[1]; }).concat([1]));
+      return '<ol class="ab">' + list.map(function (x, i) { return '<li><span class="ab-n">' + (i + 1) + '</span><span class="ab-l">' + esc(x[0]) + '</span><span class="ab-bar"><i style="width:' + Math.max(4, Math.round(x[1] / max * 100)) + '%"></i></span><b>' + esc(fmt(Math.round(x[1] * 10) / 10) + (unit || '')) + '</b></li>'; }).join('') + '</ol>';
+    };
+    var card = function (title, sub, list, unit) { return list && list.length ? '<section class="kcard"><div class="kcard-h"><h2>' + esc(t(title)) + '</h2></div>' + (sub ? '<p class="adm-quiet">' + esc(t(sub)) + '</p>' : '') + bars(list, unit) + '</section>' : ''; };
+    var SIG = [['rage', 'Rage clicks'], ['dead', 'Dead clicks'], ['quickback', 'Quick backs'], ['excessiveScroll', 'Scrolling up and down'], ['errorClicks', 'Error clicks'], ['scriptErrors', 'Script errors']];
+    var stuck = SIG.filter(function (x) { var g = s.signals && s.signals[x[0]]; return g && g.pct != null; }).map(function (x) { return [t(x[1]), s.signals[x[0]].pct]; });
+    var path = function (u) { return String(u).replace(/^https?:\/\/[^/]+/i, '') || '/'; };
+    var left = card('Where people got stuck', 'Share of visits. Rage clicks: one spot tapped again and again. Dead clicks: a tap on something that does nothing. Quick backs: a page left at once. The recordings show each one.', stuck, '%') +
+      card('Most visited pages', '', (s.pages || []).map(function (x) { return [path(x[0]), x[1]]; }));
+    var right = card('Devices', '', s.devices) + card('Where visitors came from', '', s.referrers) + card('Countries', '', s.countries);
+    more.innerHTML = left || right ? '<div class="kh-cols adm-cols"><div class="kh-col">' + left + '</div><div class="kh-col">' + right + '</div></div>' : '';
   }
 
   /* ---- People table ---- */
