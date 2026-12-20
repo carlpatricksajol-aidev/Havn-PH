@@ -30,6 +30,36 @@
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&family=Figtree:ital,wght@0,400..800;1,500&family=Plus+Jakarta+Sans:wght@800&display=swap">
   <script>document.documentElement.className += ' js';</script>
+  <script>/* Microsoft Clarity (Carl, 20 Dec 2026): heatmaps and visit replays, to see where people tap, how far they scroll
+     and where they get stuck. Project zvtihg1wd7 (its ID is public by design; it is not a key).
+     Only the public pages, and only for people who are not signed in: it never starts on sign in, messages, the Keeper
+     pages or any other address (the admin desk included, so its address never leaves the site), and it stops as soon
+     as someone signs in or opens one of those (window.ecsRec, called by app.js on every page change).
+     Typing is masked by Clarity itself; the pop-up forms carry data-clarity-mask (ui.js, landlord.js).
+     Team devices (the owner or tester link sets ecs-team=1 in middleware.js; an admin device keeps ecs-desk) are tagged
+     team=yes so the dashboard can leave them out. The privacy notice (pages.js) describes all of this. */
+  (function (w, d) {
+    var PUBLIC = /^\/(index\.html|rooms|list|about|help|listing-standards|privacy|terms|contact|room\/[\w-]+)?\/?$/;
+    function signedIn() {
+      if (w.ECS && w.ECS.user) return true;
+      try { for (var i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i))) return true; } catch (e) {}
+      return false;
+    }
+    var on = false;
+    // path: the address about to open (app.js asks before it changes the address, so a private one is never sent)
+    w.ecsRec = function (path) { if (on && (!PUBLIC.test(typeof path === 'string' ? path : location.pathname) || signedIn())) { on = false; w.clarity('stop'); } };
+    if (!PUBLIC.test(location.pathname) || signedIn()) return;
+    on = true;
+    d.addEventListener('ecs:auth', w.ecsRec);
+    (function(c,l,a,r,i,t,y){
+      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(w, d, "clarity", "script", "zvtihg1wd7");
+    var team = /(?:^|;\s*)ecs-team=1/.test(d.cookie);
+    try { team = team || !!localStorage.getItem('ecs-desk'); } catch (e) {}
+    if (team) w.clarity('set', 'team', 'yes');
+  })(window, document);</script>
   <link rel="stylesheet" href="/assets/css/havn.css">
   <link rel="stylesheet" href="/assets/css/renter-home.css">
   <link rel="stylesheet" href="/assets/css/rooms-featured.css">

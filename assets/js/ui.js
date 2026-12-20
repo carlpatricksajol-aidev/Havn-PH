@@ -243,6 +243,7 @@
     var opener = document.activeElement;
     var wrap = document.createElement('div');
     wrap.className = 'dlg-wrap ' + (opts.className || '');
+    wrap.setAttribute('data-clarity-mask', 'true'); // dialogs hold forms and contact details: hidden in Clarity replays
     wrap.innerHTML =
       '<div class="dlg-backdrop" data-close></div>' +
       '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title">' +

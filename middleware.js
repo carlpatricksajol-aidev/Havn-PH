@@ -114,7 +114,12 @@ export default async function middleware(req) {
     url.searchParams.delete('open');
     const ok = key !== '0' && KEYS.includes(await sha256(key));
     const cookie = COOKIE + '=' + (ok ? encodeURIComponent(key) + '; Max-Age=31536000' : '; Max-Age=0') + '; Path=/; Secure; HttpOnly; SameSite=Lax';
-    return new Response(null, { status: 302, headers: { Location: url.pathname + url.search, 'Set-Cookie': cookie, 'Cache-Control': 'no-store' } });
+    // ecs-team=1 (readable by the page, holds no key) tags this browser's visits as the team's in Clarity (index.html).
+    const team = 'ecs-team=' + (ok ? '1; Max-Age=31536000' : '; Max-Age=0') + '; Path=/; Secure; SameSite=Lax';
+    const headers = new Headers({ Location: url.pathname + url.search, 'Cache-Control': 'no-store' });
+    headers.append('Set-Cookie', cookie);
+    headers.append('Set-Cookie', team);
+    return new Response(null, { status: 302, headers });
   }
   const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)ecs-open=([^;]+)/);
   if (m) {

@@ -188,7 +188,7 @@ window.ECS_PAGES = {
     title: 'Privacy Notice',
     description: 'How ECStay collects, uses and protects personal data under the Philippine Data Privacy Act of 2012, for renters and Keepers in Davao City.',
     html: `
-<p><strong>Last updated: 1 December 2026</strong></p>
+<p><strong>Last updated: 20 December 2026</strong></p>
 <p>This notice explains what personal data ECStay collects, why, who we share it with, and how to use your rights under the Data Privacy Act of 2012 (Republic Act No. 10173). It covers the website at www.ecstay.ph and the emails we send.</p>
 
 <h2>Who we are</h2>
@@ -201,10 +201,11 @@ window.ECS_PAGES = {
 <li><strong>Keepers who ask for the Verified Keeper mark:</strong> photos of one government ID, a photo of you holding it, and any note you add. See <a href="#papers">The ID check</a> below.</li>
 <li><strong>Renters who ask about a room:</strong> your name, mobile number, email if you give it, move-in month and message.</li>
 <li><strong>Messages to us:</strong> what you send through the contact form.</li>
+<li><strong>How the public pages are used:</strong> we use Microsoft Clarity to see where visitors tap, how far they scroll and where they get stuck, shown to us as heatmaps and short replays of visits. It runs only on the public pages (the home page, the rooms list, room pages and the information pages) and only when you are not signed in. It never runs on sign in, messages, the Keeper pages or your account. What you type into forms is hidden from it, and so are our pop-up forms. Microsoft keeps replays for 30 days and heatmaps for 9 months.</li>
 <li><strong>Technical data:</strong> our host keeps basic server logs, such as IP address, browser type, the page requested and the time. When your browser loads the map, fonts or code libraries, the services that provide them also see your IP address.</li>
 </ul>
-<p><strong>On your device only:</strong> your browser stores your saved rooms, your language and whether you asked us not to show the Keeper pop-up again. These are not sent to us. When you sign in, your browser also keeps a sign-in token, removed when you sign out.</p>
-<p>We do not show ads or use analytics or advertising trackers today. If that changes, we will update this notice first. We do not ask for sensitive personal information such as government ID numbers or health details, except in the ID check that a Keeper chooses to take. Please leave these out of your messages.</p>
+<p><strong>On your device only:</strong> your browser stores your saved rooms, your language and whether you asked us not to show the Keeper pop-up again. These are not sent to us. When you sign in, your browser also keeps a sign-in token, removed when you sign out. On the public pages, Microsoft Clarity stores its own cookies so the pages of one visit can be replayed together.</p>
+<p>We use Microsoft Clarity only to make ECStay easier to use. We do not show ads or use advertising trackers. By using the public pages, you agree that we and Microsoft can collect and use this usage data as described here. Microsoft handles it under the <a href="https://www.microsoft.com/privacy/privacystatement" rel="noopener">Microsoft Privacy Statement</a>. To keep Clarity from running, sign in, or block clarity.ms in your browser. We do not ask for sensitive personal information such as government ID numbers or health details, except in the ID check that a Keeper chooses to take. Please leave these out of your messages.</p>
 
 <h2>Why we use it, and on what basis</h2>
 <ul>
@@ -221,7 +222,7 @@ window.ECS_PAGES = {
 <ul>
 <li><strong>Keepers.</strong> When you ask about a room, the Keeper receives your name, move-in month and message in their dashboard, and your mobile number and email (if given) when they answer you or when their listing is on a paid plan. From then on, the Keeper is also responsible for how they use it. Messages about sample listings come to the ECStay team instead.</li>
 <li><strong>Service providers</strong> that handle data for us, only to provide their service: Supabase (database, sign-in and photo storage), Resend (sending emails), Google (Sign in with Google) and Vercel (website hosting).</li>
-<li><strong>Services your browser loads directly:</strong> OpenFreeMap for map tiles built from OpenStreetMap data, Google Fonts for the fonts, and jsDelivr and unpkg for the code behind the map and the 3D Kapi.</li><li><strong>While accounts are being switched on:</strong> the &quot;List your place&quot; form may send your details to us by email through Web3Forms, and &quot;Contact Keeper&quot; may open Facebook Messenger, which Meta runs under its own privacy policy. These stop once ECStay accounts are on.</li>
+<li><strong>Services your browser loads directly:</strong> OpenFreeMap for map tiles built from OpenStreetMap data, Google Fonts for the fonts, jsDelivr and unpkg for the code behind the map and the 3D Kapi, and Microsoft Clarity on the public pages, as described above.</li><li><strong>While accounts are being switched on:</strong> the &quot;List your place&quot; form may send your details to us by email through Web3Forms, and &quot;Contact Keeper&quot; may open Facebook Messenger, which Meta runs under its own privacy policy. These stop once ECStay accounts are on.</li>
 <li><strong>Authorities</strong>, only when the law requires it.</li>
 </ul>
 

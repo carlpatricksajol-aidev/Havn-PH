@@ -1397,6 +1397,7 @@
   }
 
   function route() {
+    if (window.ecsRec) window.ecsRec(); // Clarity stops before a private page draws (index.html)
     var m = location.pathname.match(/^\/room\/([\w-]+)\/?$/);
     if (m) showRoom(m[1]);
     else if (/^\/list\/?$/.test(location.pathname)) showPage('landing');
@@ -1457,6 +1458,7 @@
 
   A.go = function (href) {
     if (href === location.pathname + location.search) { route(); return; }
+    if (window.ecsRec) window.ecsRec(href.split(/[?#]/)[0]); // Clarity stops before a private address shows (index.html)
     history.pushState({ fromBrowse: view === 'browse' || view === 'home' }, '', href);
     route();
   };

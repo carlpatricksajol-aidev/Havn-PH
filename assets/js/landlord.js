@@ -158,6 +158,7 @@
     el = document.createElement('div');
     el.className = 'ka';
     el.setAttribute('data-step', 'ask');
+    el.setAttribute('data-clarity-mask', 'true'); // the Keeper's name and number: hidden in Clarity replays
     el.innerHTML =
       '<div class="ka-backdrop" data-ka-close="' + REST_CLOSED + '"></div>' +
       '<div class="ka-card" role="dialog" aria-modal="true" aria-labelledby="ka-t" tabindex="-1">' +
