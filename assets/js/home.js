@@ -60,15 +60,14 @@
           '</select></label>'+
           '<button class="h3-go" type="submit" id="h3-go"><span class="h3-yes">' + esc(t('Show')) + ' <b id="h3-count">' + n + '</b> <span id="h3-noun">' + esc(n === 1 ? t('room') : t('rooms')) + '</span></span><span class="h3-none">' + esc(t('No rooms match yet')) + '</span>' + H.icon('arrow-right') + '</button>' +
         '</form>' +
-        '<section class="rent-stage" aria-labelledby="rent-title"><div class="rent-heading">'+
-        '<div><h2 id="rent-title">'+esc(t('Featured tours'))+'</h2><small>'+esc(t('Sponsored'))+'</small></div>'+
-        railControls('')+'</div>'+
-        '<div class="rent-story"></div></section></section>';
+        '<div id="home-featured" class="fx-host" hidden></div></section>';
   }
 
-  function featList(filters) {
-    return api.list(filters || want()).filter(function (l) { return l.photos && l.photos.length>1 && l.status !== 'full' && (l.plan === 'premium' || l.plan === 'verified'); })
-      .sort(function (a, b) { return (b.plan === 'premium') - (a.plan === 'premium'); }).slice(0, 8);
+  /* Featured rooms: every Premium room, whatever is typed in the search above (Carl, 21 Dec 2026: Featured is the
+     Premium plan only, and nothing on the home page hides one). featured.js draws it. */
+  function mountFeatured(host) {
+    var box = $('#home-featured', host);
+    if (box && window.Featured) Featured.mount(box, Featured.turns(Featured.premium()), {});
   }
   var gridMode=false;
   function nearHtml() {
@@ -181,8 +180,7 @@
   HV.leave = function(host){
     var track=$('#room-catalog',host);
     if(track && track.sizing)track.sizing.disconnect();
-    var stage = $('.rent-stage',host);
-    if(stage && stage.stop) stage.stop();
+    if (window.Featured) Featured.unmount($('#home-featured', host));
   };
   HV.render = function (host, a) {
     HV.leave(host);
@@ -190,6 +188,7 @@
     var empty = emptyHtml();
     host.innerHTML = '<div class="hm3">' + heroHtml() + (empty || nearHtml()) + (empty ? '' : kindsHtml()) + safeHtml() + whoHtml() + '</div>' + api.foot;
     bindHero(host);
+    mountFeatured(host);
 
     reveal(host);
     bindNear(host);
@@ -214,12 +213,10 @@
     var type=form.elements.kind, budget=form.elements.budget;
     type.value=st.type;
     budget.value=st.max;
-    var updateStage=bindStage(host);
     var setCount = function () {
       st.query = st.place ? '' : q.value.trim();
       var exact = places.find(function(p){ return st.query && p.short.toLowerCase()===st.query.toLowerCase(); });
       if(exact){st.place=exact.id;st.label=q.value;st.query='';}
-      updateStage();
       var n = api.count(want()), el = $('#h3-count', form), go = $('#h3-go', form);
       $('#h3-noun', form).textContent = n === 1 ? t('room') : t('rooms');
       go.disabled = n === 0;
@@ -281,84 +278,6 @@
       setTimeout(function () { App.go(api.url(s)); }, 0);
     });
   }
-  function bindStage(host) {
-    var stage = $('.rent-stage',host), story = $('.rent-story',stage), nav = $('.rent-nav',stage);
-    var buttons=$$('button',nav), seen=new Set(), timers=new Map();
-    var initial=true, observer;
-    function signal(kind,id){
-      host.dispatchEvent(new CustomEvent('ecstay:featured',{bubbles:true,detail:{kind:kind,id:id}}));
-    }
-    function impression(id){
-      if(!seen.has(id)){ seen.add(id); signal('impression',id); }
-    }
-    function stop(){
-      if(observer) observer.disconnect();
-      timers.forEach(clearTimeout);
-      timers.clear();
-    }
-    function arrows(){updateRail(story,nav,buttons);}
-    var resize=new ResizeObserver(arrows);
-    resize.observe(story);
-    stage.stop=function(){stop();resize.disconnect();};
-    story.onscroll=arrows;
-    buttons.forEach(function(b,i){
-      b.onclick=function(){
-        var first=story.children[0], next=story.children[1];
-        if(next) story.scrollBy({left:(i?1:-1)*(next.offsetLeft-first.offsetLeft),behavior:RM.matches?'instant':'smooth'});
-      };
-    });
-    story.addEventListener('click', function(e){
-      var cover=e.target.closest('[data-tour]');
-      if(cover){st.featured=cover.dataset.tour;impression(st.featured);}
-      var link=e.target.closest('a[data-link]');
-      if(link){
-        st.featured=link.parentElement.dataset.room;
-        impression(st.featured);
-        signal('click',st.featured);
-      }
-    });
-    stage.hidden=!featList({}).length;
-    return function(){
-      if(stage.hidden)return;
-      stop();
-      var rooms=featList();
-      var school=st.place.startsWith('school:')?st.place.slice(7):null;
-      story.innerHTML=rooms.map(function(l,i){
-        var photo=l.photos && l.photos[0], saved=H.saved.has(l.id);
-        return '<article data-room="'+esc(l.id)+'">'+
-          '<button class="tour-cover" data-tour="'+esc(l.id)+'" aria-label="'+esc(t('Photo tour')+' '+l.name)+'">'+
-          (photo?'<img loading="'+(i<3?'eager':'lazy')+'" src="'+esc(H.photo(photo,1200))+'" alt="">':'')+
-          '<span class="tour-count">'+(l.sample?esc(t('Sample'))+' &middot; ':'')+esc(t('{n} photos',{n:(l.photos||[]).length}))+'</span>'+
-          '<span class="tour-play">&#9654; &nbsp;'+esc(t('Photo tour'))+'</span></button>'+
-          '<a data-link href="/room/'+esc(l.id)+'"><p>'+esc(H.nearText(l,school,true))+'</p>'+
-          '<h3>'+esc(App.cardTitle(l))+' <span aria-hidden="true">&#8599;</span></h3>'+
-          '<strong>'+esc(H.priceText(l))+'</strong> '+esc(t('a month'))+'</a>'+
-          '<button class="heart" data-save="'+esc(l.id)+'" aria-pressed="'+saved+'" aria-label="'+esc(t(saved?'Remove from saved':'Save this room'))+'">'+H.icon('heart')+'</button></article>';
-      }).join('');
-      if(!rooms.length){
-        story.innerHTML='<p>'+esc(t('No featured rooms match these filters.'))+' <button>'+esc(t('Clear filters'))+'</button></p>';
-        $('button',story).onclick=function(){
-          var f=$('#search',host);
-          f.reset();st.place=st.label=st.query='';$('#q',f).value='';$('#h3-clear',f).hidden=true;f.elements.kind.onchange();
-        };
-      }
-      var index=initial?rooms.findIndex(function(l){return l.id===st.featured;}):-1;
-      initial=false;
-      story.scrollLeft=index>0?story.children[index].offsetLeft:0;
-      arrows();
-      observer=new IntersectionObserver(function(entries){
-        entries.forEach(function(entry){
-          var id=entry.target.dataset.room;
-          clearTimeout(timers.get(id));
-          if(entry.intersectionRatio>=.5) timers.set(id,setTimeout(function(){
-            if(entry.target.isConnected && !document.hidden) impression(id);
-          },1000));
-        });
-      },{threshold:.5});
-      $$('article',story).forEach(function(el){observer.observe(el);});
-    };
-  }
-
   function bindNear(host){
     var catalog=$('#room-catalog',host);
     if(!catalog)return;
@@ -456,132 +375,4 @@
     '</figure>';
   }
   HV.streetPlan = function (list) { return plan({ url: function () { return '/rooms'; } }, list || []); };
-})();
-
-/* Shared photo tour for sponsored rooms on home and search. */
-(function(){
-  function openTour(trigger){
-    var rail=trigger.closest('.rent-story, .featured-track, .spot-track');
-    if(!rail)return;
-    var rooms=Array.from(rail.querySelectorAll('[data-tour]'),function(b){
-      return HAVN_LISTINGS.find(function(l){return l.id===b.dataset.tour;});
-    }).filter(Boolean);
-    var index=rooms.findIndex(function(l){return l.id===trigger.dataset.tour;});
-    if(index<0)return;
-    var dialog=document.createElement('dialog'), esc=H.esc;
-    var photo=0, timer, playing=false, start, reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var find=function(sel){return dialog.querySelector(sel);};
-    function emit(kind){
-      dialog.dispatchEvent(new CustomEvent('ecstay:featured',{bubbles:true,detail:{kind:kind,id:rooms[index].id,photo:photo+1}}));
-    }
-    dialog.className='room-tour';
-    dialog.setAttribute('aria-labelledby','tour-name');
-    function icon(path){
-      return '<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
-    }
-    var arrow=icon('M4 12h16m-7-7 7 7-7 7');
-    dialog.innerHTML='<div class="tour-gallery"><div class="tour-frame"><img alt="">'+
-      '<div class="tour-controls"><button class="tour-prev" aria-label="'+esc(t('Previous photo'))+'">'+icon('M15 5l-7 7 7 7')+'</button>'+
-      '<button class="tour-next" aria-label="'+esc(t('Next photo'))+'">'+icon('M9 5l7 7-7 7')+'</button>'+
-      '<button class="tour-toggle"><i></i><span></span></button></div></div><div class="tour-film"></div></div>'+
-      '<div class="tour-sheet"><div class="tour-top"><small></small>'+
-      '<button class="tour-save">'+icon('M12 21 3.6 12.7C-1.7 7.4 5.2-.7 12 5.9 18.8-.7 25.7 7.4 20.4 12.7Z')+'<span data-save-label></span></button>'+
-      '<button class="tour-close" aria-label="'+esc(t('Close'))+'">'+icon('M6 6l12 12M18 6 6 18')+'</button></div>'+
-      '<h2 id="tour-name"></h2><p class="tour-meta"></p>'+
-      '<select hidden aria-label="'+esc(t('Room type'))+'"></select><div class="tour-types"></div>'+
-      '<div class="tour-price" aria-live="polite"></div><dl></dl><p class="tour-note">'+esc(t('Confirm fees and utilities with the Keeper.'))+'</p>'+
-      '<div class="tour-actions"><a data-link>'+esc(t('View room'))+arrow+'</a><button>'+esc(t('Next tour'))+icon('M9 5l7 7-7 7')+'</button></div></div>';
-    document.body.appendChild(dialog);
-    function costs(){
-      var l=rooms[index], rent=Number(find('select').value);
-      function line(key,n){return '<div><dt>'+esc(t(key))+'</dt><dd>'+esc(n==null?t('Ask the Keeper'):H.peso(n))+'</dd></div>';}
-      var adv=l.advance==null?null:rent*l.advance, dep=l.deposit==null?null:rent*l.deposit;
-      find('.tour-price').innerHTML='<b>'+esc(H.peso(rent))+'</b> '+esc(t('a month'));
-      find('.tour-types').querySelectorAll('button').forEach(function(b,k){b.setAttribute('aria-pressed',k===find('select').selectedIndex);});
-      find('dl').innerHTML=line('Advance',adv)+line('Deposit',dep)+line('Move-in estimate',adv==null||dep==null?null:adv+dep);
-    }
-    function run(on){
-      clearTimeout(timer);
-      playing=on;
-      find('.tour-toggle i').innerHTML=icon(on?'M8 5v14M16 5v14':'M7 4l12 8-12 8Z');
-      find('.tour-toggle').setAttribute('aria-label',t(on?'Pause tour':'Play tour'));
-      if(on)timer=setTimeout(function(){
-        if(photo+1>=rooms[index].photos.length||document.hidden){run(false);return;}
-        show(photo+1,true);
-      },3600);
-    }
-    function show(n,auto){
-      var l=rooms[index], count=l.photos.length;
-      if(!count){find('img').hidden=true;run(false);return;}
-      photo=(n+count)%count;
-      var img=find('img');
-      img.hidden=false;
-      img.src=H.photo(l.photos[photo],1200);
-      img.alt=l.name+' '+(photo+1)+' / '+count;
-      find('.tour-controls span').textContent=(photo+1)+' / '+count;
-      var film=find('.tour-film');
-      Array.from(film.children).forEach(function(b,k){b.setAttribute('aria-current',k===photo);});
-      var current=film.children[photo];
-      if(current)film.scrollLeft=current.offsetLeft-(film.clientWidth-current.offsetWidth)/2;
-      if(!reduced)img.animate([{opacity:.6,transform:'scale(1.035)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'});
-      run(auto&&count>1);
-    }
-    function render(){
-      var l=rooms[index], options=(l.rooms||[]).filter(function(r){return r.price;});
-      if(!options.length)options=[l];
-      find('small').textContent=[t('Sponsored'),l.sample?t('Sample'):''].filter(Boolean).join(' · ');
-      find('h2').textContent=l.name;
-      find('.tour-meta').textContent=[l.area,H.nearText(l,null,true),t(l.bath==='own'?'Own CR':'Shared CR')].filter(Boolean).join(' · ');
-      find('select').innerHTML=options.map(function(r){return '<option value="'+Number(r.price)+'">'+esc(t(r.type))+'</option>';}).join('');
-      find('.tour-types').innerHTML=options.map(function(r){
-        var tag=options.length===1?'span':'button';
-        return '<'+tag+'>'+esc(t(r.type))+'</'+tag+'>';
-      }).join('');
-      find('.tour-types').querySelectorAll('button').forEach(function(b,k){
-        b.onclick=function(){find('select').selectedIndex=k;costs();emit('tour_cost');};
-      });
-      var film=find('.tour-film');
-      film.innerHTML=l.photos.map(function(id,k){
-        return '<button aria-label="'+esc(l.name)+' '+(k+1)+' / '+l.photos.length+'"><img alt="" src="'+esc(H.photo(id,640))+'"></button>';
-      }).join('');
-      Array.from(film.children).forEach(function(b,k){b.onclick=function(){step(k-photo);};});
-      var save=find('.tour-save'), saved=H.saved.has(l.id);
-      save.dataset.save=l.id;
-      save.setAttribute('aria-pressed',String(saved));
-      find('[data-save-label]').textContent=t(saved?'Saved':'Save');
-      find('a').href='/room/'+l.id;
-      find('.tour-actions button').hidden=rooms.length===1;
-      find('.tour-controls').hidden=l.photos.length<2;
-      costs();show(0,false);
-      dialog.scrollTop=0;
-      emit('tour_open');
-    }
-    function step(d){show(photo+d,false);emit('tour_photo');}
-    find('.tour-close').onclick=function(){dialog.close();};
-    find('.tour-next').onclick=function(){step(1);};
-    find('.tour-prev').onclick=function(){step(-1);};
-    find('.tour-toggle').onclick=function(){
-      if(!playing&&photo===rooms[index].photos.length-1)show(0,true);else run(!playing);
-    };
-    find('.tour-save').onclick=function(){emit('tour_save_toggle');};
-    find('select').onchange=function(){costs();emit('tour_cost');};
-    find('.tour-actions button').onclick=function(){index=(index+1)%rooms.length;render();};
-    find('a').onclick=function(e){emit('tour_detail');if(!e.ctrlKey&&!e.metaKey)dialog.close();};
-    dialog.onkeydown=function(e){
-      if(e.target.tagName==='SELECT')return;
-      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1);}
-    };
-    var frame=find('.tour-frame');
-    frame.ontouchstart=function(e){start=e.touches[0];};
-    frame.ontouchend=function(e){
-      var end=e.changedTouches[0], dx=start.clientX-end.clientX;
-      if(Math.abs(dx)>Math.max(45,Math.abs(start.clientY-end.clientY)))step(Math.sign(dx));
-    };
-    dialog.onclose=function(){clearTimeout(timer);H.lockScroll(false);dialog.remove();};
-    H.lockScroll(true);dialog.showModal();render();
-  }
-  document.addEventListener('click',function(e){
-    var button=e.target.closest('[data-tour]');
-    if(button)openTour(button);
-  });
 })();

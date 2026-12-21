@@ -108,23 +108,42 @@
     if (sessionStorage.getItem('ecs-plans') === 'demo') HAVN_LISTINGS.forEach(function (l) { if (PLAN_DEMO[l.id]) l.plan = PLAN_DEMO[l.id]; });
   } catch (e) {}
 
-  /* Up to 3 Premium rooms for the Featured strip: never full, never the wrong gender; nearest first, then closest to the budget. They take turns by the hour. */
+  /* Featured rooms on /rooms (featured.js draws them): every Premium room that matches the search, never a full
+     one, never the wrong gender (Carl, 21 Dec 2026: Featured is the Premium plan only, and all of them, not three).
+     Each visit starts with a different Keeper. Fewer than four match: the closest other Premium rooms fill the
+     rest (a little over the budget, or a little farther than the walk allows), each saying why it is a close
+     match. Returns { list, close: { id: why }, matched }. */
+  var FEAT_MIN = 4;
   function featuredFor(s) {
-    if (s.saved) return [];
-    var sc = placeSchool(s);
-    var pool = HAVN_LISTINGS.filter(function (l) { return l.plan === 'premium' && l.status !== 'full' && matches(l, s); });
-    if (!pool.length) return [];
-    var turn = Math.floor(Date.now() / 36e5) % pool.length;
-    pool = pool.slice(turn).concat(pool.slice(0, turn));
-    var over = function (l) { return s.max && l.price > s.max ? l.price - s.max : 0; };
-    return pool.map(function (l, i) { return { l: l, i: i }; }).sort(function (a, b) {
-      return (over(a.l) - over(b.l)) || (sc ? H.walkInfo(a.l, sc).mins - H.walkInfo(b.l, sc).mins : 0) || (a.i - b.i);
-    }).slice(0, 3).map(function (x) { return x.l; });
+    var none = { list: [], close: {}, matched: 0 };
+    if (s.saved || !window.Featured) return none;
+    var sc = placeSchool(s), prem = Featured.premium();
+    var match = Featured.turns(prem.filter(function (l) { return matches(l, s); }));
+    var fill = [], cap = s.max && s.max < PRICE_MAX ? s.max : 0;
+    if (match.length < FEAT_MIN && (cap || sc)) {
+      var loose = clone(s); loose.max = 0; if (sc) loose.place = '';
+      fill = prem.filter(function (l) { return !matches(l, s) && matches(l, loose); }).map(function (l) {
+        var over = cap && l.price > cap ? l.price - cap : 0, far = sc ? Math.max(0, H.walkInfo(l, sc).mins - NEAR_MIN) : 0;
+        return { l: l, over: over, miss: over / 100 + far };
+      }).filter(function (x) { return x.miss <= 40; }).sort(function (a, b) { return a.miss - b.miss; }).slice(0, FEAT_MIN - match.length);
+    }
+    var close = {};
+    fill.forEach(function (x) { close[x.l.id] = x.over ? t('{amt} over your budget', { amt: H.peso(x.over) }) : t('A bit farther'); });
+    return { list: match.concat(fill.map(function (x) { return x.l; })), close: close, matched: match.length };
+  }
+  // The line under "Featured rooms" when a search is set: how many match, how many are close.
+  function featuredSub(s, f) {
+    var near = f.list.length - f.matched;
+    var set = s.place || s.q || s.min || s.max || s.types.length || s.gender || s.amen.length || s.house.length || s.avail || boxOn(s);
+    if (!f.list.length || (!set && !near)) return '';
+    if (!near) return t('Picked for your search');
+    if (!f.matched) return t('Close to your search');
+    return t(f.matched === 1 ? '1 matches your search' : '{n} match your search', { n: f.matched }) + ', ' + t(near === 1 ? '1 close match' : '{n} close matches', { n: near });
   }
 
-  /* What the plans page promises: Basic rooms show above free ones, Verified above Basic (Premium has the Featured
-     strip, and sits first in the list when the strip has no room for it). Only in the recommended order: a sort the
-     renter picks (price, nearest) is kept as they asked. */
+  /* What the plans page promises: Basic rooms show above free ones, Verified above Basic, Premium first (and in
+     Featured rooms above the list). Only in the recommended order: a sort the renter picks (price, nearest) is kept
+     as they asked. */
   var PLAN_RANK = { premium: 3, verified: 2, basic: 1 };
   function results(s, anyArea) {
     var sc = placeSchool(s);
@@ -844,46 +863,11 @@
     altRooms = [];
     document.body.classList.toggle('saved-view', view === 'browse' && !!S.saved);
     if (bw && wasSaved !== !!S.saved) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); // the map gets its space back
-    var feat = featuredFor(S), fbox = $('#featured'), fids = feat.map(function (l) { return l.id; });
-    if (fbox) {
-      fbox.innerHTML = !feat.length ? '' : '<section class="spotlight" aria-labelledby="featured-title">'+
-        '<header><h2 id="featured-title">'+H.esc(t('Featured rooms'))+'</h2><small>'+H.esc(t('Sponsored'))+'</small>'+
-        '<div class="spot-nav"><button aria-label="'+H.esc(t('Previous room'))+'">&#8249;</button><button aria-label="'+H.esc(t('Next room'))+'">&#8250;</button></div></header>'+
-        '<div class="spot-track">'+feat.map(function(l){
-          var esc=H.esc, sc=placeSchool(S), school=sc?sc.id:null, saved=H.saved.has(l.id);
-          var info=[l.sample&&t('Sample'),(l.gender==='female'||l.gender==='male')&&H.genderLabel(l.gender),l.status==='few'&&H.statusLabel(l)].filter(Boolean);
-          return '<article data-id="'+esc(l.id)+'"><a class="spot-link" data-link href="/room/'+esc(l.id)+'">'+
-            '<img src="'+esc(H.photo(l.photos[0],1200))+'" alt="">'+
-            (feat.length===1 && l.photos.length>=3?l.photos.slice(1,3).map(function(photo){return '<img class="spot-extra" src="'+esc(H.photo(photo,640))+'" alt="">';}).join(''):'')+
-            (info.length?'<small>'+esc(info.join(' · '))+'</small>':'')+
-            '<div class="spot-caption"><h3>'+esc(A.cardTitle(l))+' <span aria-hidden="true">&#8599;</span></h3>'+
-            '<p>'+esc(H.nearText(l,school,true))+' &middot; '+esc(t(l.bath==='own'?'Own CR':'Shared CR'))+'</p>'+
-            '<strong>'+esc(H.priceText(l))+'</strong> '+esc(t('a month'))+'</div></a>'+
-            (l.photos.length>1?'<button class="spot-tour" data-tour="'+esc(l.id)+'"><span aria-hidden="true">&#9654;</span> '+esc(t('Photo tour'))+'</button>':'')+
-            '<button class="heart" data-save="'+esc(l.id)+'" aria-pressed="'+saved+'" aria-label="'+esc(t(saved?'Remove from saved':'Save this room'))+'">'+H.icon('heart')+'</button></article>';
-        }).join('')+'</div></section>';
-      if(fbox.railObserver)fbox.railObserver.disconnect();
-      if(feat.length){
-        var rail=$('.spot-track',fbox),nav=$('.spot-nav',fbox),controls=nav.querySelectorAll('button');
-        var sync=function(){
-          var max=rail.scrollWidth-rail.clientWidth;
-          nav.hidden=max<2;
-          controls[0].disabled=rail.scrollLeft<2;
-          controls[1].disabled=rail.scrollLeft>=max-2;
-        };
-        controls.forEach(function(b,i){
-          b.onclick=function(){
-            rail.scrollBy({left:(i?1:-1)*(rail.children[1].offsetLeft-rail.children[0].offsetLeft),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
-          };
-        });
-        rail.onscroll=sync;
-        fbox.railObserver=new ResizeObserver(sync);
-        fbox.railObserver.observe(rail);
-        sync();
-      }
-      H.bindSlides(fbox);
-    }
-    var rest = list.filter(function (l) { return fids.indexOf(l.id) === -1; });
+    // Featured rooms sit above the list and the map. The Premium rooms stay in the list too (first, by plan), so the
+    // count in the title is the count of cards under it.
+    var feat = featuredFor(S), fbox = $('#featured');
+    if (fbox && window.Featured) Featured.mount(fbox, feat.list, { sub: featuredSub(S, feat), place: placeSchool(S), close: feat.close });
+    var rest = list;
     // Saved, with rooms in it: Kapi naps on "rooms" (Carl 17 Dec 2026: Kapi in 3D on the words). Empty Saved has its own Kapi.
     var compare = $('#compare-slot');
     if(compare) compare.innerHTML = S.saved && list.length>1 ? comparison(list) : '';
@@ -1208,7 +1192,7 @@
     var host = $('#view-browse');
     host.innerHTML =
       '<div class="browse ' + (mode === 'map' ? 'mode-map' : 'mode-list') + '">' +
-        '<div id="featured"></div>' +
+        '<div id="featured" class="fx-host" hidden></div>' +
         '<section class="results" aria-labelledby="results-title">' +
           '<div class="results-head"><h1 id="results-title"></h1>' +
             '<div class="sort">' + H.duo('arrows-down-up') + '<label for="sort">' + H.esc(t('Sort')) + '</label><select id="sort">' +
@@ -1227,10 +1211,10 @@
     $('#sort', host).addEventListener('change', function (e) { S.sort = e.target.value; apply(false); });
     var browse = $('.browse', host);
     browse.addEventListener('mouseover', function (e) {
-      var c = e.target.closest('.card,.spot-track article'); if (c && bmap) bmap.hover(c.getAttribute('data-id'), true);
+      var c = e.target.closest('.card'); if (c && bmap) bmap.hover(c.getAttribute('data-id'), true);
     });
     browse.addEventListener('mouseout', function (e) {
-      var c = e.target.closest('.card,.spot-track article'); if (c && bmap && !c.contains(e.relatedTarget)) bmap.hover(c.getAttribute('data-id'), false);
+      var c = e.target.closest('.card'); if (c && bmap && !c.contains(e.relatedTarget)) bmap.hover(c.getAttribute('data-id'), false);
     });
     if (bmap) { bmap.destroy(); bmap = null; bmapP = null; }
     renderResults();
