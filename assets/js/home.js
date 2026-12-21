@@ -59,16 +59,12 @@
           BUDGETS.map(function(n){return '<option value="'+n+'">'+(n?H.peso(n):esc(t('Any')))+'</option>';}).join('')+
           '</select></label>'+
           '<button class="h3-go" type="submit" id="h3-go"><span class="h3-yes">' + esc(t('Show')) + ' <b id="h3-count">' + n + '</b> <span id="h3-noun">' + esc(n === 1 ? t('room') : t('rooms')) + '</span></span><span class="h3-none">' + esc(t('No rooms match yet')) + '</span>' + H.icon('arrow-right') + '</button>' +
-        '</form>' +
-        '<section class="rent-stage" aria-labelledby="rent-title"><div class="rent-heading">'+
-        '<div><h2 id="rent-title">'+esc(t('Featured tours'))+'</h2><small>'+esc(t('Sponsored'))+'</small></div>'+
-        railControls('')+'</div>'+
-        '<div class="rent-story"></div></section></section>';
+        '</form></section>';
   }
 
-  function featList(filters) {
-    return api.list(filters || want()).filter(function (l) { return l.photos && l.photos.length>1 && l.status !== 'full' && (l.plan === 'premium' || l.plan === 'verified'); })
-      .sort(function (a, b) { return (b.plan === 'premium') - (a.plan === 'premium'); }).slice(0, 8);
+  function featList() {
+    var base = api.list(st.type ? { types: [st.type] } : {});
+    return base.filter(function (l) { return l.photos && l.photos.length>1 && l.status !== 'full' && (l.plan === 'premium' || l.plan === 'verified'); });
   }
   var gridMode=false;
   function nearHtml() {
@@ -118,44 +114,6 @@
   }
 
   /* ---------------- 4-8. The rest ---------------- */
-  var KIND_SAY = { 'Bedspace': 'A bed in a shared room', 'Shared room': 'A room for two to four', 'Private room': 'A room of your own', 'Studio': 'Your own small unit' };
-  function kindsHtml() {
-    var previews=[], rows=[];
-    HAVN_ROOM_TYPES.forEach(function(k){
-      var listings=api.list({types:[k]});
-      if(!listings.length)return;
-      var prices=[];
-      listings.forEach(function(l){
-        var options=(l.rooms||[]).filter(function(r){return r.type===k && r.price;});
-        if(!options.length) options=[l];
-        options.forEach(function(r){prices.push(Number(r.price));});
-      });
-      var lo=Math.min.apply(null,prices),hi=Math.max.apply(null,prices);
-      var range=H.peso(lo)+(hi>lo?'&ndash;'+H.peso(hi).replace(/^[^0-9]+/,''):'');
-      var example=listings.find(function(l){return l.photos && l.photos.length;});
-      var image=example?esc(H.photo(example.photos[0],1200)):'';
-      var count=esc(t(listings.length===1?'{n} place':'{n} places',{n:listings.length}));
-      var url=esc(api.url({types:[k]}));
-      previews.push('<div class="kind-shot'+(rows.length?'':' active')+'">'+
-        (image?'<img loading="lazy" src="'+image+'" alt="">':'')+
-        '<span>'+esc(t(k))+'</span></div>');
-      rows.push('<a class="kind-row" data-link href="'+url+'">'+
-        (image?'<img loading="lazy" src="'+esc(H.photo(example.photos[0],640))+'" alt="">':'<i></i>')+
-        '<span><b>'+esc(t(k))+'</b><small>'+esc(t(KIND_SAY[k]||k))+'</small></span>'+
-        '<span class="kind-money">'+range+'<small>'+count+'</small></span><span aria-hidden="true">&#8599;</span></a>');
-    });
-    return rows.length?'<section class="kind-guide" aria-labelledby="hm-kinds">'+
-      '<div class="kind-preview" aria-hidden="true">'+previews.join('')+'</div>'+
-      '<div><h2 id="hm-kinds">'+esc(t('Compare room types'))+'</h2><p>'+esc(t('Monthly rent'))+'</p>'+rows.join('')+'</div></section>':'';
-  }
-  function bindKinds(host){
-    var shots=$$('.kind-shot',host);
-    $$('.kind-row',host).forEach(function(row,i){
-      function preview(){shots.forEach(function(el,j){el.classList.toggle('active',i===j);});}
-      row.addEventListener('mouseenter',preview);
-      row.addEventListener('focus',preview);
-    });
-  }
   function whoHtml() {
     return '<div class="atlas-host"><a data-link href="/list">'+esc(t('I have rooms to rent'))+' &rarr;</a></div>';
   }
@@ -181,19 +139,18 @@
   HV.leave = function(host){
     var track=$('#room-catalog',host);
     if(track && track.sizing)track.sizing.disconnect();
-    var stage = $('.rent-stage',host);
+    var stage = $('.fbud',host);
     if(stage && stage.stop) stage.stop();
   };
   HV.render = function (host, a) {
     HV.leave(host);
     api = a;
     var empty = emptyHtml();
-    host.innerHTML = '<div class="hm3">' + heroHtml() + (empty || nearHtml()) + (empty ? '' : kindsHtml()) + safeHtml() + whoHtml() + '</div>' + api.foot;
+    host.innerHTML = '<div class="hm3">' + heroHtml() + (empty ? '' : budgetHtml()) + (empty || nearHtml()) + safeHtml() + whoHtml() + '</div>' + api.foot;
     bindHero(host);
 
     reveal(host);
     bindNear(host);
-    bindKinds(host);
   };
 
   /* ---------------- Behaviour ---------------- */
@@ -214,7 +171,7 @@
     var type=form.elements.kind, budget=form.elements.budget;
     type.value=st.type;
     budget.value=st.max;
-    var updateStage=bindStage(host);
+    var updateStage=bindBudget(host);
     var setCount = function () {
       st.query = st.place ? '' : q.value.trim();
       var exact = places.find(function(p){ return st.query && p.short.toLowerCase()===st.query.toLowerCase(); });
@@ -281,81 +238,173 @@
       setTimeout(function () { App.go(api.url(s)); }, 0);
     });
   }
-  function bindStage(host) {
-    var stage = $('.rent-stage',host), story = $('.rent-story',stage), nav = $('.rent-nav',stage);
-    var buttons=$$('button',nav), seen=new Set(), timers=new Map();
-    var initial=true, observer;
-    function signal(kind,id){
-      host.dispatchEvent(new CustomEvent('ecstay:featured',{bubbles:true,detail:{kind:kind,id:id}}));
-    }
-    function impression(id){
-      if(!seen.has(id)){ seen.add(id); signal('impression',id); }
-    }
-    function stop(){
-      if(observer) observer.disconnect();
-      timers.forEach(clearTimeout);
-      timers.clear();
-    }
-    function arrows(){updateRail(story,nav,buttons);}
-    var resize=new ResizeObserver(arrows);
-    resize.observe(story);
-    stage.stop=function(){stop();resize.disconnect();};
-    story.onscroll=arrows;
-    buttons.forEach(function(b,i){
-      b.onclick=function(){
-        var first=story.children[0], next=story.children[1];
-        if(next) story.scrollBy({left:(i?1:-1)*(next.offsetLeft-first.offsetLeft),behavior:RM.matches?'instant':'smooth'});
-      };
+  /* ---------------- 2. What does your budget get you? ----------------
+   * Carl, 21 Dec 2026: the three big "Featured tours" cards read as an ad ("I'll just scroll down"), and with 20 paid
+   * rooms a row cannot hold them. Now the renter sets a budget (and a place if they want) and the paid rooms that fit
+   * answer: one big with its photos playing, up to five more under it, the rest behind "See all". Order: with a place,
+   * nearest on foot (WALK minutes at most); without one, rooms priced at 60% of the budget or more go first, premium
+   * before verified, and each group starts one room further on every visit so every Keeper gets the big spot in turn.
+   * The room types light up as the budget reaches them (this replaces "Compare room types"). */
+  var WALK = 30, SLOTS = 6;
+  function allPlaces() { return HAVN_SCHOOLS.concat(window.HAVN_LANDMARKS || []); }
+  function mins(l, p) { return H.walkInfo(l, p).mins; }
+  function budgetHtml() {
+    if (!featList().length && !st.type) return '';
+    var prices = [], starts = [];
+    HAVN_ROOM_TYPES.forEach(function (k) {
+      var own = [];
+      api.list({ types: [k] }).forEach(function (l) {
+        var options = (l.rooms || []).filter(function (r) { return r.type === k && r.price; });
+        (options.length ? options : [l]).forEach(function (r) { own.push(Number(r.price)); });
+      });
+      if (own.length) { starts.push({ k: k, from: Math.min.apply(null, own) }); prices = prices.concat(own); }
     });
-    story.addEventListener('click', function(e){
-      var cover=e.target.closest('[data-tour]');
-      if(cover){st.featured=cover.dataset.tour;impression(st.featured);}
-      var link=e.target.closest('a[data-link]');
-      if(link){
-        st.featured=link.parentElement.dataset.room;
-        impression(st.featured);
-        signal('click',st.featured);
+    if (!prices.length) return '';
+    starts.sort(function (a, b) { return a.from - b.from; });
+    var lo = Math.floor(Math.min.apply(null, prices) / 100) * 100, hi = Math.ceil(Math.max.apply(null, prices) / 100) * 100;
+    var paid = featList(), start = Math.min(hi, Math.max(lo, st.max || 6000));
+    var chips = allPlaces().filter(function (p) { return paid.some(function (l) { return mins(l, p) <= WALK; }); });
+    return '<section class="fbud" aria-labelledby="fbud-t"><div class="fbud-ask">' +
+      '<h2 id="fbud-t">' + esc(t('What does your budget get you?')) + '</h2>' +
+      '<p class="fbud-money"><output id="fbud-num" for="fbud-range"></output> <span>' + esc(t('a month')) + '</span></p>' +
+      '<div class="fbud-dial"><img class="fbud-kapi" src="/assets/kapi/sit.webp" alt=""><div class="fbud-track"><i></i></div>' +
+      '<input id="fbud-range" type="range" min="' + lo + '" max="' + hi + '" step="100" value="' + start + '" aria-label="' + esc(t('Your budget a month')) + '">' +
+      '<ol class="fbud-types">' + starts.map(function (s) { return '<li data-from="' + s.from + '"><b>' + esc(t(s.k)) + '</b><span></span></li>'; }).join('') + '</ol></div>' +
+      (chips.length ? '<p class="fbud-nearl" id="fbud-nearl">' + esc(t('Near')) + '</p><div class="fbud-near" role="group" aria-labelledby="fbud-nearl">' +
+        '<button type="button" data-id="" aria-pressed="true">' + esc(t('Anywhere')) + '</button>' +
+        chips.map(function (p) { return '<button type="button" data-id="' + esc(p.id) + '" aria-pressed="false">' + esc(p.short) + '</button>'; }).join('') + '</div>' : '') +
+      '<p class="fbud-count"><span></span> <a data-link href="/rooms">' + esc(t('Show them all')) + '</a></p></div>' +
+      '<div class="fbud-answer"></div></section>';
+  }
+  function bindBudget(host) {
+    var sec = $('.fbud', host);
+    if (!sec) return function () {};
+    var range = $('#fbud-range', sec), dial = $('.fbud-dial', sec), num = $('#fbud-num', sec), answer = $('.fbud-answer', sec), near = $('.fbud-near', sec);
+    var lo = +range.min, hi = +range.max, place = null, pick = null, shown = null, play = null, seen = new Set(), wait = null, inView = false;
+    var lastMax = st.max, lastPlace = st.place, lastType = st.type;
+    // Fair turns: the order starts one room further on with every visit (once per browser session).
+    var turn = 0;
+    try {
+      turn = +(localStorage.getItem('ecs-feat-turn') || 0);
+      if (!sessionStorage.getItem('ecs-feat-turn')) { sessionStorage.setItem('ecs-feat-turn', '1'); localStorage.setItem('ecs-feat-turn', String(++turn)); }
+    } catch (e) {}
+    function turns(list) {
+      function rot(a) { var k = a.length ? turn % a.length : 0; return a.slice(k).concat(a.slice(0, k)); }
+      return rot(list.filter(function (l) { return l.plan === 'premium'; })).concat(rot(list.filter(function (l) { return l.plan !== 'premium'; })));
+    }
+    function fitting(v, p) {
+      var list = featList().filter(function (l) { return l.price <= v && (!p || mins(l, p) <= WALK); });
+      if (p) return list.sort(function (a, b) { return mins(a, p) - mins(b, p); });
+      return turns(list.filter(function (l) { return l.price >= v * .6; })).concat(turns(list.filter(function (l) { return l.price < v * .6; })));
+    }
+    function signal(kind, id) { host.dispatchEvent(new CustomEvent('ecstay:featured', { bubbles: true, detail: { kind: kind, id: id } })); }
+    // An impression counts when the big room has been on screen for a second.
+    function impress() {
+      clearTimeout(wait);
+      if (!shown || !inView || seen.has(shown.id)) return;
+      var id = shown.id;
+      wait = setTimeout(function () { if (shown && shown.id === id && inView && !document.hidden && sec.isConnected) { seen.add(id); signal('impression', id); } }, 1000);
+    }
+    var watch = new IntersectionObserver(function (es) { inView = es[0].intersectionRatio >= .5; if (inView) impress(); else clearTimeout(wait); }, { threshold: .5 });
+    watch.observe(answer);
+    sec.stop = function () { clearInterval(play); clearTimeout(wait); watch.disconnect(); };
+    function filters(v) { var f = { max: v }; if (place) f.place = 'school:' + place.id; if (st.type) f.types = [st.type]; return f; }
+    function show(l) {
+      clearInterval(play);
+      var shots = l.photos.slice(0, 4), k = 0;
+      answer.innerHTML = '<div class="fbud-room' + (shown ? ' in' : '') + '" data-room="' + esc(l.id) + '">' +
+        shots.map(function (id, j) { return '<img' + (j ? ' loading="lazy"' : '') + ' src="' + esc(H.photo(id, 1200)) + '" alt=""' + (j ? '' : ' class="on"') + '>'; }).join('') +
+        '<div class="fbud-bars" aria-hidden="true">' + shots.map(function () { return '<i></i>'; }).join('') + '</div>' +
+        '<span class="fbud-tag">' + esc([t('Sponsored'), l.sample ? t('Sample') : ''].filter(Boolean).join(' · ')) + '</span>' +
+        '<div class="fbud-say"><p class="fbud-where"></p><h3>' + esc(App.cardTitle(l)) + '</h3>' +
+        '<span class="fbud-price">' + esc(H.priceText(l)) + ' ' + esc(t('a month')) + '</span><span class="fbud-left"></span>' +
+        '<ul class="fbud-facts">' + [(l.gender === 'female' || l.gender === 'male') && H.genderLabel(l.gender), t(l.bath === 'own' ? 'Own CR' : 'Shared CR'),
+          (l.amenities || []).indexOf('wifi') > -1 && t('Wi-Fi'), (l.amenities || []).indexOf('aircon') > -1 && t('Aircon')].filter(Boolean).slice(0, 3)
+          .map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+        '<div class="fbud-go"><button type="button" class="fbud-pill cream" data-tour="' + esc(l.id) + '">&#9654; ' + esc(t('Photo tour')) + '</button>' +
+        '<a class="fbud-pill ghost" data-link href="/room/' + esc(l.id) + '">' + esc(t('See this room')) + '</a></div></div></div>' +
+        '<p class="fbud-fit"></p><div class="fbud-more"></div><div hidden class="fbud-queue"></div>';
+      var imgs = $$('.fbud-room > img', answer), bars = $$('.fbud-bars i', answer);
+      function step(n) {
+        k = n % imgs.length;
+        imgs.forEach(function (im, j) { im.classList.toggle('on', j === k); });
+        bars.forEach(function (b, j) { b.className = j < k ? 'done' : j === k ? (RM.matches ? 'done' : 'now') : ''; });
       }
+      step(0);
+      if (!RM.matches && imgs.length > 1) play = setInterval(function () { if (!document.hidden && inView) step(k + 1); }, 2800);
+      shown = l; impress();
+    }
+    function draw() {
+      var v = +range.value;
+      dial.style.setProperty('--p', hi > lo ? (v - lo) / (hi - lo) : 0);
+      num.textContent = H.peso(v); range.setAttribute('aria-valuetext', H.peso(v));
+      $$('.fbud-types li', sec).forEach(function (li) {
+        var from = +li.dataset.from, on = v >= from;
+        li.classList.toggle('on', on);
+        $('span', li).textContent = on ? t('from {price}', { price: H.peso(from) }) : t('{price} more', { price: H.peso(from - v) });
+      });
+      var n = api.count({ max: v }), all = api.url(filters(v));
+      $('.fbud-count span', sec).textContent = t(n === 1 ? '{n} room in Davao City fits.' : '{n} rooms in Davao City fit.', { n: n });
+      $('.fbud-count a', sec).href = api.url({ max: v });
+      // A place with no paid room inside this budget is greyed, so no tap ends in nothing.
+      if (near) $$('button', near).forEach(function (b) {
+        if (!b.dataset.id) return;
+        var p = H.school(b.dataset.id);
+        b.disabled = p !== place && !fitting(v, p).length;
+      });
+      var fits = fitting(v, place), total = featList().length;
+      if (pick && fits.indexOf(pick) < 0) pick = null;
+      var main = pick || fits[0];
+      if (!main) {
+        clearInterval(play); clearTimeout(wait); shown = null;
+        var first = featList().sort(function (a, b) { return a.price - b.price; })[0];
+        answer.innerHTML = '<div class="fbud-none"><img src="/assets/kapi/eyes.webp" alt=""><b>' +
+          esc(place ? t('No featured room this close to {place} yet', { place: place.short }) : t('No featured room this low yet')) + '</b><p>' +
+          esc(place || !first ? t('Not within {n} minutes on foot at {price}.', { n: WALK, price: H.peso(v) }) : t('The first one starts at {price}.', { price: H.peso(first.price) })) + ' ' +
+          (api.count(filters(v)) ? esc(t('Other rooms fit.')) + '</p><a class="fbud-pill cream" data-link href="' + esc(all) + '">' + esc(t('Show the rooms that fit')) + '</a>' : '</p>') + '</div>';
+        return;
+      }
+      if (main !== shown) show(main);
+      $('.fbud-where', answer).textContent = place ? t('{n} min on foot to {place}', { n: Math.round(mins(main, place)), place: place.short }) : H.nearText(main, null, true);
+      var left = v - main.price;
+      $('.fbud-left', answer).textContent = left > 0 ? t('{price} left over', { price: H.peso(left) }) : t('Right on budget');
+      var row = fits.slice(0, SLOTS); if (row.indexOf(main) < 0) row[SLOTS - 1] = main;
+      $('.fbud-fit', answer).innerHTML = '<span>' + esc(place ? t('{n} of {total} featured rooms fit near {place}', { n: fits.length, total: total, place: place.short }) : t('{n} of {total} featured rooms fit', { n: fits.length, total: total })) + '</span>' +
+        (fits.length > row.length ? '<a data-link href="' + esc(all) + '">' + esc(t('See all {n}', { n: fits.length })) + '</a>' : '');
+      $('.fbud-more', answer).innerHTML = fits.length > 1 ? row.map(function (l) {
+        return '<button type="button" aria-pressed="' + (l === main) + '" data-pick="' + esc(l.id) + '"><img loading="lazy" src="' + esc(H.photo(l.photos[0], 640)) + '" alt=""><span><b>' + esc(H.peso(l.price)) + '</b>' + esc(App.cardTitle(l)) +
+          (place ? '<small>' + esc(t('{n} min on foot', { n: Math.round(mins(l, place)) })) + '</small>' : '') + '</span></button>';
+      }).join('') : '';
+      // The photo tour's "Next tour" walks the other rooms that fit.
+      $('.fbud-queue', answer).innerHTML = fits.filter(function (l) { return l !== main; }).map(function (l) { return '<i data-tour="' + esc(l.id) + '"></i>'; }).join('');
+    }
+    function setPlace(id) {
+      place = id ? H.school(id) : null; pick = null;
+      if (near) $$('button', near).forEach(function (c) { c.setAttribute('aria-pressed', String(c.dataset.id === (place ? place.id : ''))); });
+    }
+    answer.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pick]');
+      if (b) { pick = featList().filter(function (l) { return l.id === b.dataset.pick; })[0] || null; draw(); return; }
+      if (e.target.closest('a[href^="/room/"]') && shown) signal('click', shown.id);
     });
-    stage.hidden=!featList({}).length;
-    return function(){
-      if(stage.hidden)return;
-      stop();
-      var rooms=featList();
-      var school=st.place.startsWith('school:')?st.place.slice(7):null;
-      story.innerHTML=rooms.map(function(l,i){
-        var photo=l.photos && l.photos[0], saved=H.saved.has(l.id);
-        return '<article data-room="'+esc(l.id)+'">'+
-          '<button class="tour-cover" data-tour="'+esc(l.id)+'" aria-label="'+esc(t('Photo tour')+' '+l.name)+'">'+
-          (photo?'<img loading="'+(i<3?'eager':'lazy')+'" src="'+esc(H.photo(photo,1200))+'" alt="">':'')+
-          '<span class="tour-count">'+(l.sample?esc(t('Sample'))+' &middot; ':'')+esc(t('{n} photos',{n:(l.photos||[]).length}))+'</span>'+
-          '<span class="tour-play">&#9654; &nbsp;'+esc(t('Photo tour'))+'</span></button>'+
-          '<a data-link href="/room/'+esc(l.id)+'"><p>'+esc(H.nearText(l,school,true))+'</p>'+
-          '<h3>'+esc(App.cardTitle(l))+' <span aria-hidden="true">&#8599;</span></h3>'+
-          '<strong>'+esc(H.priceText(l))+'</strong> '+esc(t('a month'))+'</a>'+
-          '<button class="heart" data-save="'+esc(l.id)+'" aria-pressed="'+saved+'" aria-label="'+esc(t(saved?'Remove from saved':'Save this room'))+'">'+H.icon('heart')+'</button></article>';
-      }).join('');
-      if(!rooms.length){
-        story.innerHTML='<p>'+esc(t('No featured rooms match these filters.'))+' <button>'+esc(t('Clear filters'))+'</button></p>';
-        $('button',story).onclick=function(){
-          var f=$('#search',host);
-          f.reset();st.place=st.label=st.query='';$('#q',f).value='';$('#h3-clear',f).hidden=true;f.elements.kind.onchange();
-        };
+    if (near) near.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b || b.disabled) return;
+      setPlace(b.dataset.id); draw();
+    });
+    range.addEventListener('input', function () { pick = null; draw(); });
+    ['pointerdown', 'touchstart'].forEach(function (ev) { range.addEventListener(ev, function () { dial.classList.add('drag'); }, { passive: true }); });
+    ['pointerup', 'pointercancel', 'touchend', 'blur'].forEach(function (ev) { range.addEventListener(ev, function () { dial.classList.remove('drag'); }); });
+    draw();
+    // The search card on top leads: a budget, place or room type chosen there carries down here.
+    return function () {
+      if (st.max !== lastMax) { lastMax = st.max; if (st.max) { range.value = Math.min(hi, Math.max(lo, st.max)); pick = null; } }
+      if (st.place !== lastPlace) {
+        lastPlace = st.place;
+        var id = st.place.indexOf('school:') === 0 ? st.place.slice(7) : '';
+        if (!id || (near && $('button[data-id="' + id + '"]', near))) setPlace(id);
       }
-      var index=initial?rooms.findIndex(function(l){return l.id===st.featured;}):-1;
-      initial=false;
-      story.scrollLeft=index>0?story.children[index].offsetLeft:0;
-      arrows();
-      observer=new IntersectionObserver(function(entries){
-        entries.forEach(function(entry){
-          var id=entry.target.dataset.room;
-          clearTimeout(timers.get(id));
-          if(entry.intersectionRatio>=.5) timers.set(id,setTimeout(function(){
-            if(entry.target.isConnected && !document.hidden) impression(id);
-          },1000));
-        });
-      },{threshold:.5});
-      $$('article',story).forEach(function(el){observer.observe(el);});
+      if (st.type !== lastType) { lastType = st.type; pick = null; }
+      draw();
     };
   }
 
@@ -461,7 +510,7 @@
 /* Shared photo tour for sponsored rooms on home and search. */
 (function(){
   function openTour(trigger){
-    var rail=trigger.closest('.rent-story, .featured-track, .spot-track');
+    var rail=trigger.closest('.fbud-answer, .featured-track, .spot-track');
     if(!rail)return;
     var rooms=Array.from(rail.querySelectorAll('[data-tour]'),function(b){
       return HAVN_LISTINGS.find(function(l){return l.id===b.dataset.tour;});
