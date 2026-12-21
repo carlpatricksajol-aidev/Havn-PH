@@ -1,6 +1,6 @@
 /* ECStay: Featured rooms, the "room postcards" (Carl's own page, design/featured-showcase, 21 Dec 2026).
  * One Premium room at a time as a taped photo with its facts beside it, a strip of the others under it, and the
- * photo tour (Mosaic or Focus), the walk picker, the move-in estimate, "See all" and Compare as pop-ups.
+ * photo tour (one big photo with the next three under it), the walk picker, the move-in estimate, "See all" and Compare as pop-ups.
  * featured.js draws it inside its own shadow root and puts this file in it: the class names here are Carl's own
  * short ones (.cover, .actions, .primary, .sort ...) and would collide with havn.css on the open page. */
 :host{
@@ -272,12 +272,9 @@ dialog{color:var(--ink);font:16px/1.5 var(--sans)}
 @keyframes landmarkGlow{40%{stroke:white;stroke-width:2.6}}
 }
 .studioPhoto{display:flex;flex-direction:column;min-height:0;min-width:0;background:#f2efe6;padding:0 22px;touch-action:pan-y pinch-zoom}
-.galleryBar,.formats,.galleryTools,.flip,.positions,.galleryBar button,.flip button{display:flex;align-items:center;justify-content:center}
-.galleryBar{justify-content:space-between;min-height:75px;gap:10px}
-.formats{background:#e6e3d9;border-radius:24px;padding:4px;gap:2px}
+.galleryBar,.galleryTools,.flip,.positions,.galleryBar button,.flip button{display:flex;align-items:center;justify-content:center}
+.galleryBar{justify-content:flex-end;min-height:75px;gap:10px}
 .galleryBar button,.flip button{gap:7px;border-radius:22px;font:650 14px var(--sans);min-width:40px;height:40px}
-.formats button{height:34px;padding:0 14px;color:#53635c}
-.formats button[aria-pressed=true]{background:#fffdf8;color:var(--green);box-shadow:0 1px 4px #172f291a}
 .galleryTools,.flip{gap:8px}
 .galleryTools button,.flip button{border:1px solid #d3d5c9}
 .galleryTools button:hover,.flip button:hover{background:#fffdf8}
@@ -298,8 +295,8 @@ dialog{color:var(--ink);font:16px/1.5 var(--sans)}
 .positions i{width:8px;height:8px;border-radius:30px;background:#c9cabe;transition:width .3s}
 .positions .current{width:28px;background:#285548}
 .photoPosition{font-size:13px;font-weight:650;min-width:40px}
-.studioPhoto[data-format=focus] .photoPage,.single .photoPage,.expanded .photoPage{grid-template-rows:minmax(0,1fr)}
-.studioPhoto[data-format=focus] .film,.single :is(.film,.slidePlay,.flip,.formats),.expanded .film,.expanded .formats{display:none}
+.single .photoPage,.expanded .photoPage{grid-template-rows:minmax(0,1fr)}
+.single :is(.film,.slidePlay,.flip),.expanded .film{display:none}
 .single .galleryBar,.expanded .galleryBar{justify-content:flex-end}
 .single .photoPage{margin-bottom:20px}
 .expanded .studioPhoto{background:#161915;color:white}
@@ -313,7 +310,6 @@ dialog{color:var(--ink);font:16px/1.5 var(--sans)}
 @media(max-width:800px){
 .tour:not(.expanded) .studioPhoto{padding:0 14px;height:clamp(336px,52dvh,530px)}
 .tour:not(.expanded) .galleryBar{min-height:62px;justify-content:flex-start;gap:6px}
-.formats button{padding:0 10px;gap:5px;min-width:36px;font-size:12px}
 .galleryTools{gap:3px}
 .galleryTools button,.flip button{min-width:37px;height:37px}
 .photoPage{gap:6px;grid-template-rows:minmax(0,1fr) minmax(0,27%)}
@@ -323,10 +319,8 @@ dialog{color:var(--ink);font:16px/1.5 var(--sans)}
 .tour:not(.expanded) .single{height:clamp(275px,40dvh,430px)}
 .expanded .studioPhoto{padding:0 12px}
 }
-@media(max-width:374px){.formats button span{display:none}.formats button{min-width:39px}}
 @media(prefers-reduced-motion:reduce){.film img,.positions i{transition:none}}
 
-@media(min-width:375px) and (max-width:460px){.formats button{padding:0 8px;font-size:12px}.formats svg{width:14px}}
 @media(max-width:800px){.album.tour .tripTop .close:focus-visible{outline-offset:0}.tripInfo{padding-bottom:20px}}
 /* On the site: phones and tablets have the bottom bar, so the "Saved for later" note sits above it. */
 @media(max-width:1023px){.feedback{bottom:calc(78px + env(safe-area-inset-bottom))}}

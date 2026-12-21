@@ -384,7 +384,7 @@
       /* Featured rooms: the room postcards (21 Dec 2026) */
       'See all {n}': 'Tingnan lahat ng {n}', 'See more photos': 'Iba pang larawan', 'Check my walk': 'Tingnan ang lakad ko',
       'Explore room': 'Silipin ang kwarto', 'Compare': 'Ihambing', 'Saved for later': 'Na-save para mamaya', 'Removed from saved': 'Inalis sa naka-save',
-      'Mosaic': 'Mosaic', 'Focus': 'Focus', 'Gallery layout': 'Ayos ng mga larawan', 'Play slideshow': 'I-play ang slideshow', 'Pause slideshow': 'I-pause ang slideshow',
+      'Play slideshow': 'I-play ang slideshow', 'Pause slideshow': 'I-pause ang slideshow',
       'Expand photo': 'Palakihin ang larawan', 'Return to tour': 'Bumalik sa tour', 'Zoom in': 'Mag-zoom in', 'Zoom out': 'Mag-zoom out',
       'Show photo {n}': 'Ipakita ang larawan {n}', '{a} of {b}': '{a} sa {b}',
       'Based on {amt} monthly rent': 'Batay sa {amt} na upa kada buwan', 'Change destination': 'Palitan ang pupuntahan', 'View listing': 'Tingnan ang listing',

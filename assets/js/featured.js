@@ -67,7 +67,6 @@
     };
   }
 
-  var layout = 'mosaic';     // the photo tour opens as Carl showed it; the person's own choice is kept for the visit
   var destination = '';      // the place the person checks their walk to, kept between the home page and /rooms
 
   // Miniature landmarks, drawn on a shared 48-unit baseline.
@@ -217,7 +216,7 @@
       at('.bigPhoto').setAttribute('aria-label', t(album.classList.contains('expanded') ? 'Zoom in' : 'Expand photo'));
       screen.src = r.photos[photo]; screen.alt = r.name + ', ' + t('{a} of {b}', { a: photo + 1, b: r.photos.length });
       at('.photoPosition').textContent = t('{a} of {b}', { a: photo + 1, b: r.photos.length });
-      // Mosaic: the next three photos sit under the big one, however many photos the room has.
+      // The next three photos sit under the big one, however many photos the room has. This is the one layout (Carl, 22 Dec 2026: "remove the focus one").
       var n = r.photos.length;
       $$('[data-shot]', album).forEach(function (b, j) {
         var d = (j - photo + n) % n;
@@ -244,10 +243,7 @@
       var route = '<div class="kapiRoute">' + path + '<img src="/assets/kapi/map.webp" alt="Kapi"><div><b class="walkValue">' + esc(distance(r)) + '</b><button class="walkPick" aria-haspopup="dialog">' + (activePlace ? landmark(activePlace.kind) : ICON.pin) + esc(t('Change destination')) + ' ' + ICON.next + '</button></div></div>';
       var single = shots.length < 2;
       var preview = '<section class="studioPhoto' + (single ? ' single' : '') + '">' +
-        '<div class="galleryBar"><div class="formats" role="group" aria-label="' + esc(t('Gallery layout')) + '">' +
-        '<button aria-label="' + esc(t('Mosaic')) + '" data-layout="mosaic">' + ICON.grid + '<span>' + esc(t('Mosaic')) + '</span></button>' +
-        '<button aria-label="' + esc(t('Focus')) + '" data-layout="focus">' + line('M3 5h18v14H3zM4 17l5-5 3 3 3-4 6 6M9 9h.1') + '<span>' + esc(t('Focus')) + '</span></button></div>' +
-        '<div class="galleryTools"><button class="slidePlay" aria-label="' + esc(t('Play slideshow')) + '">' + ICON.play + '</button><button class="expand" aria-label="' + esc(t('Expand photo')) + '">' + ICON.expand + '</button></div></div>' +
+        '<div class="galleryBar"><div class="galleryTools"><button class="slidePlay" aria-label="' + esc(t('Play slideshow')) + '">' + ICON.play + '</button><button class="expand" aria-label="' + esc(t('Expand photo')) + '">' + ICON.expand + '</button></div></div>' +
         '<div class="photoPage"><button class="bigPhoto" aria-label="' + esc(t('Expand photo')) + '"><img class="screenPhoto" alt=""></button>' +
         '<div class="film">' + shots.map(function (src, j) { return '<button data-shot="' + j + '" aria-label="' + esc(t('Show photo {n}', { n: j + 1 })) + '"><img src="' + esc(r.small[j]) + '" alt=""></button>'; }).join('') + '</div></div>' +
         '<div class="flip"><button class="step" data-step="-1" aria-label="' + esc(t('Previous photo')) + '">' + ICON.prev + '</button><div class="positions" aria-hidden="true">' + (shots.length > 12 ? '' : shots.map(function () { return '<i></i>'; }).join('')) + '</div><span class="photoPosition" aria-live="polite"></span><button class="step" data-step="1" aria-label="' + esc(t('Next photo')) + '">' + ICON.next + '</button></div></section>';
@@ -259,20 +255,6 @@
       album.scrollTop = 0; switchPhoto(p); at('.tripTop .close').focus({ preventScroll: true });
       signal('tour_open', r, { photo: photo + 1 });
       var screen = at('.studioPhoto'), play = at('.slidePlay'), zoom = at('.expand'), selectPlace = at('.walkPick');
-      function setLayout(next) {
-        layout = next;
-        screen.dataset.format = next;
-        $$('[data-layout]', screen).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.layout === next); });
-      }
-      setLayout(layout);
-      $$('[data-layout]', screen).forEach(function (b) {
-        b.onclick = function () {
-          if (layout === b.dataset.layout) return;
-          pause();
-          setLayout(b.dataset.layout);
-          if (!RM.matches) at('.photoPage').animate([{ opacity: .45, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 230 });
-        };
-      });
       function pause() {
         clearInterval(slideTimer); slideTimer = null; play.innerHTML = ICON.play; play.setAttribute('aria-label', t('Play slideshow'));
       }
