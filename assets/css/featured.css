@@ -1,6 +1,7 @@
 /* ECStay: Featured rooms, the "room postcards" (Carl's own page, design/featured-showcase, 21 Dec 2026).
  * One Premium room at a time as a taped photo with its facts beside it, a strip of the others under it, and the
- * photo tour (one big photo with the next three under it), the walk picker, the move-in estimate, "See all" and Compare as pop-ups.
+ * photo tour (one big photo with the next three under it), the walk picker, the move-in estimate, "See all" and Compare
+ * (pick a second room, then the two side by side) as pop-ups.
  * featured.js draws it inside its own shadow root and puts this file in it: the class names here are Carl's own
  * short ones (.cover, .actions, .primary, .sort ...) and would collide with havn.css on the open page. */
 :host{
@@ -322,5 +323,176 @@ dialog{color:var(--ink);font:16px/1.5 var(--sans)}
 @media(prefers-reduced-motion:reduce){.film img,.positions i{transition:none}}
 
 @media(max-width:800px){.album.tour .tripTop .close:focus-visible{outline-offset:0}.tripInfo{padding-bottom:20px}}
+/* Compare: pick a second room, then the two side by side (Carl's board, 22 Dec 2026), as he wrote it. */
+.album.match{width:min(935px,95vw);padding:25px 30px 0;background:#fffcf6;--gap:22px}
+.album.match header{margin:0 0 2px}
+.album.match h3{font-size:37px}
+.cmpSub,.cmpLead{font-size:13px;color:#636b61}
+.cmpBar,.cmpChoices,.cmpPlace,.anchorImage strong,.cmpRows button,.cmpGuide,.cmpName,.cmpPic span,.cmpTour{display:flex;align-items:center;gap:8px}
+.cmpBar{justify-content:space-between;flex-wrap:wrap;margin:18px 0}
+.cmpChoices{background:#f0eee5;padding:4px;gap:1px;border-radius:25px}
+.cmpChoices button,.cmpPlace{font-weight:650;font-size:14px;padding:10px 17px;border-radius:21px;white-space:nowrap}
+.cmpChoices button[aria-pressed=true],.cmpTour{background:#153e35;color:white}
+.cmpChoices button:hover:not([aria-pressed=true]){background:#e3e6da}
+.cmpPlace{border:1px solid #d7dbd0;background:white;gap:6px;font-weight:450}
+.cmpPlace svg{width:17px;height:17px}
+.cmpPlace svg:last-child{transform:rotate(90deg)}
+.anchorImage,.cmpPic{position:relative}
+.anchorImage strong,.cmpPic span{position:absolute;left:9px;top:9px;background:#153e35;color:white;font-size:13px;border-radius:23px;padding:6px 12px;gap:5px}
+.match h4{margin:0;font-size:18px;line-height:1.22;letter-spacing:-.02em}
+.cmpGuide{gap:14px;background:#f8efd9;border-radius:17px;padding:10px 18px;margin:21px 0 16px;min-height:79px}
+.cmpGuide img{width:62px;height:78px;object-fit:contain;margin:-13px 0 -4px;align-self:flex-end}
+.cmpGuide strong{font-size:18px;line-height:1.2;letter-spacing:-.018em}
+.cmpGuide p{margin-top:3px;color:#625a45}
+.cmpRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);border-top:1px solid #e6e4da;padding:5px 0}
+.cmpRow>div{padding:6px 11px;border-radius:10px}
+.cmpRow b{display:block;font-size:18px;line-height:1.25}
+.cmpRow .wins{background:#def0df;color:#14523e}
+.cmpRow .wins small{color:#235641}
+.cmpPics{border:0;padding:0 0 14px}
+.cmpPic img{aspect-ratio:2.65}
+.cmpName{justify-content:space-between;margin:12px 0 4px}
+.cmpSwap{font-size:13px;text-decoration:underline;text-underline-offset:3px;font-weight:650}
+.cmpProperty .love{right:10px;top:9px;width:35px;height:35px}
+.specs b{font-size:15px}
+.match footer{background:#fffcf6;position:sticky;bottom:0;padding:14px 0 20px}
+.cmpTour{justify-content:center;font-size:15px;font-weight:650;padding:13px;border-radius:28px}
+.cmpTour svg{fill:currentColor;stroke:none}
+.cmpTour:hover{background:#235f51}
+@media(max-width:800px){
+.album.match{padding:20px 17px 0}
+.cmpChoices button,.cmpPlace{font-size:13px;padding:9px 11px}
+}
+@media(max-width:680px){
+.album.match{width:100vw;max-width:100vw;max-height:97dvh;margin:auto auto 0;border-radius:22px 22px 0 0;--gap:12px;padding:15px 15px 0}
+.album.match h3{font-size:29px}
+.cmpSub,.cmpLead{font-size:12px}
+.cmpBar{margin:12px 0;gap:6px}
+.cmpChoices{width:100%;justify-content:space-between}
+.cmpChoices button{flex:1;padding:9px 4px;font-size:12px}
+.cmpPlace{padding:5px 0;border:none;background:none}
+.anchorImage{width:100px;flex:none}
+.match h4{font-size:15px}
+.cmpGuide{padding:11px;gap:10px;margin:8px 0 14px}
+.cmpGuide img{width:43px;height:62px;align-self:center}
+.cmpGuide strong{display:block;font-size:15px}.cmpGuide p{font-size:12px}
+.cmpPic img{aspect-ratio:1.34}
+.cmpProperty .love{width:29px;height:29px;right:5px;top:5px}
+.cmpProperty .love svg{width:16px}
+.cmpPic span{font-size:11px;left:4px;top:auto;bottom:5px;padding:4px 7px;gap:2px}
+.cmpName{display:block;margin:9px 0 2px}
+.cmpName h4{min-height:2.5em}
+.cmpProperty p,.cmpProperty small{font-size:12px}
+.cmpRow>div{padding:6px}.cmpRow b{font-size:15px}.cmpRow small{font-size:12px}
+.cmpRow.specs b,.cmpRow.specs p{font-size:13px}
+.cmpTour{font-size:13px;padding:12px 3px;gap:4px}
+.match footer{padding:10px 0 max(12px,env(safe-area-inset-bottom))}
+}
+.limitField{display:flex;align-items:center;border:1px solid #d8dcd2;border-radius:30px;background:white;padding-left:13px;gap:4px;min-width:0;color:#3e584f}
+.limitField input{width:85px;font:600 14px var(--sans);color:var(--ink);background:none;appearance:textfield;outline:none;border:0}
+.limitField input::-webkit-inner-spin-button{appearance:none}
+.limitField:focus-within{border-color:#3a735e}
+.limitField button{width:40px;height:40px;display:grid;place-items:center}
+.limitField svg{width:16px}
+.cmpBar{justify-content:start}
+.cmpBar .limitField{margin-left:auto}
+.match .tooMuch{color:#a13e25;font-weight:650}
+.match .within{color:#176047;font-weight:600}
+.match .cmpSub{line-height:1.2}
+@media(min-width:681px){
+.album.resultMode{max-height:95dvh;padding-top:18px}
+.cmpGuide{margin:12px 0;min-height:72px}
+.cmpPic img{aspect-ratio:2.95}
+.cmpRow>div{padding-block:4px}
+.cmpRow{padding-block:4px}
+.cmpBar{margin-block:12px}
+}
+@media(max-width:810px){
+.limitField input{width:73px;font-size:13px}
+.limitField button{width:32px;height:34px}
+.cmpBar .limitField{margin-left:0}
+.cmpBar{justify-content:space-between}
+}
+@media(max-width:680px){
+.cmpBar .limitField{padding-left:9px}
+.cmpBar{margin-block:9px}
+.cmpPlace{gap:3px;white-space:normal;font-size:12px}
+.cmpPlace span{max-width:110px}
+.cmpName h4{min-height:0}
+.cmpName{margin:8px 0 0}
+.cmpRow>div{padding:4px}
+.cmpProperty .cmpSwap{padding:4px 0}
+.cmpPic img{aspect-ratio:1.55}
+}
+.album.match.pickMode[open]{display:flex;flex-direction:column;width:min(1000px,95vw);max-height:92dvh;overflow:hidden;padding:22px 28px 0}
+.pickMode>*{flex:none}
+.chosenStay,.chosenStay span,.pickTools,.refine,.adjustRooms:not([hidden]),.walkLine,.chooseAction{display:flex;align-items:center}
+.chosenStay{gap:15px;margin-top:18px;background:#e5efdf;padding:12px 20px 12px 12px;border-radius:18px;color:#173e34}
+.pickedCover{width:103px;height:78px;object-fit:cover;border-radius:11px}
+.chosenStay span{gap:4px;letter-spacing:.07em;text-transform:uppercase;font-size:11px;font-weight:750;color:#296047}
+.chosenStay span svg{width:16px;height:16px;stroke-width:3}
+.chosenStay h4{margin:3px 0;font-size:19px}
+.chosenStay .anchorRate{margin-left:auto;text-align:right}
+.anchorRate b{font-size:18px}
+.chosenStay .friend{width:76px;align-self:flex-end;margin:0 0 -12px 9px}
+.pickTools{justify-content:space-between;gap:8px;margin:16px 0}
+.pickTools .cmpChoices{background:none;padding:0;gap:7px}
+.pickTools button{border:1px solid #d9ded4;padding:9px 16px;font-size:14px;font-weight:650;border-radius:24px}
+.pickTools [aria-pressed=true]{border-color:#153e35}
+.refine{gap:7px;justify-content:center}
+.refine svg{width:18px;height:18px}
+.refine i{border-radius:50%;width:7px;height:7px;background:#bf7a21}
+.refine[aria-expanded=true]{background:#ecebe3}
+.adjustRooms:not([hidden]){gap:12px;flex-wrap:wrap;padding-bottom:13px;font-size:14px}
+.adjustRooms input{accent-color:#174839}
+.adjustRooms label{cursor:pointer}
+.pickMode .stayChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 22px;overflow:auto;overscroll-behavior:contain;min-height:0;flex:auto;scrollbar-width:thin;scrollbar-color:#b5c6b7 transparent;padding:4px 6px 24px;margin:0 -6px}
+.stayChoice{text-align:left;display:flex;flex-direction:column;min-width:0;font-size:14px;color:var(--soft);border-radius:12px}
+.candidatePhoto{position:relative;width:100%;overflow:hidden;border-radius:15px;margin-bottom:12px}
+.candidatePhoto img{width:100%;aspect-ratio:1.78;object-fit:cover;transition:transform .3s var(--out)}
+.perk{position:absolute;bottom:9px;left:9px;color:#183d2f;background:#fff9e8;padding:5px 10px;border-radius:9px;font-size:13px;font-weight:700;box-shadow:0 2px 5px #0002}
+.stayChoice strong{font-size:18px;color:#16392e;line-height:1.2;margin-bottom:4px;overflow-wrap:anywhere}
+.stayChoice b{font-size:17px;color:#16392e;margin-top:6px}
+.walkLine{gap:4px;margin-bottom:5px}
+.walkLine svg{width:15px;height:15px}
+.stayChoice small:empty{display:none}
+.chooseAction{gap:12px;font-size:14px;font-weight:700;color:#163f36;justify-content:center;margin-top:9px;padding:10px;border-radius:12px;background:#ecf1e9;width:100%;transition:background-color .2s,color .2s}
+.chooseAction svg{fill:currentColor;stroke:none}
+.stayChoice:is(:hover,:focus-visible) .chooseAction{color:white;background:#163f36}
+.stayChoice:hover img{transform:scale(1.04)}
+@media(max-width:780px){
+.pickMode .stayChoices{grid-template-columns:1fr 1fr;gap:20px 14px}
+.chosenStay .friend{display:none}
+}
+@media(max-width:680px){
+.album.match.pickMode[open]{width:100vw;padding:17px 15px 0;max-height:96dvh}
+.pickMode h3{font-size:25px!important}
+.chosenStay{gap:10px;margin-top:12px;padding:9px;border-radius:14px}
+.pickedCover{height:65px;width:65px}
+.chosenStay h4{font-size:15px;margin:1px 0}
+.chosenStay p,.anchorRate b,.anchorRate small{font-size:12px;line-height:1.3}
+.chosenStay span{font-size:10px}
+.chosenStay .anchorRate{max-width:30%}
+.pickTools{margin:12px 0;gap:5px}
+.pickTools .cmpChoices{width:auto;flex:1;gap:4px}
+.pickTools button{font-size:12px;padding:9px 5px}
+.pickTools .refine{width:38px;height:38px;position:relative}
+.refine span{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
+.refine i{position:absolute;top:1px;right:0}
+.candidatePhoto{margin-bottom:9px;border-radius:12px}
+.candidatePhoto img{aspect-ratio:1.25}
+.perk{font-size:11px;left:5px;bottom:5px;padding:4px 6px}
+.stayChoice strong{font-size:15px}
+.stayChoice b{font-size:14px}
+.stayChoice,.stayChoice small{font-size:12px}
+.walkLine{margin-bottom:9px}
+.chooseAction{margin-top:auto;font-size:13px;padding:9px}
+.adjustRooms:not([hidden]){gap:8px}
+.adjustRooms .cmpPlace{max-width:48%}
+}
+@media(max-width:350px){.pickTools button{font-size:11px}.pickedCover{width:48px}.chosenStay{gap:6px}.chosenStay h4{font-size:14px}}
+@media(max-height:520px){.album.match.pickMode[open]{display:block;overflow:auto}.pickMode .stayChoices{overflow:visible}}
+/* On the site: a longer Tagalog word wraps inside its chip instead of running out of it. */
+@media(max-width:680px){.cmpChoices button{white-space:normal;line-height:1.15}}
 /* On the site: phones and tablets have the bottom bar, so the "Saved for later" note sits above it. */
 @media(max-width:1023px){.feedback{bottom:calc(78px + env(safe-area-inset-bottom))}}

@@ -72,7 +72,8 @@
   function onKeeperSide() { return /^\/(host|list|signin|messages)(\/|$)/.test(location.pathname); }
   function rest(days) { H.store.set(ASK_KEY, Date.now() + days * 864e5); }
   function canShow() {
-    if (onKeeperSide() || document.querySelector('.dlg-wrap, .viewer')) return false;
+    if (onKeeperSide() || document.querySelector('.dlg-wrap, .viewer, dialog[open]')) return false;
+    if (window.Featured && Featured.busy && Featured.busy()) return false;   // a Featured pop-up (tour, Compare) is open
     var a = document.activeElement;
     return !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); // never interrupt someone typing
   }
