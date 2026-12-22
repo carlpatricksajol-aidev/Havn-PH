@@ -150,23 +150,42 @@
 }
 
 /* Room guide and rental reminders */
-.kind-guide,.safe-in{width:min(92%,1370px);margin:auto;display:grid;grid-template-columns:43% 1fr;align-items:center;gap:6%}
-.kind-guide{margin-block:clamp(46px,6vw,108px)}
+.safe-in{width:min(92%,1370px);margin:auto;display:grid;grid-template-columns:43% 1fr;align-items:center;gap:6%}
+
+.kind-guide{width:min(92%,1240px);margin:clamp(48px,6vw,96px) auto;text-align:center}
+.kind-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(21%,1fr));margin-top:36px}
+.kind-option{display:flex;flex-direction:column;align-items:center;padding:6px 10px;color:#163d34;text-decoration:none}
+.kind-option+.kind-option{border-left:1px solid #e2dccf}
+.kind-art{overflow:visible;pointer-events:none;width:min(89%,225px);height:auto;filter:drop-shadow(0 9px 6px #80532c15);margin-bottom:16px}
+.kind-option b{font:400 clamp(25px,2.25vw,34px)/1.1 Georgia,serif;letter-spacing:-.04em}
+.kind-option small{display:block;margin:7px 0 18px;color:#56655e;font-size:15px;flex:1}
+.kind-option strong{font-size:18px;letter-spacing:-.025em}
+.kind-option em{font:400 14px Figtree,sans-serif;color:#59675d}
+.kind-option span{display:inline-flex;align-items:center;gap:9px;margin-top:12px;background:#e6eee4;border-radius:24px;padding:8px 17px;font-size:15px;font-weight:650}
+.kind-option i{font:400 19px/1 Arial,sans-serif}
+.kind-option:is(:hover,:focus-visible) span{background:#163d34;color:white}
+@media(prefers-reduced-motion:no-preference){
+.kind-option span,.kind-option i{transition:transform .32s ease,background .22s,color .22s}
+.kind-piece{transition:transform .38s cubic-bezier(.22,.75,.32,1)}
+.kind-option:is(:hover,:focus-visible) .kind-piece{
+  transform:translate(var(--lift-x),var(--lift-y));
+  transition:transform .55s cubic-bezier(.22,1.38,.36,1) var(--lift-delay)
+}
+.kind-option:is(:hover,:focus-visible) i{transform:translateX(3px)}
+}
+@media(max-width:900px){
+.kind-options{grid-template-columns:repeat(2,1fr);row-gap:30px;margin-top:25px}
+.kind-option:nth-child(odd){border:0}
+.kind-option{padding:3px}
+.kind-art{max-width:176px;margin-bottom:9px}
+.kind-option b{font-size:clamp(20px,5.5vw,26px)}
+.kind-option small{font-size:13px;margin:5px 0 10px}
+.kind-option strong{font-size:clamp(13px,3.7vw,17px)}
+.kind-option em{font-size:12px}
+.kind-option span{font-size:14px;margin-top:8px;padding:10px 14px}
+}
+
 .kind-guide h2,.safe-guide h2{font:400 clamp(32px,3.45vw,54px)/1.08 Georgia,serif;letter-spacing:-.05em;color:#123d34;margin:0}
-.kind-preview{position:relative;align-self:stretch;min-height:420px;overflow:hidden;border-radius:65% 65% 16px 16px / 41% 41% 16px 16px;background:#e7e8dc}
-.kind-shot,.kind-shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.kind-shot{opacity:0}
-.kind-shot.active{opacity:1}
-.kind-shot span{position:absolute;inset:auto 0 0;padding:68px 32px 28px;background:linear-gradient(transparent,#071e19bf);font:italic 36px Georgia,serif;color:white}
-.kind-guide h2+p{font-size:13px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:#845d2f;margin:28px 0 10px;text-align:right;padding-right:48px}
-.kind-row{display:grid;grid-template-columns:1fr auto 30px;gap:18px;align-items:center;padding:22px 0;border-top:1px solid #d3d6ca;text-decoration:none;color:#153c36}
-.kind-row:last-child{border-bottom:1px solid #d3d6ca}
-.kind-row img,.kind-row i{display:none}
-.kind-row b{font:400 clamp(24px,2vw,32px)/1.1 Georgia,serif;letter-spacing:-.035em}
-.kind-row small{display:block;font-size:15px;color:#56655e;margin-top:6px;font-weight:400}
-.kind-money{text-align:right;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
-.kind-row span:last-child{font-size:24px;color:#856030;text-align:center}
-.kind-row:is(:hover,:focus-visible) b{color:#895c24}
 .safe-guide{background:#e5eee4;padding:clamp(32px,4vw,68px) 0}
 .safe-title{display:flex;align-items:center;gap:6%}
 .safe-title img{width:34%;max-height:230px;object-fit:contain}
@@ -177,30 +196,12 @@
 .safe-guide li:before{position:absolute;left:0;content:counter(tips,decimal-leading-zero);font:italic 25px Georgia,serif;color:#795727}
 .safe-guide strong{font-size:18px}
 .safe-guide p{margin-top:4px;color:#41574e}
-@media(prefers-reduced-motion:no-preference){
-.kind-shot{transition:opacity .32s ease}
-.kind-row span:last-child{transition:transform .2s ease}
-.kind-row:is(:hover,:focus-visible) span:last-child{transform:translate(3px,-3px)}
-}
 @media(max-width:900px),(hover:none){
-.kind-guide,.safe-in{display:block;width:min(91%,680px)}
-.kind-preview{display:none}
-.kind-row{grid-template-columns:clamp(50px,15vw,90px) 1fr auto;gap:12px;padding:18px 0}
-.kind-row img,.kind-row i{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
-.kind-row span:last-child{display:none}
-.kind-guide h2+p{padding:0;margin:20px 0 6px;font-size:11px}
-.kind-row b{font-size:22px}
-.kind-money{font-size:16px}
-.kind-row small{font-size:13px}
+.safe-in{display:block;width:min(91%,680px)}
 .safe-title{margin-bottom:14px}
 .safe-title img{width:26%;max-height:130px}
 .safe-title a{font-size:14px;margin-top:8px}
 .safe-guide li{padding-left:40px}
-}
-@media(max-width:420px){
-.kind-row{gap:9px;grid-template-columns:48px 1fr auto}
-.kind-row b{font-size:19px}
-.kind-money{font-size:14px}
 }
 
 /* Featured rooms (featured.js): the room postcards are drawn inside the box's own shadow root with featured.css

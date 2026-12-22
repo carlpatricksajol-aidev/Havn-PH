@@ -866,7 +866,7 @@
     // Featured rooms sit above the list and the map. The Premium rooms stay in the list too (first, by plan), so the
     // count in the title is the count of cards under it.
     var feat = featuredFor(S), fbox = $('#featured');
-    if (fbox && window.Featured) Featured.mount(fbox, feat.list, { sub: featuredSub(S, feat), place: placeSchool(S), close: feat.close, max: S.max && S.max < PRICE_MAX ? S.max : 0, type: S.types.length === 1 ? S.types[0] : '', near: NEAR_MIN });
+    if (fbox && window.Featured) Featured.mount(fbox, feat.list, { results: true, sub: featuredSub(S, feat), place: placeSchool(S), close: feat.close, max: S.max && S.max < PRICE_MAX ? S.max : 0, type: S.types.length === 1 ? S.types[0] : '', near: NEAR_MIN });
     var rest = list;
     // Saved, with rooms in it: Kapi naps on "rooms" (Carl 17 Dec 2026: Kapi in 3D on the words). Empty Saved has its own Kapi.
     var compare = $('#compare-slot');

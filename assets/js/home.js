@@ -118,8 +118,112 @@
 
   /* ---------------- 4-8. The rest ---------------- */
   var KIND_SAY = { 'Bedspace': 'A bed in a shared room', 'Shared room': 'A room for two to four', 'Private room': 'A room of your own', 'Studio': 'Your own small unit' };
+  // Small illustrative cutaways, not floor plans of individual listings.
+  function roomSketch(kind){
+    var bunk=kind==='Bedspace', twin=kind==='Shared room', studio=kind==='Studio';
+    var accent=bunk?'#438379':twin?'#6185a0':studio?'#bd7050':'#859755';
+    var art='', wood='#ce9761', dark='#865c43', linen='#fffaf0';
+    function pt(x,y,z){return (124+x-y)+','+(77+(x+y)*.48-z);}
+    function poly(points,c,opacity){
+      art+='<polygon points="'+points.map(function(a){return pt.apply(null,a);}).join(' ')+'" fill="'+c+'" opacity="'+(opacity||1)+'"/>';
+    }
+    function box(x,y,z,w,d,h,c,l,r){
+      var a=x+w,b=y+d,t=z+h;
+      poly([[x,b,z],[a,b,z],[a,b,t],[x,b,t]],l||c);
+      poly([[a,y,z],[a,b,z],[a,b,t],[a,y,t]],r||c);
+      poly([[x,y,t],[a,y,t],[a,b,t],[x,b,t]],c);
+      if(!l)poly([[x,b,z],[a,b,z],[a,b,t],[x,b,t]],'#663f20',.14);
+      if(!r)poly([[a,y,z],[a,b,z],[a,b,t],[a,y,t]],'#542f23',.24);
+    }
+    function oval(x,y,z,w,h,c){art+='<ellipse cx="'+(124+x-y)+'" cy="'+(77+(x+y)*.48-z)+'" rx="'+w+'" ry="'+h+'" fill="'+c+'"/>';}
+    function plant(x,y,z){
+      box(x-4,y-4,z,8,8,9,'#fff2ce');
+      [[-5,14,4,7],[4,17,4,8],[0,20,3,9],[1,13,4,5]].forEach(function(a,i){oval(x+a[0],y,z+a[1],a[2],a[3],['#4c7860','#749057','#99ae69','#346456'][i]);});
+    }
+    function bed(x,y,w,z){
+      box(x,y,z,w,60,4,wood);
+      box(x+1,y+1,z+4,w-2,58,5,linen);
+      box(x+4,y+4,z+9,w-8,10,3,'#fffdf7');
+      box(x,y+18,z+7,w,42,4,accent);
+      box(x,y+17,z+9,w,6,3,'#f7ecd8');
+      box(x,y+48,z+11,w,2,.4,'#eed4a1');
+      box(x,y+52,z+11,w,1,.4,'#eed4a1');
+    }
+    // Keep the floor fixed. Each group moves as a single piece of furniture.
+    var moving=false;
+    function layer(dx,dy,delay){
+      if(moving) art+='</g>';
+      moving=true;
+      art+='<g class="kind-piece" style="--lift-x:'+dx+'px;--lift-y:'+dy+'px;--lift-delay:'+delay+'ms">';
+    }
+    box(-2,-2,-6,114,114,6,'#e3b987','#d9b287','#bc936d');
+    for(var i=0;i<11;i++)box(0,i*10,0,110,9.4,.4,i%2?'#f3d5ad':'#f9dfbc');
+    layer(-8,-7,0);
+    box(-3,0,0,3,112,67,'#fff7e8','#d1bda5',studio?'#ecd1ba':'#e8decb');
+    box(0,0,0,2,110,4,linen);
+    layer(8,-7,0);
+    box(-3,-3,0,115,3,67,'#fffaf0',bunk?'#ccdfd2':twin?'#d6e3ec':studio?'#f5decc':'#dce2c6','#dbc9ad');
+    box(0,0,0,110,2,4,linen);
+    layer(-15,-15,65);
+    box(0,34,22,2,44,36,linen,linen,linen);
+    for(i=0;i<2;i++)box(2,37+i*20,25,1,17,30,'#c3dfe1',null,'#bcdedf');
+    box(3,34,38,1,44,2,linen,linen,linen);box(0,31,21,6,50,2,linen);
+    layer(11,-21,85);
+    box(41,0,34,21,2,24,wood);box(43,2,36,17,1,20,linen,linen);
+    box(46,3,39,11,1,10,accent,accent);
+    layer(-3,-4,10);
+    box(25,53,1,61,43,.4,'#fff5de');
+    for(i=0;i<4;i++)box(25,85+i*2,1.5,61,.8,.2,'#d9b990');
+    var w=bunk?28:twin?31:47;
+    [bunk||twin?10:12].concat(bunk||twin?[71]:[]).forEach(function(x){
+      layer(x<50?-10:11,x<50?-18:-14,x<50?45:85);
+      box(x,6,0,w,3,22,wood);
+      box(x+2,10,0,w-4,57,5,dark);
+      bed(x,9,w,5);
+      if(bunk){
+        bed(x,9,w,35);
+        [x,x+w-3].forEach(function(j){[8,66].forEach(function(y){box(j,y,0,3,3,52,wood);});});
+        box(x,66,48,w,3,3,wood);
+        for(var j=0;j<5;j++)box(x,69,6+j*7,11,2,2,wood);
+        box(x+10,69,0,2,2,47,dark);
+      }
+    });
+    if(bunk||twin){
+      layer(1,-13,75);
+      box(45,8,0,18,17,17,wood);
+      layer(1,-25,140);
+      plant(54,16,17);
+    }
+    else if(studio){
+      layer(9,-11,45);
+      box(65,2,0,43,17,24,linen);
+      box(64,2,24,45,18,2,wood);box(69,5,26,14,10,1,'#575f57');
+      layer(12,-22,110);
+      box(68,1,40,39,10,17,linen);
+      for(i=0;i<3;i++)box(69+i*13,11,41,12,1,15,wood);
+      layer(18,-13,75);
+      box(91,2,0,17,18,40,'#eeeae1');box(91,20,28,17,1,1,dark);
+      layer(4,-15,100);
+      box(77,48,0,3,3,19,dark);oval(78,49,20,17,8,wood);oval(78,49,22,17,8,'#ffe6bc');
+      layer(-3,-10,140);
+      box(72,62,0,12,12,12,accent);
+    }else{
+      layer(10,-13,65);
+      box(73,6,0,5,18,23,wood);box(99,6,0,5,18,23,wood);box(71,5,23,35,20,3,wood);
+      layer(10,-23,125);
+      box(80,10,26,16,2,11,'#445951');box(80,12,26,16,9,1,'#bdbbb0');
+      layer(3,-9,105);
+      box(81,28,0,13,12,13,accent);box(81,38,12,13,2,13,accent);
+      layer(14,-13,85);
+      box(90,61,0,17,28,44,wood);box(90,75,0,1,1,42,dark);
+    }
+    layer(-14,-19,135);
+    plant(11,94,1);
+    art+='</g>';
+    return '<svg class="kind-art" viewBox="0 0 248 200" aria-hidden="true">'+art+'</svg>';
+  }
   function kindsHtml() {
-    var previews=[], rows=[];
+    var rows=[];
     HAVN_ROOM_TYPES.forEach(function(k){
       var listings=api.list({types:[k]});
       if(!listings.length)return;
@@ -131,29 +235,15 @@
       });
       var lo=Math.min.apply(null,prices),hi=Math.max.apply(null,prices);
       var range=H.peso(lo)+(hi>lo?'&ndash;'+H.peso(hi).replace(/^[^0-9]+/,''):'');
-      var example=listings.find(function(l){return l.photos && l.photos.length;});
-      var image=example?esc(H.photo(example.photos[0],1200)):'';
       var count=esc(t(listings.length===1?'{n} place':'{n} places',{n:listings.length}));
       var url=esc(api.url({types:[k]}));
-      previews.push('<div class="kind-shot'+(rows.length?'':' active')+'">'+
-        (image?'<img loading="lazy" src="'+image+'" alt="">':'')+
-        '<span>'+esc(t(k))+'</span></div>');
-      rows.push('<a class="kind-row" data-link href="'+url+'">'+
-        (image?'<img loading="lazy" src="'+esc(H.photo(example.photos[0],640))+'" alt="">':'<i></i>')+
-        '<span><b>'+esc(t(k))+'</b><small>'+esc(t(KIND_SAY[k]||k))+'</small></span>'+
-        '<span class="kind-money">'+range+'<small>'+count+'</small></span><span aria-hidden="true">&#8599;</span></a>');
+      rows.push('<a class="kind-option" data-link href="'+url+'">'+roomSketch(k)+
+        '<b>'+esc(t(k))+'</b><small>'+esc(t(KIND_SAY[k]||k))+'</small>'+
+        '<strong>'+range+' <em>'+esc(t('/ mo'))+'</em></strong>'+
+        '<span>'+count+' <i aria-hidden="true">&rarr;</i></span></a>');
     });
     return rows.length?'<section class="kind-guide" aria-labelledby="hm-kinds">'+
-      '<div class="kind-preview" aria-hidden="true">'+previews.join('')+'</div>'+
-      '<div><h2 id="hm-kinds">'+esc(t('Compare room types'))+'</h2><p>'+esc(t('Monthly rent'))+'</p>'+rows.join('')+'</div></section>':'';
-  }
-  function bindKinds(host){
-    var shots=$$('.kind-shot',host);
-    $$('.kind-row',host).forEach(function(row,i){
-      function preview(){shots.forEach(function(el,j){el.classList.toggle('active',i===j);});}
-      row.addEventListener('mouseenter',preview);
-      row.addEventListener('focus',preview);
-    });
+      '<h2 id="hm-kinds">'+esc(t('Compare room types'))+'</h2><div class="kind-options">'+rows.join('')+'</div></section>':'';
   }
   function whoHtml() {
     return '<div class="atlas-host"><a data-link href="/list">'+esc(t('I have rooms to rent'))+' &rarr;</a></div>';
@@ -192,7 +282,6 @@
 
     reveal(host);
     bindNear(host);
-    bindKinds(host);
   };
 
   /* ---------------- Behaviour ---------------- */

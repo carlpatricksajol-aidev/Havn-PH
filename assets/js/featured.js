@@ -108,7 +108,7 @@
   F.mount = function (host, listings, o) {
     o = o || {};
     listings = listings || [];
-    var key = JSON.stringify([listings.map(function (l) { return [l.id, l.price, (l.photos || []).length]; }), o.sub || '', o.place ? o.place.id : '', o.close || {}, o.max || 0, o.type || '', HAVN_I18N.get()]);
+    var key = JSON.stringify([listings.map(function (l) { return [l.id, l.price, (l.photos || []).length]; }), !!o.results, o.sub || '', o.place ? o.place.id : '', o.close || {}, o.max || 0, o.type || '', HAVN_I18N.get()]);
     if (host.fxKey === key && host.fxStop) return;
     F.unmount(host);
     host.hidden = true;
@@ -148,11 +148,19 @@
     function signal(kind, r, extra) {
       host.dispatchEvent(new CustomEvent('ecstay:featured', { bubbles: true, composed: true, detail: Object.assign({ kind: kind, id: r.id }, extra || {}) }));
     }
-    // A room counts as seen once it is the one on show while at least half of the section is on screen.
+    // Measure visible rooms individually in search and the active postcard on home.
     var seen = {}, inView = false;
     function impress() { var r = list[index]; if (inView && !seen[r.id]) { seen[r.id] = 1; signal('impression', r); } }
-    var watch = new IntersectionObserver(function (es) { inView = es[es.length - 1].intersectionRatio >= .5; impress(); }, { threshold: .5 });
-    watch.observe(host);
+    var watch = new IntersectionObserver(function (es) {
+      if (o.results) {
+        es.forEach(function (e) {
+          var r = list[+e.target.dataset.choice];
+          if (e.intersectionRatio >= .5 && !seen[r.id]) { seen[r.id] = 1; signal('impression', r); }
+        });
+        return;
+      }
+      inView = es[es.length - 1].intersectionRatio >= .5; impress(); }, { threshold: .5 });
+    if (!o.results) watch.observe(host);
 
     // The page behind does not scroll while a pop-up is open (H.lockScroll counts, so every lock is given back once).
     function show(d) { if (!d.open) d.showModal(); if (!d.fxLock) { d.fxLock = true; openPops++; H.lockScroll(true); } }
@@ -184,8 +192,50 @@
         '<div class="rent"><strong>' + esc(r.price) + '</strong> ' + esc(t('/ month')) + '</div><button class="cost">' + esc(t('Move-in estimate')) + ' · ' + esc(cost(r)) + ' ' + ICON.next + '</button>' +
         '<div class="actions"><button class="primary" data-tour="' + index + '">' + esc(t('Explore room')) + ' ' + ICON.open + '</button>' + (list.length > 1 ? '<button class="compare">' + line('M2 5h8v14H2zM14 5h8v14h-8z') + ' ' + esc(t('Compare')) + '</button>' : '') + '</div></div>';
     }
+    // Search shows several independently actionable rooms. Keep the tour and comparison dialogs shared.
+    var resize;
+    function buildResults() {
+      sec.classList.add('searchFx');
+      card.className = 'roomRail';
+      strip.remove();
+      card.innerHTML = list.map(function (r, i) {
+        return '<article data-choice="' + i + '"><div class="roomShot"><button data-tour="' + i + '" aria-label="' + esc(t('Photo tour') + ' ' + r.name) + '"><img loading="' + (i < 3 ? 'eager' : 'lazy') + '" src="' + esc(r.small[0]) + '" alt=""><span>' + ICON.camera + ' ' + r.photos.length + '</span></button>' + saveBtn(r) + '</div>' +
+          '<div class="roomInfo"><button class="roomTitle" data-tour="' + i + '">' + esc(r.name) + '</button><p>' + [t(r.type), r.area].filter(Boolean).map(esc).join(' · ') + '</p>' +
+          '<button class="routeLink" title="' + esc(t('Check my walk')) + '">' + ICON.pin + '<span></span>' + ICON.next + '</button>' + closeNote(r) +
+          '<button class="roomRate" title="' + esc(t('Move-in estimate')) + '"><strong>' + esc(from(r) + H.peso(r.min)) + '</strong> ' + esc(t('/ mo')) + ' ' + ICON.next + '</button>' +
+          (list.length > 1 ? '<button class="pairLink">' + line('M2 5h8v14H2zM14 5h8v14h-8z') + esc(t('Compare')) + '</button>' : '') +
+          '</div></article>';
+      }).join('');
+      if (list.every(function (r) { return r.sample; })) at('.fx-title small').textContent += ' · ' + t('Sample');
+      else list.forEach(function (r, i) { if (r.sample) $('.roomInfo p', card.children[i]).textContent += ' · ' + t('Sample'); });
+      $$('.roomRail article', sec).forEach(function (el) { watch.observe(el); });
+      if (list.length < 2) return;
+      var prev = at('.prev'), next = at('.next');
+      function controls() {
+        var max = card.scrollWidth - card.clientWidth;
+        prev.hidden = next.hidden = max < 2;
+        prev.disabled = card.scrollLeft < 2;
+        next.disabled = card.scrollLeft >= max - 2;
+      }
+      card.onscroll = controls;
+      resize = new ResizeObserver(controls);
+      resize.observe(card);
+      controls();
+    }
+    function shiftRail(step) {
+      var gap = card.children[1].offsetLeft - card.firstElementChild.offsetLeft;
+      card.scrollBy({ left: step * gap, behavior: RM.matches ? 'instant' : 'smooth' });
+    }
     function select(i, move) {
       index = (i + list.length) % list.length; var r = list[index];
+      if (o.results) {
+        $$('.routeLink span', card).forEach(function (el, j) { el.textContent = distance(list[j]); });
+        if (move) {
+          var item = card.children[index];
+          card.scrollTo({ left: item.offsetLeft - card.firstElementChild.offsetLeft, behavior: RM.matches ? 'instant' : 'smooth' });
+        }
+        return;
+      }
       card.innerHTML = gallery(r) + details(r);
       if (!RM.matches && move) card.animate([{ opacity: .42, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
       Array.prototype.forEach.call(strip.children, function (b, k) { b.setAttribute('aria-pressed', k === index); });
@@ -193,7 +243,8 @@
       if (b && move) strip.scrollTo({ left: b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2, behavior: RM.matches ? 'instant' : 'smooth' });
       impress();
     }
-    if (list.length > 1) strip.innerHTML = list.map(function (r, i) {
+    if (o.results) buildResults();
+    else if (list.length > 1) strip.innerHTML = list.map(function (r, i) {
       return '<button data-index="' + i + '"><img src="' + esc(r.small[0]) + '" loading="lazy" alt=""><span><b>' + esc(r.area || r.name) + '</b><small>' + H.peso(r.min) + (r.range ? '+' : '') + '</small></span></button>';
     }).join('');
 
@@ -354,9 +405,9 @@
           at('.walkValue').textContent = distance(r);
           trigger.innerHTML = (activePlace ? landmark(activePlace.kind) : ICON.pin) + esc(t('Change destination')) + ' ' + ICON.next;
         }
-        (inTour ? trigger : at('.destination')).focus({ preventScroll: true });
+        (inTour || o.results ? trigger : at('.destination')).focus({ preventScroll: true });
         var mascot = at(inTour ? '.kapiRoute img' : '.walk img');
-        if (!RM.matches) mascot.animate([{ transform: 'rotate(-8deg)' }, { transform: 'translateY(-6px) rotate(6deg)' }, { transform: 'none' }], { duration: 420 });
+        if (mascot && !RM.matches) mascot.animate([{ transform: 'rotate(-8deg)' }, { transform: 'translateY(-6px) rotate(6deg)' }, { transform: 'none' }], { duration: 420 });
       }
       box.onclick = function (e) {
         var b = e.target.closest('button');
@@ -576,6 +627,11 @@
         return;
       }
       var b = e.target.closest('button'); if (!b) return;
+      var choice = b.closest('[data-choice]');
+      if (choice) index = +choice.dataset.choice;
+      if (b.matches('.routeLink')) { walks(list[index], b); return; }
+      if (b.matches('.pairLink')) { beginMatch(); return; }
+      if (o.results && b.matches('.prev,.next')) { shiftRail(b.matches('.next') ? 1 : -1); return; }
       var a = b.dataset, r = list[index];
       if (b.matches('[data-priority],[data-candidate],.cmpPlace,.cmpSwap,.cmpTour')) { handleMatch(b); return; }
       if (a.save) {
@@ -583,7 +639,7 @@
         if (album.open && mode === 'tour') { reactToSave(yes); signal('tour_save_toggle', list[+album.dataset.index]); }
         if (!album.open) feedback(t(yes ? 'Saved for later' : 'Removed from saved'));
       } else if (a.index != null) {
-        shut(album); select(+a.index, true);
+        shut(album); select(+a.index, true); if (o.results) tour(index, 0);
       } else if (a.tour != null) tour(+a.tour, +a.photo || 0);
       else if (a.shot != null || a.step) {
         var i = +album.dataset.index, n = list[i].photos.length;
@@ -594,22 +650,25 @@
       else if (b.matches('.compare')) beginMatch();
       else if (b.matches('.all')) collection();
       else if (b.matches('.destination')) walks();
-      else if (b.matches('.cost')) costs(r);
+      else if (b.matches('.cost,.roomRate')) costs(r);
       else if (b.matches('.close')) shut(album);
     };
-    card.ontouchstart = function (e) { start = e.touches[0]; };
-    card.ontouchend = function (e) {
+    if (!o.results) card.ontouchstart = function (e) { start = e.touches[0]; };
+    if (!o.results) card.ontouchend = function (e) {
       var end = e.changedTouches[0];
       if (list.length > 1 && start && Math.abs(end.clientX - start.clientX) > Math.max(55, 1.5 * Math.abs(end.clientY - start.clientY))) select(index + (end.clientX < start.clientX ? 1 : -1), true);
     };
     album.onkeydown = function (e) {
       if (album.open && mode === 'tour' && list[+album.dataset.index].photos.length > 1 && e.target.tagName !== 'SELECT' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) $('[data-step="' + (e.key === 'ArrowRight' ? 1 : -1) + '"]', album).click();
     };
-    album.addEventListener('close', function () { stopTour(); release(album); });   // Esc and the backdrop close it too
+    // Esc and the backdrop close it too. The event comes a moment later: by then "See all" on /rooms may have opened
+    // a tour in the same box, which keeps its lock.
+    album.addEventListener('close', function () { if (album.open) return; stopTour(); release(album); });
     select(0, false);
 
     return function () {
       watch.disconnect();
+      if (resize) resize.disconnect();
       document.removeEventListener('havn:saved', syncSaves);
       stopTour(); clearTimeout(timer);
       if (sheet) { sheet.fxOff(); shut(sheet); }
