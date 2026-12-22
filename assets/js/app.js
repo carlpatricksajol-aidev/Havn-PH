@@ -847,12 +847,20 @@
       ['Location',function(l){return H.nearText(l,null,true);}],
       ['Availability',function(l){return H.statusLabel(l);}]
     ];
+    var prices = list.map(function(l){ return H.priceRange(l).lo; });
+    var low = Math.min.apply(null, prices);
+    var showLow = low > 0 && low < Math.max.apply(null, prices);
     return '<details class="compare"><summary>'+esc(t('Compare saved rooms'))+' ('+list.length+')</summary>'+
       '<p>'+esc(t('Estimates use the lowest rent to calculate advance and deposit. Confirm all costs with the Keeper.'))+'</p>'+
       '<div tabindex="0"><table><thead><tr><th scope="col">'+esc(t('Room'))+'</th>'+
-      list.map(function(l){return '<th scope="col"><a data-link href="/room/'+esc(l.id)+'">'+esc(l.name)+' &#8599;</a></th>';}).join('')+
+      list.map(function(l){return '<th scope="col"><a data-link href="/room/'+esc(l.id)+'">'+
+        (l.photos && l.photos.length ? '<img class="comparison-photo" alt="" loading="lazy" src="'+esc(H.photo(l.photos[0],640))+'">' : '')+
+        esc(l.name)+' &#8599;</a></th>';}).join('')+
       '</tr></thead><tbody>'+lines.map(function(row){
-        return '<tr><th scope="row">'+esc(t(row[0]))+'</th>'+list.map(function(l){return '<td>'+esc(row[1](l))+'</td>';}).join('')+'</tr>';
+        return '<tr><th scope="row">'+esc(t(row[0]))+'</th>'+list.map(function(l,i){
+          var best = row[0] === 'Rent' && showLow && prices[i] === low;
+          return '<td>'+esc(row[1](l))+(best ? '<small class="rent-low">'+esc(t('Lowest starting rent'))+'</small>' : '')+'</td>';
+        }).join('')+'</tr>';
       }).join('')+'</tbody></table></div></details>';
   }
   function renderResults(refit) {

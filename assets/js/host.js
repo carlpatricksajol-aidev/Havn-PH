@@ -109,7 +109,7 @@
         '<section class="kb-hero"><div class="x-shell kb-hero-in">' +
           '<div class="kb-copy">' +
             '<h1 class="kb-h1"><span class="x-sr">' + esc(t('List your boarding house, bedspace or rooms in Davao City')) + '</span>' +
-              '<span aria-hidden="true">' + esc(t('List your boarding house.')) + ' ' + esc(t('Free.')) + '</span></h1>' +
+              '<span aria-hidden="true">' + esc(t('List your boarding house.')) + ' <em>' + esc(t('Free.')) + '</em>' + '</span></h1>' +
             '<p class="kb-lead">' + esc(t('Students and workers near your place find you, message you, and move in.')) + '</p>' +
             startCta('kb-btn-lg') +
             '<p class="kb-fine">' + esc(t('Free to list. No card needed. About 10 minutes.')) + '</p>' +
@@ -648,6 +648,7 @@
     if (!n && lv) kLine = t('{name} is live! Renters can find it now.', { name: lv.name || t('Your place') });
     return '<header class="hz-hi hz-hi-k"><div class="hz-hi-t"><h1>' + esc(firstName ? t('Hi {name}', { name: firstName }) : t('Hi')) + '</h1><p>' + esc(t('What do you want to do?')) + '</p></div>' +
         kapiSays(kLine, { pose: 'sit', hold: 'keys', eyes: n ? 'open' : 'happy', k3: k3, cf: party }) + '</header>' +
+      (d.drafts.length ? '<a class="resume-place" href="' + esc(editHref(d.drafts[0])) + '" data-link><span><b>' + esc(d.drafts[0].name || t('Untitled listing')) + '</b><small>' + esc(figures(d.drafts[0], true)) + '</small></span><strong>' + esc(t('Continue')) + ' &rarr;</strong></a>' : '') +
       '<ul class="hz-jobs">' +
         job('answer', 'chat-circle-dots', t('Answer renters'), answer, n) +
         job('rooms', 'bed', t('Rooms free'), freeLine(d.ls) || t('Shows once a place is live')) +
@@ -822,6 +823,7 @@
       '<span class="hz-pic">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : H.duo('buildings')) + '</span>' +
       '<div class="hz-prow-b"><h2>' + esc(name) + '</h2>' +
         '<span class="hz-st ' + st.cls + '"><i aria-hidden="true"></i>' + esc(t(PLACE_STATE[l.status] || PLACE_STATE.draft)) + '</span>' +
+        (l.status === 'draft' ? '<progress class="place-progress" aria-hidden="true" max="6" value="' + ECS.stepsDone(l) + '"></progress>' : '') +
         (note ? '<p>' + esc(note) + '</p>' : '') +
         (miss.length ? '<p class="hz-ask">' + esc(t('Not answered yet: {list}.', { list: miss.map(function (x) { return t(x[1]); }).join(', ') })) +
           ' <a href="/host/edit/' + l.id + '?step=' + miss[0][0] + '" data-link>' + esc(t('Answer them')) + '</a></p>' : '') +
@@ -883,14 +885,14 @@
       d.rt.length ? t('Waiting for a Keeper to answer.') : saved.length ? t('Message a Keeper about a room you saved.') : t('Find a room near your school or work.');
     return '<header class="ya-head ya-head-k"><div><h1>' + esc(t('Your account')) + '</h1>' +
         (who ? '<p>' + esc(who) + '</p>' : '') + '</div>' + kapiSays(rLine, { pose: 'sit', hold: 'bag', eyes: fresh ? 'happy' : 'open', k3: fresh ? 'wave' : 'student' }) + '</header>' +
-      '<section class="ya-sec"><div class="ya-sec-h"><h2>' + esc(t('Rooms you asked about')) +
+      '<section class="ya-sec ya-asked"><div class="ya-sec-h"><h2>' + esc(t('Rooms you asked about')) +
           (fresh ? ' <span class="ya-new">' + esc(fresh === 1 ? t('1 new message') : t('{n} new messages', { n: fresh })) + '</span>' : '') + '</h2>' +
         (d.rt.length ? '<a class="ya-more" href="/messages" data-link>' + esc(t('All messages')) + '</a>' : '') + '</div>' +
         (asked ? '<ul class="ya-list">' + asked + '</ul>' :
           '<div class="ya-empty"><p><b>' + esc(t('No messages yet.')) + '</b> ' + esc(t('When you ask a Keeper about a room, the conversation shows here.')) + '</p>' +
             '<a class="ya-btn" href="/rooms" data-link>' + esc(t('Find a room')) + '</a></div>') +
       '</section>' +
-      '<section class="ya-sec"><div class="ya-sec-h"><h2>' + esc(t('Saved rooms')) + '</h2>' +
+      '<section class="ya-sec ya-picks"><div class="ya-sec-h"><h2>' + esc(t('Saved rooms')) + '</h2>' +
         (saved.length > SAVED ? '<a class="ya-more" href="/rooms?saved=1" data-link>' + esc(t('See all {n}', { n: saved.length })) + '</a>' :
           saved.length ? '<a class="ya-more" href="/rooms?saved=1" data-link>' + esc(t('Open the list')) + '</a>' : '') + '</div>' +
         (rooms ? '<div class="ya-saved">' + rooms + '</div>' :
@@ -1739,10 +1741,28 @@
     /* ---- Step forms ----
      * Choices are real radio buttons and checkboxes inside their labels (the box itself is hidden, the label is the
      * tile), so the keyboard, forms and the checks work as before. */
+    // Roof, facade and garden are separate so each can respond to selection.
+    function building(kind) {
+      var i = PLACE_TYPES.indexOf(kind), floors = [2,3,4,1][i], w = [84,96,64,86][i];
+      var left = (140-w)/2, top = 94-floors*18, roof = ['#397163','#b56544','#4a6d80','#ca7644'][i];
+      var s = '<svg viewBox="0 0 140 110" class="place-art" aria-hidden="true"><ellipse cx="70" cy="96" rx="63" ry="6" fill="#d5deca"/>';
+      s += '<rect x="'+left+'" y="'+top+'" width="'+w+'" height="'+floors*18+'" fill="#f4d5a7"/>';
+      s += '<rect x="'+left+'" y="'+top+'" width="10" height="'+floors*18+'" fill="#e9b780"/>';
+      for(var j=0;j<floors;j++){
+        var y=80-j*18;
+        [left+14,126-left-10].forEach(function(x){
+          s+='<path fill="#fffcf0" stroke="#865f45" d="M'+x+' '+y+'h10v10h-10z"/><path fill="#62918d" d="M'+(x+1)+' '+(y+1)+'h8v7h-8z"/>';
+        });
+        if(j) s+='<path fill="#fff8e9" d="M61 '+y+'h18v10H61z"/><path stroke="'+roof+'" stroke-width="3" d="M58 '+(y+9)+'h24"/>';
+      }
+      s+='<path fill="'+roof+'" d="M62 94V80q8-9 16 0v14Z"/><circle cx="74" cy="86" r="1.5" fill="#ffdb91"/>';
+      s+='<path class="place-roof" fill="'+roof+'" d="M'+(left-6)+' '+(top+1)+'l'+(i===3?49:11)+' -16h'+(i===3?0:w-10)+'l'+(i===3?49:11)+' 16z"/>';
+      return s+'<path stroke="#795d41" stroke-width="3" d="M17 95V72M122 95V82"/><ellipse cx="17" cy="70" rx="10" ry="16" fill="#749456"/><circle cx="122" cy="80" r="10" fill="#50866a"/><circle cx="29" cy="89" r="7" fill="#99ae69"/></svg>';
+    }
     function tiles(name, opts, val, cls) {
       return '<div class="e9-tiles ' + cls + '">' + opts.map(function (o) {
         return '<label class="e9-tile chip-in"><input type="radio" name="' + name + '" value="' + esc(o[0]) + '"' + (val === o[0] ? ' checked' : '') + '>' +
-          '<span class="e9-chk" aria-hidden="true">' + H.duo('check') + '</span><span class="e9-ti" aria-hidden="true">' + H.duo(o[2]) + '</span><span class="e9-tl">' + esc(o[1]) + '</span></label>';
+          '<span class="e9-chk" aria-hidden="true">' + H.duo('check') + '</span><span class="e9-ti" aria-hidden="true">' + (name === 'place_type' ? building(o[0]) : H.duo(o[2])) + '</span><span class="e9-tl">' + esc(o[1]) + '</span></label>';
       }).join('') + '</div>';
     }
     function seg(name, opts, val) {
@@ -1802,7 +1822,7 @@
             '<p class="e9-sub">' + esc(t('Pick all that apply. Each one gets its own price, advance and deposit.')) + '</p>' +
             '<div class="e9-tiles e9-t4 ed-types">' + HAVN_ROOM_TYPES.map(function (type, i) {
               return '<label class="e9-tile ed-type" data-add-type="' + esc(type) + '"><input type="checkbox" name="types" value="' + esc(type) + '"' + (roomOf(type).type ? ' checked' : '') + ' aria-describedby="e9-th' + i + '">' +
-                '<span class="e9-chk" aria-hidden="true">' + H.duo('check') + '</span><span class="e9-ti" aria-hidden="true">' + H.duo(ROOM_ICON[type] || 'bed') + '</span><span class="e9-tl">' + esc(t(type)) + '</span>' +
+                '<span class="e9-chk" aria-hidden="true">' + H.duo('check') + '</span><span class="e9-ti" aria-hidden="true">' + (window.HomeView && HomeView.roomSketch ? HomeView.roomSketch(type) : H.duo(ROOM_ICON[type] || 'bed')) + '</span><span class="e9-tl">' + esc(t(type)) + '</span>' +
                 '<small id="e9-th' + i + '">' + esc(t(TYPE_HELP[type])) + '</small></label>';
             }).join('') + '</div></fieldset>' +
           '<div class="ed-rooms e9-rooms"></div>' +

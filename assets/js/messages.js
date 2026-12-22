@@ -67,7 +67,7 @@
       return ECS.threads().then(function (list) {
         var same = known && JSON.stringify(state.list.map(function (x) { return [x.q.id, x.msgs.length, x.rsig]; })) === JSON.stringify(list.map(function (x) { return [x.q.id, x.msgs.length, x.rsig]; }));
         // Nothing new: keep what is on screen (the open reply box is tied to it).
-        if (!same) { state = { host: host, list: list, id: known ? state.id : id || null, filter: known ? state.filter : 'all', uid: s.user.id }; paint(true); }
+        if (!same) { state = { host: host, list: list, id: known ? state.id : id || null, query: known ? state.query : '', filter: known ? state.filter : 'all', uid: s.user.id }; paint(true); }
         // Quiet refresh while the page is open, so a reply from the other side shows up.
         timer = setInterval(function () {
           if (!document.body.contains($('.mx', host))) { clearInterval(timer); return; }
@@ -118,6 +118,7 @@
             (hasBoth ? '<div class="mx-chips" role="tablist">' + [['all', 'All'], ['renter', 'Rooms I asked about'], ['keeper', 'My listings']].map(function (o) {
               return '<button type="button" role="tab" aria-selected="' + (state.filter === o[0]) + '" class="mx-chip" data-msg-filter="' + o[0] + '">' + esc(t(o[1])) + '</button>';
             }).join('') + '</div>' : '') +
+            (shown.length ? '<input type="search" class="mx-find" aria-label="' + esc(t('Search conversations')) + '" placeholder="' + esc(t('Search conversations')) + '"><p class="mx-miss" role="status" hidden>' + esc(t('No matching conversations')) + '</p>' : '') +
           '</div>' +
           (shown.length ? '<ul class="mx-list">' + shown.map(function (th) {
             var last = th.msgs[th.msgs.length - 1], unread = ECS.unread(th);
@@ -140,6 +141,22 @@
       '</div>';
 
     var root = $('.mx', host);
+    var find = $('.mx-find', root);
+    if (find) {
+      find.value = state.query || '';
+      find.oninput = function () {
+        state.query = find.value;
+        var needle = find.value.trim().toLowerCase(), matches = 0;
+        root.querySelectorAll('.mx-list > li').forEach(function (item, i) {
+          var th = shown[i];
+          var hit = !needle || [other(th), th.room.name].concat(th.msgs.map(function (m) { return m.body; })).join(' ').toLowerCase().indexOf(needle) >= 0;
+          item.hidden = !hit;
+          if (hit) matches++;
+        });
+        $('.mx-miss', root).hidden = !!matches;
+      };
+      find.oninput();
+    }
     // Inside the Keeper home, the count beside "Messages" follows the inbox (it drops as renters are answered).
     if (embed) {
       var nWait = list.filter(function (x) { return x.role === 'keeper' && x.waiting; }).length;

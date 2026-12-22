@@ -222,6 +222,7 @@
     art+='</g>';
     return '<svg class="kind-art" viewBox="0 0 248 200" aria-hidden="true">'+art+'</svg>';
   }
+  HV.roomSketch = roomSketch;
   function kindsHtml() {
     var rows=[];
     HAVN_ROOM_TYPES.forEach(function(k){
