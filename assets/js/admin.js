@@ -25,7 +25,17 @@
   // The data is kept between visits to this page, so going from tab to tab (or back to Admin) shows at once; it is then
   // read again quietly and the page repaints only if something changed.
   var data = null;
+  // The desk's own look, fetched the first time the admin opens; the page is drawn once it is there.
+  var looks = null;
+  function look() {
+    return looks || (looks = new Promise(function (ok) {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/css/admin.css';
+      l.onload = ok; l.onerror = function () { looks = null; ok(); };
+      document.head.appendChild(l);
+    }));
+  }
   AV.render = function (host) {
+    look();
     if (data && !(ECS.user && ECS.user.role === 'admin')) data = null;   // never show kept data to anyone who is not an admin
     if (data) paint(host, data);
     else host.innerHTML = '<div class="adm"><div class="host-loading"><span class="spin"></span></div></div>';
@@ -40,7 +50,7 @@
   var rev = 0;   // goes up with every change made here; a read that started before a change is thrown away and done again
   function reload(host) {
     var at = rev;
-    return Promise.all([ECS.adminData(), ECS.adminInsights().catch(function () { return null; })]).then(function (r) {
+    return Promise.all([ECS.adminData(), ECS.adminInsights().catch(function () { return null; }), look()]).then(function (r) {
       var d = r[0]; d.insights = r[1] || { site: [], listings: [] };
       if (at !== rev) return reload(host);
       var same = data && JSON.stringify(d) === JSON.stringify(data);
@@ -53,9 +63,137 @@
 
   function since(d) {
     var h = Math.max(0, (Date.now() - new Date(d).getTime()) / 36e5);
-    return h < 1 ? t('under 1 hour') : h < 24 ? t('{n} hr', { n: Math.round(h) }) : t('{n} days', { n: Math.floor(h / 24) });
+    return h < 1 ? t('under 1 hour') : h < 24 ? t('{n} hr', { n: Math.round(h) }) : h < 48 ? t('1 day') : t('{n} days', { n: Math.floor(h / 24) });
   }
   function hoursSince(d) { return (Date.now() - new Date(d).getTime()) / 36e5; }
+
+  /* ---- The desk (Carl's own redesign, 23 Dec 2026, ECStay-admin-redesign.html): page finder in the header (Ctrl K), and on
+   * Today the work queue with its filter, the visits chart and one button to the next job. Runs after every paint. ---- */
+  var priorTab;
+  function rememberAdmin(host){
+    var old=host.querySelector('.adm-tabs [aria-current]');
+    priorTab=old && old.offsetTop;
+  }
+  function desk(host,d,nav,cur,here){
+    var q=function(sel){return host.querySelector(sel);};
+    var root=q('.adm'), head=q('.adm-head'), aside=q('.adm-nav');
+    root.dataset.section=cur;
+    var tl=window.HAVN_I18N && HAVN_I18N.get()==='tl';
+    function tr(a,b){return tl?b:a;}
+    var motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var active=q('.adm-tabs [aria-current]');
+    if(active){
+      if(innerWidth<1024)active.parentNode.scrollLeft=active.offsetLeft-20;
+      else if(motion && priorTab!=null && priorTab!==active.offsetTop){
+        active.animate([{backgroundColor:'#12493d22',transform:'translateX(-5px)'},{backgroundColor:'#13493d',transform:'none'}],{duration:210,easing:'ease-out'});
+      }
+    }
+    // app.js draws the header again when the sign-in or the rooms arrive, and calls this so the page finder stays.
+    AV.header=function(){
+      var header=document.querySelector('.site-header .hdr');
+      if(!header||!host.contains(root))return;
+      var old=header.querySelector('.desk-jump');
+      if(old)old.remove();
+      var jump=document.createElement('button');
+      jump.className='desk-jump';
+      jump.innerHTML=H.icon('search')+'<span>'+tr('Find an admin page','Maghanap ng pahina')+'</span><kbd>Ctrl K</kbd>';
+      jump.setAttribute('aria-label',tr('Find an admin page','Maghanap ng pahina'));
+      header.insertBefore(jump,header.querySelector('.hdr-actions'));
+      jump.onclick=function(){
+        var dlg=document.createElement('dialog');
+        dlg.className='desk-palette';
+        dlg.setAttribute('aria-label',jump.getAttribute('aria-label'));
+        dlg.innerHTML='<div>'+H.icon('search')+'<input autofocus type="search" aria-label="Search" placeholder="'+jump.getAttribute('aria-label')+'"><button aria-label="Close">&times;</button></div><section></section>';
+        document.body.append(dlg);
+        var input=dlg.querySelector('input'),box=dlg.querySelector('section'),pos=0;
+        function focusRow(){
+          Array.from(box.children).forEach(function(b,i){b.classList.toggle('chosen',i===pos);});
+        }
+        function draw(){
+          pos=0;box.innerHTML='';
+          nav.forEach(function(entry,i){
+            if(!t(entry[2]).toLowerCase().includes(input.value.trim().toLowerCase()))return;
+            var b=document.createElement('button');
+            b.innerHTML=H.icon(entry[1])+esc(t(entry[2]));
+            b.onclick=function(){dlg.close();host.querySelectorAll('.adm-tabs a')[i].click();};
+            box.append(b);
+          });
+          if(!box.children.length)box.textContent=tr('No matching pages','Walang tugmang pahina');
+          focusRow();
+        }
+        input.oninput=draw;
+        input.onkeydown=function(e){
+          if(e.key==='Escape'){e.preventDefault();dlg.close();return;}   // one Esc closes it, even with words typed
+          var n=box.children.length;if(!n)return;
+          if(e.key==='Enter')box.children[pos].click();
+          if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();pos=(pos+n+(e.key==='ArrowDown'?1:-1))%n;focusRow();}
+        };
+        dlg.querySelector('button').onclick=function(){dlg.close();};
+        dlg.onclose=function(){dlg.remove();};draw();dlg.showModal();
+      };
+    };
+    AV.header();
+    if(!document.__deskKey){
+      document.__deskKey=true;
+      document.addEventListener('keydown',function(e){
+        var j=document.querySelector('.desk-jump');
+        if(j&&j.offsetWidth&&!document.querySelector('dialog[open],.dlg')&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();j.click();}
+      });
+    }
+    if(cur!=='today')return;
+    var now=new Date();
+    var fmt=function(date,opts){return date.toLocaleDateString(tl?'fil-PH':'en-US',Object.assign({timeZone:'Asia/Manila'},opts));};
+    head.querySelector('h1').textContent=tr('Overview','Pangkalahatan');
+    head.querySelector('.adm-sub').textContent=fmt(now,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'  ·  '+tr('Davao City','Lungsod ng Davao');
+    var next=nav.slice(1).find(function(x){return x[3]>0;});
+    if(next)head.insertAdjacentHTML('beforeend','<a data-link data-adm-go class="desk-start" href="'+esc(here)+'?tab='+next[0]+'">'+(next[0]==='review'?tr('Review listings','Suriin ang mga listing'):esc(t(next[2])))+H.icon('arrow-right')+'</a>');
+    var left=q('.adm-cols .kh-col'),right=left.nextElementSibling;
+    var groups=Array.from(left.children);
+    var switcher=document.createElement('div');switcher.className='desk-filter';
+    var labels=[tr('All tasks','Lahat'),t('Review'),t('ID checks'),t('Leads'),t('Messages')];
+    var mapping=[0,1];if(nav[2][3])mapping.push(2);mapping.push(3);if(nav[6][3])mapping.push(4);
+    mapping.forEach(function(k,i){
+      var b=document.createElement('button');b.textContent=labels[k];
+      b.setAttribute('aria-pressed',!i);
+      b.onclick=function(){
+        Array.from(switcher.children).forEach(function(a){a.setAttribute('aria-pressed',a===b);});
+        groups.forEach(function(group,j){
+          group.hidden=!!i&&j!==i-1;
+          if(!group.hidden&&motion)group.animate([{opacity:.45,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:190});
+        });
+      };switcher.append(b);
+    });
+    left.prepend(switcher);
+    var late=left.querySelectorAll('.aq-flag.late:not(.ours)').length;
+    var banner=document.createElement('div');banner.className='desk-queue';
+    banner.innerHTML='<h2>'+tr('Work queue','Mga gawain')+' <span>'+nav[0][3]+'</span></h2>'+(late?'<b>'+late+' '+tr('overdue','lampas sa oras')+'</b>':'');
+    left.prepend(banner);
+    var chart=document.createElement('section');chart.className='desk-chart';
+    chart.innerHTML='<header><h2>'+esc(t('Visits to the site'))+'</h2><select aria-label="Period"><option value="7">'+tr('7 days','7 araw')+'</option><option value="30">'+tr('30 days','30 araw')+'</option></select></header><strong></strong><span class="day-info"></span><div class="daily-bars"></div><footer></footer>';
+    right.prepend(chart);
+    var picker=chart.querySelector('select');
+    function plot(){
+      var data=(d.insights||{}).site||[],days=[],n=+picker.value;
+      for(var i=n-1;i>=0;i--){
+        var date=new Date(now-i*86400000),iso=new Date(+date+28800000).toISOString().slice(0,10);
+        days.push({label:fmt(date,{month:'short',day:'numeric'}),n:data.reduce(function(sum,x){return (x.kind==='visit'&&String(x.day).slice(0,10)===iso)?sum+Number(x.n):sum;},0)});
+      }
+      var max=Math.max(1,...days.map(function(x){return x.n;}));
+      var info=chart.querySelector('.day-info'),bars=chart.querySelector('.daily-bars');
+      chart.querySelector('strong').textContent=days.reduce(function(a,x){return a+x.n;},0).toLocaleString('en-PH');
+      bars.innerHTML='';bars.style.gap=n===7?'9px':'3px';
+      var reset=function(){info.textContent=tr('Last ','Nakaraang ')+picker.selectedOptions[0].text;};
+      reset();
+      days.forEach(function(x,i){
+        var bar=document.createElement('button');bar.setAttribute('aria-label',x.label+' · '+x.n);
+        bar.innerHTML='<i style="height:'+Math.max(3,100*x.n/max)+'%;animation-delay:'+i*10+'ms"></i>';
+        bar.onfocus=bar.onmouseenter=bar.onclick=function(){info.textContent=x.label+' · '+x.n;};
+        bar.onblur=bar.onmouseleave=reset;bars.append(bar);
+      });
+      chart.querySelector('footer').innerHTML='<span>'+days[0].label+'</span><span>'+days[n-1].label+'</span>';
+    }
+    picker.onchange=plot;plot();
+  }
 
   function paint(host, d) {
     var listById = {}, profById = {}, nList = {}, nLead = {};
@@ -67,10 +205,11 @@
     var nChecks = count(d.checks || [], function (c) { return c.status === 'waiting'; });
     var cur = tab(), here = location.pathname;
     var nav = [['today', 'grid', 'Today', nReview + nChecks + nNew + nOpen, true], ['review', 'check', 'Review', nReview, true], ['checks', 'shield', 'ID checks', nChecks, true], ['leads', 'users', 'Leads', nNew, true], ['listings', 'building', 'Listings', 0, false], ['people', 'user', 'People', 0, false], ['messages', 'message', 'Messages', nOpen, true], ['insights', 'eye', 'Insights', 0, false]];
-    var TITLE = { today: 'Today', review: 'Review listings', checks: 'ID checks', leads: 'Leads', listings: 'Listings', people: 'People', messages: 'Messages', insights: 'Insights' };
+    var TITLE = { today: 'Overview', review: 'Review listings', checks: 'ID checks', leads: 'Leads', listings: 'Listings', people: 'People', messages: 'Messages', insights: 'Insights' };
     var SUB = { today: 'What the team needs to do, most pressing first.', review: 'Check each listing against the Keeper standards, then approve it or ask for changes.', checks: 'Keepers who sent their ID for the Verified Keeper mark. We answer within 2 days.', leads: 'Every renter who wrote to a Keeper. Set the stage as it moves along.', listings: 'Every listing with its Keeper, status and plan.', people: 'Everyone who signed up.', messages: 'Messages from the contact page.', insights: 'How many people visit, what they search for, and which listings they open.' };
     var tools = cur === 'today' || cur === 'review' || cur === 'checks' || cur === 'insights' ? '' : '<div class="adm-tools"><label class="adm-search">' + H.icon('search') + '<input type="search" data-adm-search placeholder="' + esc(t('Search this page')) + '" aria-label="' + esc(t('Search this page')) + '"></label>' +
       (cur === 'leads' || cur === 'people' ? '<button type="button" class="btn btn-ghost btn-sm" data-adm-csv="' + cur + '">' + H.icon('external') + '<span>' + esc(t('Download as a sheet')) + '</span></button>' : '') + '</div>';
+    rememberAdmin(host);
     host.innerHTML = '<div class="adm' + (H.store.get('ecs-nav-min', false) ? ' nav-min' : '') + '">' +
       '<aside class="adm-nav">' + HostView.navToggle() + '<p class="kh-brand">' + esc(t('ECStay admin')) + '</p>' +
         '<nav class="adm-tabs" aria-label="' + esc(t('Admin')) + '">' + nav.map(function (x) {
@@ -80,6 +219,7 @@
       '<div class="adm-page"><header class="adm-head"><div><h1>' + esc(t(TITLE[cur])) + '</h1><p class="adm-sub">' + esc(t(SUB[cur])) + '</p></div>' + tools + '</header>' +
         '<div class="adm-body">' + (cur === 'today' ? todayTab(d, listById, profById, nList) : cur === 'review' ? review(d, profById) : cur === 'checks' ? checksTab(d, listById, profById) : cur === 'insights' ? insights(d) : cur === 'leads' ? leads(d, listById, profById) : cur === 'listings' ? listings(d, profById) + ratingComments(d, listById) : cur === 'people' ? people(d, nList, nLead) : messages(d)) + '</div>' +
       '</div></div>';
+    desk(host,d,nav,cur,here);
     var hdr = document.querySelector('.site-header'); if (hdr) host.querySelector('.adm').style.setProperty('--kh-top', hdr.offsetHeight + 'px');
     if (!host._admBound) { host._admBound = true; bind(host); }
     loadPapers(host);
@@ -148,7 +288,7 @@
       var k = profById[l.owner_id] || {}, cover = l.photos && l.photos[0], at = l.submitted_at || l.updated_at, late = hoursSince(at) >= 24;
       return row(cover ? '<img src="' + esc(cover.url || cover) + '" alt="" loading="lazy">' : H.icon('home'), l.name || t('Untitled listing'),
         esc([person(k), l.area, t('waiting {time}', { time: since(at) })].filter(Boolean).join(' · ')),
-        '<a class="btn btn-primary btn-sm" href="' + esc(here) + '?tab=review" data-adm-go data-link>' + esc(t('Review')) + '</a>',
+        '<a class="btn btn-primary btn-sm" href="' + esc(here) + '?tab=review" data-review-id="' + esc(l.id) + '" data-adm-go data-link>' + esc(t('Review')) + '</a>',
         late ? '<span class="aq-flag late">' + esc(t('Over 1 day')) + '</span>' : '<span class="aq-flag">' + esc(t('{n} hr left', { n: Math.max(1, Math.round(24 - hoursSince(at))) })) + '</span>');
     }).join('');
 
@@ -168,7 +308,7 @@
       return row(esc(String(q.renter_name || '?').trim().charAt(0).toUpperCase()), q.renter_name || t('Renter'),
         esc([q.listing_name || q.listing_ref, t('{time} ago', { time: since(q.created_at) })].filter(Boolean).join(' · ')) + (q.message ? '<em>' + esc(q.message) + '</em>' : ''),
         (ours ? '<a class="btn btn-primary btn-sm" href="/messages/' + esc(q.id) + '" data-link>' + esc(t('Reply')) + '</a>' : '<a class="btn btn-ghost btn-sm" href="/messages/' + esc(q.id) + '" data-link>' + esc(t('Read')) + '</a>'),
-        ours ? '<span class="aq-flag late">' + esc(t('Team answers')) + '</span>' : '');
+        ours ? '<span class="aq-flag late ours">' + esc(t('Team answers')) + '</span>' : '');
     }).join('');
 
     // 3. Contact-page messages still open.
@@ -450,7 +590,7 @@
             (l.status === 'live' || l.status === 'paused' ? missingLine(l) + walksLine(l) : '') + '</td>' +
           '<td class="tbl-num">' + (l.status === 'live' || l.status === 'paused' ? '<b>' + ((v && v.views) || 0) + '</b><small>' + esc(t('{n} saves', { n: (v && v.saves) || 0 })) + '</small>' : '<span class="tbl-none">–</span>') + '</td>' +
           '<td class="tbl-plan">' + planCell(l, !!idOk[l.owner_id]) + '</td>' +
-          '<td class="tbl-act">' + (l.status === 'review' ? '<a class="btn btn-primary btn-sm" href="' + esc(location.pathname) + '?tab=review" data-adm-go data-link>' + esc(t('Review')) + '</a>' :
+          '<td class="tbl-act">' + (l.status === 'review' ? '<a class="btn btn-primary btn-sm" href="' + esc(location.pathname) + '?tab=review" data-review-id="' + esc(l.id) + '" data-adm-go data-link>' + esc(t('Review')) + '</a>' :
             l.status === 'live' ? '<a class="btn btn-ghost btn-sm" href="/room/' + l.id + '" data-link>' + esc(t('View')) + '</a><button type="button" class="btn-link" data-unpublish>' + esc(t('Take down')) + '</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="host-empty-line">' + esc(t('No listings in this group.')) + '</p>');
   }
@@ -600,6 +740,10 @@
       var to = a.getAttribute('href');
       if (to !== location.pathname + location.search) history.pushState(null, '', to);
       paint(host, data); window.scrollTo(0, 0);
+      if(a.dataset.reviewId){
+        var card=Array.from(host.querySelectorAll('.rvc')).find(function(c){return c.dataset.id===a.dataset.reviewId;});
+        if(card){card.tabIndex=-1;card.focus({preventScroll:true});if(card.previousElementSibling)card.scrollIntoView({block:'start'});}
+      }
     }, true);
     // Search: hides the cards and rows on this page that do not contain the words typed.
     host.addEventListener('input', function (e) {

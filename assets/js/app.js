@@ -290,6 +290,7 @@
       '</div>' +
       (view === 'browse' ? renderChips(n) : '');
     bindHeader();
+    if (window.AdminView && AdminView.header) AdminView.header();   // the admin's page finder, only while the admin is open
   }
 
   function searchHtml() {

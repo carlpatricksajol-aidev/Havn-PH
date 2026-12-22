@@ -1,0 +1,179 @@
+/* ECStay — the admin desk (Carl's own redesign, 23 Dec 2026, ECStay-admin-redesign.html). admin.js adds this file when the
+   admin opens, so nobody else downloads it. His rules first, as he wrote them; what the real site needed is at the end. */
+body:has(.adm){--paper:#f5f7f6;--ink:#172e28;--border:#e1e8e4;--text:#172e28;--muted:#5a6f68;--evergreen:#13493d;background:#f5f7f6}
+body:has(.adm) .site-header{background:#fff;border-bottom:1px solid #e1e8e4;box-shadow:none}
+body:has(.adm) .hdr{height:68px;min-height:0;display:flex;align-items:center;gap:20px;padding:0 26px;max-width:none}
+body:has(.adm) :is(.hdr-find,.hdr-link,.signin-link,#bottom-nav){display:none!important}
+body:has(.adm) .hdr .logo{margin-right:0;min-width:190px}
+body:has(.adm) .hdr-actions{margin-left:auto}
+body:has(.adm) .hdr-actions:after{content:'AD';display:grid;place-items:center;background:#d5efdf;border-radius:50%;width:38px;height:38px;font-size:13px;font-weight:750;color:#154c3c}
+.desk-jump{display:none}
+body:has(.adm) .desk-jump{background:#f5f7f6;display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid #e3e9e6;border-radius:12px;color:#54675f;min-width:310px;font-size:14px}
+.desk-jump kbd{margin-left:auto;font:600 11px Arial;border:1px solid #dde4df;background:#fff;padding:4px;border-radius:5px}
+.desk-jump svg,.desk-start svg,.desk-palette svg{width:18px;height:18px}
+#main .adm{background:#f5f7f6;color:#182e29;--shadow-card:none;--cream:#f5f7f6;--font-serif:var(--f-disp)}
+#main .adm-nav{background:#fff;border-right:1px solid #e1e8e4;padding:24px 14px 18px}
+#main .adm-nav .kh-brand{color:#687e75;text-transform:uppercase;font:700 11px/24px Figtree,sans-serif;letter-spacing:.11em;padding-left:14px}
+#main .adm-nav .nav-tog{background:#edf3ef;color:#315448}
+#main .adm-tabs{gap:5px}
+#main .adm-tabs a{color:#40584f;font-weight:600;border-radius:12px;min-height:44px;font-size:15px}
+#main .adm-tabs a:hover{background:#eaf3ee;color:#153b32}
+#main .adm-tabs a[aria-current]{background:#13493d;color:white}
+#main .adm-tabs i{background:#e6f2eb;color:#1a5546;font-size:12px;padding:2px 7px}
+#main .adm-tabs a[aria-current] i{background:#cdf6ab;color:#133f32}
+#main .adm-nav .kh-nav-foot{border-color:#e2e9e4;color:#54675f}
+#main .adm-nav .kh-nav-foot *{color:#435d53}
+#main .adm-page{background:transparent;padding:32px clamp(20px,3vw,58px) 70px;max-width:1720px;margin:0 auto;min-width:0}
+#main .adm-head{align-items:center;gap:16px}
+#main .adm h1{font:750 36px/1.1 Figtree,Arial,sans-serif;letter-spacing:-.048em;color:#112d25}
+#main .adm-sub{font-size:15px;color:#5a6f68;margin-top:7px}
+.desk-start,.adm .btn-primary{background:#13493d;color:white;border-radius:10px}
+.desk-start{display:inline-flex;align-items:center;justify-content:center;gap:14px;text-decoration:none;font-size:14px;font-weight:650;padding:13px 18px}
+.desk-start:hover{background:#0a332a}
+#main .adm-body{margin-top:24px}
+#main .adm :is(.kcard,.rvc,.lr-wrap,.tbl-wrap,.msg,.kn){background:#fff;border:1px solid #dfe7e2;border-radius:18px;box-shadow:0 2px 4px #172c2403}
+#main .adm .kn-row{gap:14px}
+#main .adm .kn{padding:18px;gap:14px;align-items:center}
+#main .adm .kn-ic{width:40px;height:40px;flex:none;border-radius:12px;background:#dbf2e6;color:#1c624d}
+#main .adm .kn-row li:first-child .kn-ic{background:#ffeac7;color:#93531c}
+#main .adm .kn-row li:nth-child(2) .kn-ic{background:#e5ebff;color:#405798}
+#main .adm .kn-row li:last-child .kn-ic{background:#eee8fb;color:#714f9c}
+#main .adm .kn-b{display:flex;flex-direction:column;gap:3px}
+#main .adm .kn-b b{font:750 31px/1.1 Figtree,Arial,sans-serif;letter-spacing:-.04em}
+#main .adm .kn-b span{order:-1;font-size:14px;font-weight:600;color:#42574f;margin:0}
+#main .adm .kn-b small{font-size:13px;color:#63746c;margin:0}
+#main .adm .kn-row li:first-child .kn-b small{color:#a14b2a}
+#main .adm .adm-cols{gap:22px;margin-top:24px}
+#main .adm .kh-col{gap:18px;min-width:0}
+#main .adm[data-section=today] .kh-col:first-child{background:white;border-radius:20px;border:1px solid #dfe7e2;gap:0;align-self:start;overflow:hidden}
+#main .adm[data-section=today] .kh-col:first-child .kcard{border:none;border-radius:0;padding:20px 24px 8px;box-shadow:none}
+#main .adm .kcard[hidden]{display:none}
+#main .adm .kcard-h h2{font:700 17px/1.3 Figtree,Arial,sans-serif;letter-spacing:-.02em}
+#main .adm .kcard-h{margin-bottom:6px}
+#main .adm .aq{gap:12px;padding:14px 0}
+#main .adm .aq-pic{width:44px;height:44px;border-radius:12px;background:#ebf2ed;color:#215844}
+#main .adm .aq-b b{font-size:15px}
+#main .adm .aq-b small{color:#61746c;font-size:13px}
+#main .adm .aq-flag{background:#eef3ef;color:#436255;border-radius:7px}
+#main .adm .aq-flag.late,.desk-queue>b{background:#ffebe5;color:#a03d25}
+#main .adm .btn{border-radius:10px}
+#main .adm .count{background:#edf2ef;color:#43594d}
+.desk-queue,.desk-filter,.desk-chart header,.desk-chart footer{display:flex;align-items:center;justify-content:space-between}
+.desk-queue{padding:22px 24px 14px}
+#main .desk-queue h2{font:750 23px Figtree,sans-serif;letter-spacing:-.035em}
+.desk-queue h2 span{color:#648075;font-size:17px;margin-left:4px}
+.desk-queue>b{font-size:13px;border-radius:20px;padding:6px 11px}
+.desk-filter{justify-content:flex-start;gap:6px;padding:0 22px 16px;overflow:auto;border-bottom:1px solid #e6ece9}
+.desk-filter button{padding:9px 13px;border-radius:10px;color:#53665e;font:600 14px Figtree,Arial,sans-serif;white-space:nowrap}
+.desk-filter button:hover{background:#f0f5f2}
+.desk-filter button[aria-pressed=true]{background:#e1f3e9;color:#114936}
+.desk-chart{padding:22px 24px;border-radius:20px;background:linear-gradient(115deg,#0b392f,#155648);color:white}
+#main .desk-chart h2{font:650 17px Figtree,sans-serif;color:white}
+.desk-chart select{color:white;border:1px solid #ffffff47;background:#184e40;padding:6px;border-radius:9px;font-size:13px}
+.desk-chart strong{display:inline-block;font:700 36px Figtree,sans-serif;letter-spacing:-.035em;margin:8px 12px 0 0}
+.day-info,.desk-chart footer{font-size:13px;color:#cce6db}
+.daily-bars{display:flex;height:94px;margin:12px 0 8px;background:repeating-linear-gradient(#ffffff17 0 1px,transparent 1px 30px)}
+.daily-bars button{display:flex;align-items:end;justify-content:center;flex:1;min-width:0;padding:0;height:100%}
+.daily-bars i{background:#79c3a7;display:block;width:100%;max-width:32px;border-radius:5px 5px 1px 1px;transform-origin:bottom}
+.daily-bars button:is(:last-child,:hover,:focus) i{background:#cff8a4}
+#main .adm .tbl th,#main .adm .lr-h{background:#edf3f0;color:#355449;font-weight:700}
+#main .adm .tbl td{padding-block:16px}
+#main .adm .tbl tr:hover td{background:#f5faf6}
+#main .adm .lead.lr{background:white;border-left:3px solid var(--lead-accent,#89bba6)}
+#main .adm .lr-note{background:#f7f9f7}
+#main .adm .rvc-side{background:#f0f6f2;border-radius:14px}
+#main .adm .rvc h2{font:700 26px Figtree,sans-serif;letter-spacing:-.035em}
+#main .adm .av rect,.adm .ab-bar i{fill:#207360;background:#207360}
+.desk-palette{margin:12vh auto auto;border:0;width:min(480px,92vw);background:white;border-radius:20px;padding:14px;color:#17372e;box-shadow:0 24px 90px #081c1844}
+.desk-palette::backdrop{background:#09181566;backdrop-filter:blur(5px)}
+.desk-palette div,.desk-palette section button{display:flex;gap:12px;align-items:center;padding:12px}
+.desk-palette input{min-width:0;flex:1;border:none;font-size:17px}
+.desk-palette section button{width:100%;border-radius:10px}
+.desk-palette .chosen,.desk-palette section button:hover{background:#e6f4eb}
+.desk-palette div button{font-size:25px}
+@media(min-width:1024px){
+#main .adm:not(.nav-min) .adm-nav{width:238px}
+#main .adm-nav{height:calc(100dvh - 68px);top:68px;overflow:auto}
+#main .adm[data-section=today] .adm-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(310px,1fr)}
+}
+@media(max-width:1200px){
+#main .adm .kn{padding:14px;gap:8px}
+#main .adm .kn-ic{width:30px;height:30px}
+#main .adm .aq{flex-wrap:wrap}
+}
+@media(max-width:1023px){
+#main .adm-nav{padding:8px 14px;top:60px}
+#main .adm-tabs a{padding-inline:12px}
+body:has(.adm) .hdr{height:60px;padding:0 16px;gap:10px}
+body:has(.adm) .hdr .logo{min-width:0}
+body:has(.adm) .desk-jump{margin-left:auto;min-width:40px;padding:10px}
+body:has(.adm) .hdr-actions{margin:0}
+.desk-jump span,.desk-jump kbd,body:has(.adm) .hdr-actions:after{display:none}
+#main .adm-page{padding:24px 15px 65px;width:100%}
+#main .adm .adm-head{display:flex;flex-wrap:wrap;justify-content:space-between}
+#main .adm h1{font-size:30px}
+#main .adm .adm-cols{display:flex;flex-direction:column}
+#main .adm .kh-col{width:100%}
+}
+@media(max-width:700px){
+#main .adm .kn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#main .adm .kn{padding:13px;position:relative}
+#main .adm .kn-ic{position:absolute;right:9px;top:10px;width:24px;height:24px;border-radius:7px}
+#main .adm .kn-ic svg{width:15px;height:15px}
+#main .adm .kn-b span{padding-right:20px;font-size:13px}
+#main .adm .kn-b b{font-size:25px}
+#main .adm[data-section=today] .kh-col:first-child .kcard,.desk-queue,.desk-filter{padding-inline:14px}
+.desk-start{padding:10px 12px}
+#main .adm .aq{gap:8px}
+#main .adm .aq-b{min-width:130px}
+}
+@media(prefers-reduced-motion:no-preference){
+#main .adm-body,.desk-palette[open]{animation:desk-in .24s cubic-bezier(.2,.75,.3,1)}
+.daily-bars i,.adm .av rect{animation:desk-rise .42s ease-out both;transform-box:fill-box;transform-origin:bottom}
+#main .adm :is(a,button,.kn){transition:background-color .17s,color .17s,transform .17s,box-shadow .17s}
+#main .adm a.kn:hover{transform:translateY(-3px);box-shadow:0 8px 22px #183d3010}
+#main .adm button:active{transform:scale(.97)}
+@keyframes desk-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes desk-rise{from{transform:scaleY(0)}}
+}
+.adm .rvc{scroll-margin-top:95px}
+@media(max-width:1023px){.adm .rvc{scroll-margin-top:140px}}
+#main .adm[data-section=today] .adm-cols .kh-col:first-child > [hidden]{display:none!important}
+
+/* ---- Fitted to the real site ---- */
+/* The green circle at the top right is the real account button here (his copy had no signed-in person, so it drew "AD"). */
+body:has(.adm) .hdr-actions:has(.acct):after{content:none}
+body:has(.adm) .hdr-actions{gap:12px}
+body:has(.adm) .hdr-actions .acct{order:2}
+body:has(.adm) .acct-btn{min-height:44px;padding:3px;border-color:transparent;background:none}
+body:has(.adm) .acct-btn[aria-expanded=true]{border-color:#c9d8d0}
+body:has(.adm) :is(.acct-lbl,.acct-btn .acct-chev){display:none}
+body:has(.adm) .acct-av{width:38px;height:38px;background:#d5efdf;color:#154c3c;font:750 15px/1 Figtree,Arial,sans-serif}
+/* Red under a number means late, so only on Today's first tile (Insights says "last 30 days" there). */
+#main .adm:not([data-section=today]) .kn-row li:first-child .kn-b small{color:#63746c}
+/* A long name or number stays inside its card in the narrow column. */
+#main .adm .aq-b{min-width:0;overflow-wrap:anywhere}
+#main .adm .kh-col:last-child .aq-call{padding-inline:0}
+/* Number boxes in one row share a height, and the last list of the work queue keeps clear of the card's edge. */
+#main .adm .kn-row li{display:flex}
+#main .adm .kn-row .kn{flex:1;min-width:0}
+#main .adm[data-section=today] .kh-col:first-child .kcard:last-child{padding-bottom:20px}
+@media(min-width:1024px) and (max-width:1300px){
+  /* A small laptop: in the narrow column the number to call goes under the name, so names are not cut. */
+  #main .adm .kh-col:last-child .aq{flex-wrap:wrap}
+  #main .adm .kh-col:last-child .aq-b{flex:1 1 calc(100% - 60px)}
+  #main .adm .kh-col:last-child .aq-act{margin-left:56px}
+}
+@media(max-width:767px){
+  /* Phone rows: the state on the left under the name, the button at the right edge. */
+  #main .adm .aq-act{margin-left:52px}
+  #main .adm .aq-act .btn{margin-left:0}
+  #main .adm .aq .aq-flag{margin-left:52px}
+  #main .adm .rvc-h .aq-flag{margin-left:0}
+  #main .adm .aq .aq-flag + .aq-act{margin-left:auto}
+  #main .adm .aq-b{flex:1 1 calc(100% - 60px)}
+}
+@media(max-width:700px){
+  /* The label keeps clear of the small icon in the corner. */
+  #main .adm .kn-b span{padding-right:26px}
+}
