@@ -1,11 +1,13 @@
-/* ECStay — admin workspace (private address, admins only, real accounts):
- *   Today     the team's work for the day: listings to review (1 day promised), new leads, open messages, plans
- *             ending, Keepers who stopped half way, newest sign-ups
- *   Leads     every renter message as a card on a board: New → Contacted → Viewing set → Moved in → Closed
- *   Listings  every listing with its Keeper and status; approve or send back from here; what a live place has not
- *             answered yet; once the ratings are on, the rating comments, each with Hide / Show again
- *   People    everyone who signed up: Keepers (with listing counts) and renters (with messages sent)
- *   Messages  contact-form messages; reply by email, mark done
+/* ECStay — admin workspace (private address, admins only, real accounts), Carl's Room Desk design (24 Dec 2026):
+ *   Room desk (today)    every place sent to us, live or sent back, one at a time: its photos and the next thing to do
+ *   Overview (pulse)     what waits for the team, the last 30 days of visits, searches and inquiries, how live rooms do
+ *   Featured rooms       a lineup to try out in this browser; the site itself features every room on Premium
+ *   Listing reviews, ID checks   one card at a time: approve, or send back with a note
+ *   Inquiries (leads)    every renter message on a board: New → Contacted → Viewing set → Moved in → Closed
+ *   Listings             every listing with its Keeper, status and plan; the rating comments, each with Hide / Show again
+ *   People               everyone who signed up: Keepers (with listing counts) and renters (with messages sent)
+ *   Messages             two inboxes, the contact page's and the Keepers' (plan orders, the pop-up); reply by email, mark done
+ *   Insights             visits, searches, most opened listings, and the Clarity summary
  * Data comes from accounts.js (ECS.adminData, ECS.setLead, ECS.setContact, ECS.review). */
 (function () {
   var AV = (window.AdminView = {});
@@ -20,7 +22,7 @@
   var PART = { room: 'Room', bed: 'Bed', cr: 'CR', kitchen: 'Kitchen', common: 'Common area', outside: 'Outside and gate', street: 'Street' };
   function esc(s) { return H.esc(s); }
   function day(d) { return d ? new Date(d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : ''; }
-  function tab() { var x = new URLSearchParams(location.search).get('tab'); return /^(today|review|checks|leads|listings|people|messages|insights)$/.test(x) ? x : 'today'; }
+  function tab() { var x = new URLSearchParams(location.search).get('tab'); return /^(today|pulse|featured|review|checks|leads|listings|people|messages|insights)$/.test(x) ? x : 'today'; }
 
   // The data is kept between visits to this page, so going from tab to tab (or back to Admin) shows at once; it is then
   // read again quietly and the page repaints only if something changed.
@@ -67,132 +69,368 @@
   }
   function hoursSince(d) { return (Date.now() - new Date(d).getTime()) / 36e5; }
 
-  /* ---- The desk (Carl's own redesign, 23 Dec 2026, ECStay-admin-redesign.html): page finder in the header (Ctrl K), and on
-   * Today the work queue with its filter, the visits chart and one button to the next job. Runs after every paint. ---- */
-  var priorTab;
-  function rememberAdmin(host){
-    var old=host.querySelector('.adm-tabs [aria-current]');
-    priorTab=old && old.offsetTop;
-  }
-  function desk(host,d,nav,cur,here){
-    var q=function(sel){return host.querySelector(sel);};
-    var root=q('.adm'), head=q('.adm-head'), aside=q('.adm-nav');
-    root.dataset.section=cur;
-    var tl=window.HAVN_I18N && HAVN_I18N.get()==='tl';
-    function tr(a,b){return tl?b:a;}
-    var motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var active=q('.adm-tabs [aria-current]');
-    if(active){
-      if(innerWidth<1024)active.parentNode.scrollLeft=active.offsetLeft-20;
-      else if(motion && priorTab!=null && priorTab!==active.offsetTop){
-        active.animate([{backgroundColor:'#12493d22',transform:'translateX(-5px)'},{backgroundColor:'#13493d',transform:'none'}],{duration:210,easing:'ease-out'});
+  /* ---- The desk (Carl's own Room Desk, 24 Dec 2026, ECStay-Room-Desk.html). desk() runs after every paint: it puts the
+   * four links, the page finder (Ctrl K), the support inbox and the menu in the header, then hands over to the page that is
+   * open. Room desk, Overview, Featured rooms and Messages are drawn here; the other pages come from paint(). ---- */
+  function tl() { return !!(window.HAVN_I18N && HAVN_I18N.get() === 'tl'); }
+  function tr(en, fil) { return tl() ? fil : en; }
+  function still() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function enter(el, from, ms) { if (el && !still()) el.animate([from, { opacity: 1, transform: 'none' }], { duration: ms, easing: 'ease-out' }); }
+  function stroke(p, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 18) + '" height="' + (size || 18) + '" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="' + p + '"/></svg>'; }
+  // Drawn here, not taken from the page's icon sheet: the "page not found" shell, which serves this address, carries an older one.
+  var STAR = '<svg class="i" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.4 7 1-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 7-1Z"/></svg>';
+  var ARROW = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  function goTo(id, inner, cls, more) { return '<a data-adm-go data-link class="' + (cls || '') + '" href="' + esc(location.pathname) + '?tab=' + id + '"' + (more || '') + '>' + inner + '</a>'; }
+  function src(p) { return p && (p.url || p); }
+  function pic(l, i, lazy) { var s = src((l.photos || [])[i]); return s ? '<img src="' + esc(s) + '" alt=""' + (lazy ? ' loading="lazy"' : '') + '>' : '<span class="s-none">' + H.icon('home') + '</span>'; }
+  function named(l) { return l.name || t('Untitled listing'); }
+  function sentAt(l) { return l.submitted_at || l.updated_at; }
+  function pesos(l, per) { var n = ECS.priceFrom(l); return n ? H.peso(n) + (per || '') : tr('No price yet', 'Wala pang presyo'); }
+  function dayKey(ms) { return new Date(ms + 288e5).toISOString().slice(0, 10); }   // the day in Davao
+
+  var deskNow = null;   // what the keyboard shortcuts act on: the page on screen now
+  document.addEventListener('keydown', function (e) {
+    var k = deskNow; if (!k || !k.root.isConnected) return;
+    var open = document.querySelector('dialog[open],.dlg');
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { if (!open) { e.preventDefault(); k.find(); } return; }
+    if (e.key === 'Escape' && k.root.classList.contains('opened')) { k.menu(false); return; }
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && k.step && !open && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+        !k.root.classList.contains('opened') && !(e.target.closest && e.target.closest('input,textarea,select'))) { e.preventDefault(); k.step(e.key === 'ArrowRight' ? 1 : -1); }
+  });
+
+  function desk(host, d, nav, cur) {
+    var root = host.querySelector('.adm'), head = root.querySelector('.adm-head'), body = root.querySelector('.adm-body'), aside = root.querySelector('.adm-nav');
+    var links = Array.from(aside.querySelectorAll('.adm-tabs a'));
+    root.dataset.section = cur;
+    var here = deskNow = { root: root };
+
+    // The menu: a drawer on the right
+    [[0, tr('Workspace', 'Trabaho')], [3, tr('Operations', 'Operasyon')], [7, tr('Community', 'Mga tao')]].forEach(function (x) { links[x[0]].insertAdjacentHTML('beforebegin', '<small>' + esc(x[1]) + '</small>'); });
+    aside.insertAdjacentHTML('afterend', '<button type="button" class="m-scrim" tabindex="-1" aria-label="' + esc(tr('Close menu', 'Isara ang menu')) + '"></button>');
+    here.menu = function (on) {
+      root.classList.toggle('opened', on);
+      var m = document.querySelector('.site-header .m-menu'); if (m) m.setAttribute('aria-expanded', on);
+      var to = on ? aside.querySelector('[aria-current]') : m; if (to) to.focus({ preventScroll: true });
+    };
+    root.querySelector('.m-scrim').onclick = function () { here.menu(false); };
+
+    // The page finder
+    here.find = function () {
+      var label = tr('Find an admin page', 'Maghanap ng pahina'), dlg = document.createElement('dialog'), pos = 0;
+      dlg.className = 'desk-palette'; dlg.setAttribute('aria-label', label);
+      dlg.innerHTML = '<div>' + H.icon('search') + '<input autofocus type="search" aria-label="' + esc(label) + '" placeholder="' + esc(label) + '"><button type="button" aria-label="' + esc(t('Close')) + '">&times;</button></div><section></section>';
+      document.body.append(dlg);
+      var input = dlg.querySelector('input'), box = dlg.querySelector('section');
+      function mark() { Array.from(box.children).forEach(function (b, i) { b.classList.toggle('chosen', i === pos); }); }
+      function draw() {
+        pos = 0; box.innerHTML = '';
+        nav.forEach(function (x, i) {
+          if (x[2].toLowerCase().indexOf(input.value.trim().toLowerCase()) < 0) return;
+          var b = document.createElement('button'); b.type = 'button';
+          b.innerHTML = (x[0] === 'featured' ? STAR : H.icon(x[1])) + esc(x[2]);
+          b.onclick = function () { dlg.close(); links[i].click(); };
+          box.append(b);
+        });
+        if (!box.children.length) box.textContent = tr('No matching pages', 'Walang tugmang pahina');
+        mark();
       }
-    }
-    // app.js draws the header again when the sign-in or the rooms arrive, and calls this so the page finder stays.
-    AV.header=function(){
-      var header=document.querySelector('.site-header .hdr');
-      if(!header||!host.contains(root))return;
-      var old=header.querySelector('.desk-jump');
-      if(old)old.remove();
-      var jump=document.createElement('button');
-      jump.className='desk-jump';
-      jump.innerHTML=H.icon('search')+'<span>'+tr('Find an admin page','Maghanap ng pahina')+'</span><kbd>Ctrl K</kbd>';
-      jump.setAttribute('aria-label',tr('Find an admin page','Maghanap ng pahina'));
-      header.insertBefore(jump,header.querySelector('.hdr-actions'));
-      jump.onclick=function(){
-        var dlg=document.createElement('dialog');
-        dlg.className='desk-palette';
-        dlg.setAttribute('aria-label',jump.getAttribute('aria-label'));
-        dlg.innerHTML='<div>'+H.icon('search')+'<input autofocus type="search" aria-label="Search" placeholder="'+jump.getAttribute('aria-label')+'"><button aria-label="Close">&times;</button></div><section></section>';
-        document.body.append(dlg);
-        var input=dlg.querySelector('input'),box=dlg.querySelector('section'),pos=0;
-        function focusRow(){
-          Array.from(box.children).forEach(function(b,i){b.classList.toggle('chosen',i===pos);});
-        }
-        function draw(){
-          pos=0;box.innerHTML='';
-          nav.forEach(function(entry,i){
-            if(!t(entry[2]).toLowerCase().includes(input.value.trim().toLowerCase()))return;
-            var b=document.createElement('button');
-            b.innerHTML=H.icon(entry[1])+esc(t(entry[2]));
-            b.onclick=function(){dlg.close();host.querySelectorAll('.adm-tabs a')[i].click();};
-            box.append(b);
-          });
-          if(!box.children.length)box.textContent=tr('No matching pages','Walang tugmang pahina');
-          focusRow();
-        }
-        input.oninput=draw;
-        input.onkeydown=function(e){
-          if(e.key==='Escape'){e.preventDefault();dlg.close();return;}   // one Esc closes it, even with words typed
-          var n=box.children.length;if(!n)return;
-          if(e.key==='Enter')box.children[pos].click();
-          if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();pos=(pos+n+(e.key==='ArrowDown'?1:-1))%n;focusRow();}
-        };
-        dlg.querySelector('button').onclick=function(){dlg.close();};
-        dlg.onclose=function(){dlg.remove();};draw();dlg.showModal();
+      input.oninput = draw;
+      input.onkeydown = function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); dlg.close(); return; }   // one Esc closes it, even with words typed
+        var n = box.children.length; if (!n) return;
+        if (e.key === 'Enter') box.children[pos].click();
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pos = (pos + n + (e.key === 'ArrowDown' ? 1 : -1)) % n; mark(); }
       };
+      dlg.querySelector('button').onclick = function () { dlg.close(); };
+      dlg.onclose = function () { dlg.remove(); }; draw(); dlg.showModal();
+    };
+
+    // app.js draws the header again when the sign-in or the rooms arrive, and calls this so the desk's own parts stay.
+    AV.header = function () {
+      var hdr = document.querySelector('.site-header .hdr'); if (!hdr || !host.contains(root)) return;
+      hdr.querySelectorAll('.s-links,.s-inbox,.desk-jump,.m-menu').forEach(function (x) { x.remove(); });
+      var btn = function (cls, html, label, act) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; if (label) b.setAttribute('aria-label', label); b.onclick = act; return b; };
+      var bar = document.createElement('nav'); bar.className = 's-links'; bar.setAttribute('aria-label', tr('Main pages', 'Mga pangunahing pahina'));
+      [['today', nav[0][2]], ['featured', t('Featured')], ['leads', nav[6][2]], ['pulse', nav[9][2]]].forEach(function (x) {
+        var i = nav.findIndex(function (n) { return n[0] === x[0]; }), b = btn('', esc(x[1]), '', function () { links[i].click(); });
+        if (x[0] === cur) b.setAttribute('aria-current', 'page');
+        bar.append(b);
+      });
+      var open = nav[8][3];
+      var menu = btn('m-menu', H.icon('grid') + '<span>' + esc(tr('Menu', 'Menu')) + '</span>', tr('Menu', 'Menu'), function () { here.menu(!root.classList.contains('opened')); });
+      menu.setAttribute('aria-expanded', root.classList.contains('opened'));
+      hdr.append(bar, btn('desk-jump', H.icon('search'), tr('Find an admin page', 'Maghanap ng pahina') + ' (Ctrl K)', function () { here.find(); }),
+        btn('s-inbox', H.icon('message') + (open ? '<sup>' + open + '</sup>' : ''), tr('Support messages', 'Mga mensahe sa team') + (open ? ': ' + open : ''), function () { links[8].click(); }), menu);
     };
     AV.header();
-    if(!document.__deskKey){
-      document.__deskKey=true;
-      document.addEventListener('keydown',function(e){
-        var j=document.querySelector('.desk-jump');
-        if(j&&j.offsetWidth&&!document.querySelector('dialog[open],.dlg')&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();j.click();}
-      });
+
+    if (cur === 'today') roomDesk(body, d, here);
+    else if (cur === 'pulse') overview(head, body, d, nav);
+    else if (cur === 'featured') featuredRooms(body, d);
+    else if (cur === 'messages') mailbox(host, head, body, d);
+    else if (cur === 'leads') leadBoard(head, body);
+    else if (cur === 'review' || cur === 'checks') caseStrip(body);
+  }
+
+  /* ---- Room desk: one listing at a time, big, with its photos and the one thing to do next; the rest on a shelf below. ---- */
+  function roomDesk(body, d, here) {
+    var ORDER = ['review', 'live', 'changes'];
+    var all = d.listings.filter(function (l) { return ORDER.indexOf(l.status) >= 0; }).sort(function (a, b) { return ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || new Date(sentAt(a)) - new Date(sentAt(b)); });
+    if (!all.length) {
+      body.innerHTML = '<div class="s-screen s-empty"><h1>' + esc(tr('No rooms on the desk yet', 'Wala pang kwarto rito')) + '</h1><p>' + esc(tr('A listing shows here once a Keeper sends it for review.', 'Lalabas dito ang listing kapag ipinadala na ito ng Keeper para suriin.')) + '</p>' + goTo('listings', esc(tr('Manage listings', 'Ayusin ang mga listing')) + H.icon('arrow-right'), 's-cta') + '</div>';
+      return;
     }
-    if(cur!=='today')return;
-    var now=new Date();
-    var fmt=function(date,opts){return date.toLocaleDateString(tl?'fil-PH':'en-US',Object.assign({timeZone:'Asia/Manila'},opts));};
-    head.querySelector('h1').textContent=tr('Overview','Pangkalahatan');
-    head.querySelector('.adm-sub').textContent=fmt(now,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'  ·  '+tr('Davao City','Lungsod ng Davao');
-    var next=nav.slice(1).find(function(x){return x[3]>0;});
-    if(next)head.insertAdjacentHTML('beforeend','<a data-link data-adm-go class="desk-start" href="'+esc(here)+'?tab='+next[0]+'">'+(next[0]==='review'?tr('Review listings','Suriin ang mga listing'):esc(t(next[2])))+H.icon('arrow-right')+'</a>');
-    var left=q('.adm-cols .kh-col'),right=left.nextElementSibling;
-    var groups=Array.from(left.children);
-    var switcher=document.createElement('div');switcher.className='desk-filter';
-    var labels=[tr('All tasks','Lahat'),t('Review'),t('ID checks'),t('Leads'),t('Messages')];
-    var mapping=[0,1];if(nav[2][3])mapping.push(2);mapping.push(3);if(nav[6][3])mapping.push(4);
-    mapping.forEach(function(k,i){
-      var b=document.createElement('button');b.textContent=labels[k];
-      b.setAttribute('aria-pressed',!i);
-      b.onclick=function(){
-        Array.from(switcher.children).forEach(function(a){a.setAttribute('aria-pressed',a===b);});
-        groups.forEach(function(group,j){
-          group.hidden=!!i&&j!==i-1;
-          if(!group.hidden&&motion)group.animate([{opacity:.45,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:190});
-        });
-      };switcher.append(b);
+    var rooms = all, idx = 0, shot = 0, filter = 'all';
+    var late = function (l) { return l.status === 'review' && hoursSince(sentAt(l)) >= 24; };
+    var status = function (l) { return l.status === 'live' ? tr('Live', 'Live') : l.status === 'changes' ? tr('Changes requested', 'May pinapaayos') : late(l) ? tr('Overdue', 'Lampas sa oras') : tr('In review', 'Sinusuri'); };
+    var dot = function (l) { return '<i class="s-dot ' + (late(l) ? 'urgent' : l.status) + '"></i>'; };
+    body.innerHTML = '<div class="s-screen"><section class="s-stage"></section><section class="s-shelf"><div class="s-toolbar"><h2>' + esc(tr('Room desk', 'Mesa ng mga kwarto')) + '</h2><div class="s-filters"></div>' +
+      '<div class="s-arrows"><button type="button" aria-label="' + esc(tr('Previous listing', 'Naunang listing')) + '">' + ARROW + '</button><button type="button" aria-label="' + esc(tr('Next listing', 'Susunod na listing')) + '">' + ARROW + '</button></div></div><div class="s-rail"></div></section></div>';
+    var stage = body.querySelector('.s-stage'), rail = body.querySelector('.s-rail'), chips = body.querySelector('.s-filters'), arrows = Array.from(body.querySelectorAll('.s-arrows button'));
+    [['all', tr('All rooms', 'Lahat')], ['review', tr('Review', 'Susuriin')], ['live', tr('Live', 'Live')], ['changes', tr('Sent back', 'Ibinalik')]].forEach(function (x) {
+      var list = all.filter(function (l) { return x[0] === 'all' || l.status === x[0]; }); if (!list.length) return;
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.filter = x[0]; b.innerHTML = esc(x[1]) + ' <span>' + list.length + '</span>';
+      b.onclick = function () { rooms = list; filter = x[0]; show(0); }; chips.append(b);
     });
-    left.prepend(switcher);
-    var late=left.querySelectorAll('.aq-flag.late:not(.ours)').length;
-    var banner=document.createElement('div');banner.className='desk-queue';
-    banner.innerHTML='<h2>'+tr('Work queue','Mga gawain')+' <span>'+nav[0][3]+'</span></h2>'+(late?'<b>'+late+' '+tr('overdue','lampas sa oras')+'</b>':'');
-    left.prepend(banner);
-    var chart=document.createElement('section');chart.className='desk-chart';
-    chart.innerHTML='<header><h2>'+esc(t('Visits to the site'))+'</h2><select aria-label="Period"><option value="7">'+tr('7 days','7 araw')+'</option><option value="30">'+tr('30 days','30 araw')+'</option></select></header><strong></strong><span class="day-info"></span><div class="daily-bars"></div><footer></footer>';
-    right.prepend(chart);
-    var picker=chart.querySelector('select');
-    function plot(){
-      var data=(d.insights||{}).site||[],days=[],n=+picker.value;
-      for(var i=n-1;i>=0;i--){
-        var date=new Date(now-i*86400000),iso=new Date(+date+28800000).toISOString().slice(0,10);
-        days.push({label:fmt(date,{month:'short',day:'numeric'}),n:data.reduce(function(sum,x){return (x.kind==='visit'&&String(x.day).slice(0,10)===iso)?sum+Number(x.n):sum;},0)});
-      }
-      var max=Math.max(1,...days.map(function(x){return x.n;}));
-      var info=chart.querySelector('.day-info'),bars=chart.querySelector('.daily-bars');
-      chart.querySelector('strong').textContent=days.reduce(function(a,x){return a+x.n;},0).toLocaleString('en-PH');
-      bars.innerHTML='';bars.style.gap=n===7?'9px':'3px';
-      var reset=function(){info.textContent=tr('Last ','Nakaraang ')+picker.selectedOptions[0].text;};
-      reset();
-      days.forEach(function(x,i){
-        var bar=document.createElement('button');bar.setAttribute('aria-label',x.label+' · '+x.n);
-        bar.innerHTML='<i style="height:'+Math.max(3,100*x.n/max)+'%;animation-delay:'+i*10+'ms"></i>';
-        bar.onfocus=bar.onmouseenter=bar.onclick=function(){info.textContent=x.label+' · '+x.n;};
-        bar.onblur=bar.onmouseleave=reset;bars.append(bar);
-      });
-      chart.querySelector('footer').innerHTML='<span>'+days[0].label+'</span><span>'+days[n-1].label+'</span>';
+
+    function setShot(n) {
+      var l = rooms[idx], ps = l.photos || [], pane = stage.querySelector('.s-image');
+      if (!ps.length) { pane.innerHTML = pic(l, 0); return; }
+      shot = (n + ps.length) % ps.length; pane.innerHTML = pic(l, shot);
+      if (!still()) pane.firstChild.animate([{ opacity: .4, transform: 'scale(1.035)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 440, easing: 'ease-out' });
+      stage.querySelectorAll('.s-thumbs button').forEach(function (b, i) { b.setAttribute('aria-pressed', shot === i); });
     }
-    picker.onchange=plot;plot();
+    function zoom() {
+      var l = rooms[idx], n = l.photos.length, box = document.createElement('dialog');
+      box.className = 's-zoom'; box.setAttribute('aria-label', named(l)); document.body.append(box);
+      function draw(at) {
+        box.innerHTML = pic(l, shot) + '<div><button type="button" aria-label="' + esc(tr('Previous photo', 'Naunang litrato')) + '">' + ARROW + '</button><span>' + esc(tr('Photo {a} of {b}', 'Litrato {a} sa {b}').replace('{a}', shot + 1).replace('{b}', n)) + '</span><button type="button" aria-label="' + esc(tr('Next photo', 'Susunod na litrato')) + '">' + ARROW + '</button><button type="button">' + esc(t('Close')) + '</button></div>';
+        var b = box.querySelectorAll('button'); b[0].onclick = function () { step(-1, 0); }; b[1].onclick = function () { step(1, 1); }; b[2].onclick = function () { box.close(); };
+        if (at != null) b[at].focus();
+      }
+      function step(by, at) { setShot(shot + by); draw(at); }
+      box.onkeydown = function (e) { if (e.key === 'ArrowLeft') step(-1, 0); if (e.key === 'ArrowRight') step(1, 1); };
+      box.onclick = function (e) { if (e.target === box) box.close(); };
+      box.onclose = function () { box.remove(); }; draw(); box.showModal();
+    }
+    function show(n) {
+      idx = (n + rooms.length) % rooms.length;
+      var l = rooms[idx], k = d.profiles.filter(function (p) { return p.id === l.owner_id; })[0] || {}, ps = l.photos || [], first = (l.rooms || [])[0] || {};
+      var asked = d.inquiries.filter(function (q) { return q.listing_id === l.id; }).length, go = H.icon('arrow-right');
+      var main = l.status === 'review' ? goTo('review', esc(tr('Review listing', 'Suriin ang listing')) + ' ' + go, 's-cta', ' data-review-id="' + esc(l.id) + '"') :
+        l.status === 'live' ? goTo('featured', esc(tr('Manage featured', 'Ayusin ang tampok')) + ' ' + go, 's-cta') : goTo('listings', esc(tr('Manage listings', 'Ayusin ang mga listing')) + ' ' + go, 's-cta');
+      var second = l.status === 'live' ? goTo('leads', esc(tr('Inquiries', 'Mga tanong')), 's-secondary', ' data-room="' + esc(named(l)) + '"') : goTo('listings', esc(tr('All listings', 'Lahat ng listing')), 's-secondary');
+      var info = l.status === 'review' ? t('Waiting {time}', { time: since(sentAt(l)) }) : l.status === 'live' ? (asked === 1 ? tr('1 inquiry', '1 tanong') : tr(asked + ' inquiries', asked + ' tanong')) : tr('Awaiting Keeper', 'Hinihintay ang Keeper');
+      var spec = [l.area, first.type || l.place_type ? t(first.type || l.place_type) : '', l.gender ? H.genderLabel(l.gender) : ''].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
+      stage.innerHTML = '<div class="s-visual"><div class="s-image"></div><span class="s-sample">Davao City</span><div class="s-photos"><div class="s-thumbs">' +
+          (ps.length > 1 ? ps.map(function (p, i) { return '<button type="button" aria-label="' + esc(t('Photo {n}', { n: i + 1 })) + '">' + pic(l, i) + '</button>'; }).join('') : '') + '</div>' +
+          (ps.length ? '<button type="button" class="s-expand" aria-label="' + esc(tr('Full screen photos', 'Buong screen')) + '">' + stroke('M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5', 19) + '</button>' : '') + '</div></div>' +
+        '<div class="s-story"><div class="s-state">' + dot(l) + esc(status(l)) + '<span></span>' + esc(info) + '</div><h1>' + esc(named(l)) + '</h1><div class="s-spec">' + spec + '</div>' +
+          '<div class="s-facts"><div>' + esc(tr('Monthly rent', 'Upa kada buwan')) + '<b>' + esc(pesos(l)) + '</b></div><div>Keeper<b>' + esc(k.full_name || k.email || t('(no name yet)')) + '</b></div></div><div class="s-actions">' + main + second + '</div></div>';
+      enter(stage.querySelector('.s-story'), { opacity: .15, transform: 'translateY(12px)' }, 300);
+      stage.querySelectorAll('.s-thumbs button').forEach(function (b, i) { b.onclick = function () { setShot(i); }; });
+      var full = stage.querySelector('.s-expand'); if (full) full.onclick = zoom;
+      setShot(0);
+      chips.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.filter === filter); });
+      var held = rail.contains(document.activeElement);
+      rail.innerHTML = rooms.map(function (x, i) { return '<button type="button" aria-pressed="' + (i === idx) + '">' + pic(x, 0, true) + '<span><b>' + esc(named(x)) + '</b><small>' + dot(x) + esc(status(x)) + '</small></span></button>'; }).join('');
+      Array.from(rail.children).forEach(function (b, i) { b.onclick = function () { show(i); }; });
+      var now = rail.children[idx]; if (held) now.focus({ preventScroll: true });
+      rail.scrollTo({ left: now.offsetLeft - (rail.clientWidth - now.offsetWidth) / 2, behavior: still() ? 'instant' : 'smooth' });
+      arrows.forEach(function (b) { b.disabled = rooms.length < 2; });
+    }
+    here.step = function (by) { if (rooms.length > 1) show(idx + by); };
+    arrows.forEach(function (b, i) { b.onclick = function () { here.step(i ? 1 : -1); }; });
+    var start = null;   // a swipe on the big photo goes to the next listing; one on the small photos only scrolls them
+    stage.ontouchstart = function (e) { start = e.target.closest('.s-thumbs') ? null : e.touches[0]; };
+    stage.ontouchend = function (e) { var end = e.changedTouches[0]; if (!start) return; var x = end.clientX - start.clientX, y = end.clientY - start.clientY; if (Math.abs(x) > Math.max(55, Math.abs(y) * 1.5)) here.step(x < 0 ? 1 : -1); };
+    show(0);
+  }
+
+  /* ---- The table on Overview and Featured rooms: how each live room did in the last 30 days ---- */
+  function roomTable(d, chosen) {
+    var ins = {}, from = dayKey(Date.now() - 29 * 864e5), now = today();
+    ((d.insights || {}).listings || []).forEach(function (x) { ins[x.listing_id] = x; });
+    var stat = function (l, k) { return Number((ins[l.id] || {})[k] || 0); };
+    var rows = d.listings.filter(function (l) { return l.status === 'live'; }).sort(function (a, b) { return stat(b, 'views') - stat(a, 'views'); }).map(function (l) {
+      var asked = d.inquiries.filter(function (q) { return q.listing_id === l.id && dayKey(Date.parse(q.created_at)) >= from; }).length;
+      var plan = l.plan ? t(l.plan.charAt(0).toUpperCase() + l.plan.slice(1)) + (!l.plan_until || l.plan_until < now ? ' · ' + tr('Ended', 'Tapos na') : '') : t('Free');
+      return '<div class="m-row"><div>' + pic(l, 0, true) + '<span><b>' + esc(named(l)) + '</b><small>' + esc([l.area, pesos(l, tr('/mo', '/buwan'))].filter(Boolean).join(' · ')) + '</small></span></div><span>' + esc(plan) + '</span>' +
+        '<b data-l="' + esc(tr('Views', 'Bukas')) + '">' + stat(l, 'views') + '</b><b data-l="' + esc(tr('Saves', 'Na-save')) + '">' + stat(l, 'saves') + '</b><b data-l="' + esc(tr('Inquiries', 'Mga tanong')) + '">' + asked + '</b>' +
+        (chosen ? '<button type="button" data-add="' + esc(l.id) + '" aria-pressed="' + (chosen.indexOf(l.id) >= 0) + '">' + esc(chosen.indexOf(l.id) >= 0 ? tr('Remove', 'Alisin') : tr('+ Add', '+ Idagdag')) + '</button>' : goTo('leads', esc(tr('Inquiries', 'Mga tanong')) + ' ' + ARROW, 'm-link', ' data-room="' + esc(named(l)) + '"')) + '</div>';
+    }).join('');
+    return '<section class="m-panel m-table"><div class="m-top"><h2>' + esc(chosen ? tr('Choose live listings', 'Pumili ng live na listing') : tr('Live room performance', 'Takbo ng mga live na kwarto')) + '</h2>' + goTo('listings', esc(tr('Manage listings', 'Ayusin ang mga listing')) + ' ' + ARROW, 'm-link') + '</div>' +
+      '<p>' + esc(tr('Last 30 days · All traffic sources', 'Nakaraang 30 araw · Lahat ng pinanggalingan')) + '</p>' + (rows ? '<div class="m-roll"><div class="m-row m-label"><span>' + [tr('Property', 'Lugar'), tr('Keeper plan', 'Plan ng Keeper'), tr('Views', 'Bukas'), tr('Saves', 'Na-save'), tr('Inquiries', 'Mga tanong'), ''].map(esc).join('</span><span>') + '</span></div>' + rows + '</div>' : '<p>' + esc(tr('No live listings yet.', 'Wala pang live na listing.')) + '</p>') + '</section>';
+  }
+
+  /* ---- Featured rooms: a lineup to try out. It stays in this browser: the site itself features every room on Premium. ---- */
+  function featuredRooms(body, d) {
+    var KEY = 'ecstay-sponsored-draft-v1', live = d.listings.filter(function (l) { return l.status === 'live'; });
+    var by = function (id) { return live.filter(function (l) { return l.id === id; })[0]; };
+    var chosen = [].concat(H.store.get(KEY, []) || []).filter(by);
+    function save(again) { H.store.set(KEY, chosen); draw(); var b = body.querySelector(again); if (b) b.focus({ preventScroll: true }); }
+    function draw() {
+      body.innerHTML = '<section class="campaign"' + (live.length ? '' : ' hidden') + '></section><div class="m-plan"><section class="m-panel"><div class="m-top"><h2>' + esc(tr('Featured lineup', 'Pila ng tampok')) + '</h2><small>' + esc(tr('Local draft', 'Draft lang dito')) + '</small></div>' +
+          '<p>' + esc(tr('Try an order here. It stays in this browser: the site itself features every room on Premium.', 'Subukan ang pagkakasunod dito. Nasa browser na ito lang: itinatampok ng site ang lahat ng kwartong naka-Premium.')) + '</p>' +
+          '<div class="lineup">' + (chosen.map(function (id, i) { var l = by(id); return '<div><b>' + (i + 1) + '</b>' + pic(l, 0) + '<b>' + esc(named(l)) + '</b><button type="button" data-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="' + esc(tr('Move up', 'Itaas') + ': ' + named(l)) + '">' + esc(tr('Move up', 'Itaas')) + '</button></div>'; }).join('') || '<p>' + esc(tr('Add a live room below to start your lineup.', 'Magdagdag ng live na kwarto sa ibaba para magsimula.')) + '</p>') + '</div></section>' +
+        '<section class="m-panel calc"><h2>' + esc(tr('Click-through rate', 'Bahagi ng pumindot')) + '</h2><p>' + esc(tr('40% target · Manual estimate', '40% ang target · Sariling tantiya')) + '</p><div><label>' + esc(tr('Impressions', 'Beses nakita')) + '<input type="number" min="1" inputmode="numeric"></label><label>' + esc(tr('Clicks', 'Pindot')) + '<input type="number" min="0" inputmode="numeric"></label></div><strong aria-live="polite">—</strong><p>' + esc(tr('The site does not count taps on featured rooms yet.', 'Hindi pa binibilang ng site ang pindot sa mga tampok na kwarto.')) + '</p></section></div>' + roomTable(d, chosen);
+      body.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { var id = b.dataset.add; chosen = chosen.indexOf(id) >= 0 ? chosen.filter(function (x) { return x !== id; }) : chosen.concat(id); save('[data-add="' + CSS.escape(id) + '"]'); }; });
+      body.querySelectorAll('[data-up]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.up, x = chosen[i]; chosen[i] = chosen[i - 1]; chosen[i - 1] = x; save('[data-up="' + (i - 1 || i) + '"]'); }; });
+      var show = body.querySelector('.campaign'), picks = chosen.map(by);
+      function slide(i) {
+        var l = picks[i] || live[0]; if (!l) return;
+        show.innerHTML = pic(l, 0) + '<div><small>' + esc(picks.length ? tr('Sponsored · Draft position ', 'Sponsored · Puwesto sa draft: ') + (i + 1) : tr('Example placement · No rooms selected', 'Halimbawa · Wala pang napili')) + '</small><h2>' + esc(named(l)) + '</h2><p>' + (l.area ? esc(l.area) + ' &nbsp; · &nbsp; ' : '') + esc(pesos(l, tr(' / month', ' / buwan'))) + '</p></div><aside>' +
+          (picks.length > 1 ? picks.map(function (x, j) { return '<button type="button" aria-label="' + esc(named(x)) + '" aria-pressed="' + (i === j) + '">' + pic(x, 0) + '</button>'; }).join('') : '') + '</aside>';
+        show.querySelectorAll('button').forEach(function (b, j) { b.onclick = function () { slide(j); show.querySelectorAll('button')[j].focus({ preventScroll: true }); }; });
+        if (!still()) show.firstChild.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 300 });
+      }
+      slide(0);
+      var nums = Array.from(body.querySelectorAll('.calc input')), out = body.querySelector('.calc strong');
+      nums.forEach(function (x) { x.oninput = function () {
+        var v = nums[0].valueAsNumber, c = nums[1].valueAsNumber;
+        out.textContent = isNaN(v) || isNaN(c) ? '—' : v > 0 && c >= 0 && c <= v && v % 1 === 0 && c % 1 === 0 ? (100 * c / v).toFixed(1) + '% · ' + (c / v >= .4 ? tr('On target', 'Abot ang target') : tr('Below target', 'Kulang pa')) : tr('Check counts', 'Tingnan ang bilang');
+      }; });
+    }
+    draw();
+  }
+
+  /* ---- Overview: what waits for the team, the last 30 days of visits, and how the live rooms do ---- */
+  var ART = '<svg class="m-art" viewBox="0 0 800 235" preserveAspectRatio="none" aria-hidden="true"><circle cx="396" cy="122" r="78" fill="#fff5bf"/><path fill="#9ed9c8" d="M0 225L80 202 151 163 172 166 248 130 275 138 335 109 388 143 434 132 560 185 800 76V235H0"/><path fill="#70beab" d="M0 235Q100 224 240 180T520 164L800 90V235"/><g fill="#4a9d8a">' +
+    Array.from({ length: 30 }, function (_, i) { var h = 12 + (i * 33) % 64; return '<rect x="' + (184 + i * 22) + '" y="' + (239 - h) + '" width="19" height="' + h + '"/>'; }).join('') +
+    '</g><path fill="#368775" d="M80 235Q300 160 439 211T800 132V235"/><path fill="none" stroke="#34665e" stroke-width="2" d="M220 75q8-2 12 6 5-10 14-10m12-17q5 0 8 5 4-7 11-7m122 32q5-2 9 5 4-8 11-7"/></svg>';
+  function overview(head, body, d, nav) {
+    var live = d.listings.filter(function (l) { return l.status === 'live'; }), wait = d.listings.filter(function (l) { return l.status === 'review'; }).sort(function (a, b) { return new Date(sentAt(a)) - new Date(sentAt(b)); });
+    var late = wait.filter(function (l) { return hoursSince(sentAt(l)) >= 24; }).length, idLate = (d.checks || []).filter(function (c) { return c.status === 'waiting' && hoursSince(c.sent_at) >= 48; }).length, n = wait.length;
+    var over = function (x) { return tr(x + ' overdue', x + ' lampas sa oras'); };
+    head.querySelector('.adm-sub').remove();
+    head.insertAdjacentHTML('beforeend', '<span class="m-date">' + esc(new Date().toLocaleDateString(tl() ? 'fil-PH' : 'en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' })) + '</span>');
+    var hero = '<section class="m-hero">' + ART + '<div><small>' + H.icon('building') + ' ' + esc(tr('Listing approvals', 'Pag-apruba ng listing')) + '</small><h2>' +
+        esc(!n ? tr('Reviews are up to date', 'Walang naiwang susuriin') : n === 1 ? tr('1 listing needs review', '1 listing ang susuriin') : tr(n + ' listings need review', n + ' listing ang susuriin')) + '</h2><p>' +
+        esc(late ? tr(late + ' waiting over 24 hours. Start with ' + named(wait[0]) + '.', late + ' ang mahigit 24 oras nang naghihintay. Unahin ang ' + named(wait[0]) + '.') : n ? tr('Oldest submission first.', 'Unahin ang pinakaunang ipinadala.') : tr('Check live room availability and plans.', 'Tingnan ang mga live na kwarto at plan.')) + '</p>' +
+        goTo(n ? 'review' : 'listings', esc(n ? tr('Start review', 'Suriin na') : tr('Open listings', 'Buksan ang mga listing')) + H.icon('arrow-right'), 'm-primary') + '</div><aside>' + wait.concat(live).filter(function (l) { return (l.photos || []).length; }).slice(0, 2).reverse().map(function (l) { return '<figure>' + pic(l, 0) + '</figure>'; }).join('') + '</aside></section>';
+    var jobs = [[4, tr('Listing reviews', 'Mga susuriing listing'), late ? over(late) : tr('Within 24 hours', 'Sa loob ng 24 oras')], [5, tr('Keeper ID checks', 'ID ng mga Keeper'), idLate ? over(idLate) : tr('Verify identity', 'Tiyakin kung sino sila')], [6, tr('New inquiries', 'Mga bagong tanong'), tr('Renter to Keeper', 'Mula renter papuntang Keeper')], [8, tr('Support inbox', 'Mga mensahe sa team'), tr('Messages & reports', 'Mga mensahe at report')]];
+    body.innerHTML = hero + '<div class="m-plan"><section class="m-panel activity"><div class="m-top"><h2>' + esc(tr('Renter activity', 'Galaw ng mga renter')) + '</h2><select aria-label="' + esc(tr('Date range', 'Panahon')) + '"><option value="30">' + esc(tr('Last 30 days', 'Nakaraang 30 araw')) + '</option><option value="7">' + esc(tr('Last 7 days', 'Nakaraang 7 araw')) + '</option></select></div><div class="metrics"></div><div class="m-chart"></div></section>' +
+      '<section class="m-panel m-queue"><div class="m-top"><h2>' + esc(tr('Needs attention', 'Kailangang asikasuhin')) + '</h2><small>' + esc(tr('{n} open', '{n} bukas').replace('{n}', jobs.reduce(function (a, x) { return a + nav[x[0]][3]; }, 0))) + '</small></div>' +
+        jobs.map(function (x) { return goTo(nav[x[0]][0], '<i>' + H.icon(nav[x[0]][1]) + '</i><span>' + esc(x[1]) + '<small>' + esc(x[2]) + '</small></span><b>' + nav[x[0]][3] + '</b>' + ARROW, 'task'); }).join('') + '</section></div>' + roomTable(d);
+    var period = body.querySelector('.activity select'), metrics = body.querySelector('.metrics'), chart = body.querySelector('.m-chart'), metric = 0, site = (d.insights || {}).site || [];
+    function graph() {
+      var n = +period.value, days = Array.from({ length: n }, function (_, i) { return dayKey(Date.now() - (n - 1 - i) * 864e5); });
+      var series = ['visit', 'search', 'inquiry'].map(function (kind) { return days.map(function (day) {
+        return kind === 'inquiry' ? d.inquiries.filter(function (q) { return dayKey(Date.parse(q.created_at)) === day; }).length : site.reduce(function (a, x) { return a + (x.kind === kind && String(x.day).slice(0, 10) === day ? +x.n : 0); }, 0);
+      }); });
+      metrics.innerHTML = series.map(function (s, i) { return '<button type="button" aria-pressed="' + (metric === i) + '">' + esc([tr('Site visits', 'Bisita sa site'), tr('Searches', 'Mga hinanap'), tr('Inquiries', 'Mga tanong')][i]) + '<b>' + s.reduce(function (a, x) { return a + x; }, 0).toLocaleString('en-PH') + '</b></button>'; }).join('');
+      metrics.querySelectorAll('button').forEach(function (b, i) { b.onclick = function () { metric = i; graph(); metrics.children[i].focus({ preventScroll: true }); }; });
+      var v = series[metric], max = Math.ceil(Math.max(1, Math.max.apply(null, v)) / 4) * 4, X = function (i) { return i * 600 / (n - 1); }, Y = function (y) { return 140 - 132 * y / max; };
+      var path = 'M0 ' + Y(v[0]); v.slice(1).forEach(function (y, i) { var mid = (X(i) + X(i + 1)) / 2; path += ' C' + mid + ' ' + Y(v[i]) + ' ' + mid + ' ' + Y(y) + ' ' + X(i + 1) + ' ' + Y(y); });
+      var label = function (i) { return new Date(days[i] + 'T12:00:00Z').toLocaleDateString(tl() ? 'fil-PH' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); }, five = [0, 1, 2, 3, 4];
+      chart.innerHTML = '<svg viewBox="0 0 600 145" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="mint" x2="0" y2="1"><stop stop-color="#31bd91" stop-opacity=".35"/><stop offset="1" stop-color="#31bd91" stop-opacity="0"/></linearGradient></defs>' + five.map(function (i) { return '<path stroke="#dee8e5" stroke-dasharray="4 4" d="M0 ' + (8 + i * 33) + 'h600"/>'; }).join('') +
+        '<path d="' + path + ' L600 145H0Z" fill="url(#mint)"/><path class="trend" pathLength="1" d="' + path + '" stroke="#029671" stroke-width="3" vector-effect="non-scaling-stroke" fill="none"/></svg>' +
+        five.map(function (i) { return '<small style="top:' + (8 + i * 33) + 'px">' + (max - i * max / 4) + '</small>'; }).join('') + '<div>' + five.map(function (i) { return '<span>' + esc(label(Math.round(i * (n - 1) / 4))) + '</span>'; }).join('') + '</div>' +
+        v.map(function (y, i) { return '<button type="button" aria-label="' + esc(label(i) + ' · ' + y) + '" style="left:' + X(i) / 6 + '%;width:' + 100 / n + '%;--y:' + Y(y) + 'px;--x:' + (i < n * .2 ? '0' : i > n * .8 ? '-100%' : '-50%') + '"></button>'; }).join('');
+    }
+    period.onchange = graph; graph();
+  }
+
+  /* ---- Inquiries: the renters' messages as a board, one column a stage; drag a card or pick a stage ---- */
+  function leadBoard(head, body) {
+    head.querySelector('h1').textContent = tr('Renter inquiries', 'Mga tanong ng renter');
+    var wrap = body.querySelector('.lr-wrap'); if (!wrap || leadFilter !== 'all') return;
+    head.querySelector('.adm-sub').textContent = tr('Move a renter to a new stage by dragging their card or selecting a stage.', 'Ilipat ang renter sa ibang stage: hilahin ang card o pumili ng stage.');
+    var board = document.createElement('div'), cards = Array.from(wrap.querySelectorAll('.lead')); board.className = 'm-board';
+    STAGES.forEach(function (s, i) {
+      var col = document.createElement('section'), mine = cards.filter(function (c) { return c.querySelector('select').value === s[0]; });
+      col.className = 'col'; col.dataset.stage = s[0]; col.style.setProperty('--stage', ['#efaa4a', '#5a88d3', '#9872d7', '#069970', '#899698'][i]);
+      col.innerHTML = '<h2>' + esc(t(s[1])) + '<span>' + mine.length + '</span></h2><ul></ul>';
+      mine.forEach(function (c) { c.draggable = true; col.lastChild.append(c); }); board.append(col);
+    });
+    wrap.replaceWith(board);
+    var box = head.querySelector('[data-adm-search]');
+    box.addEventListener('input', function () { queueMicrotask(function () { board.querySelectorAll('.col').forEach(function (c) {
+      var n = c.querySelectorAll('.lead:not([data-hide])').length; c.hidden = !!box.value.trim() && !n; c.querySelector('h2 span').textContent = n;
+    }); }); });
+  }
+
+  /* ---- Reviews and ID checks: one card at a time, with a strip of names to go between them ---- */
+  function caseStrip(body) {
+    var cards = Array.from(body.querySelectorAll('article')); if (cards.length < 2) return;
+    var strip = document.createElement('div'); strip.className = 'case-nav';
+    cards.forEach(function (card, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = card.querySelector('h2').textContent; b.dataset.review = card.dataset.id || '';
+      b.setAttribute('aria-pressed', !i); card.hidden = !!i;
+      b.onclick = function () { cards.forEach(function (c) { c.hidden = c !== card; }); Array.from(strip.children).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); enter(card, { opacity: .5, transform: 'translateY(5px)' }, 210); };
+      strip.append(b);
+    });
+    body.prepend(strip);
+  }
+
+  /* ---- Messages: the contact page's letters, and what Keepers send from the plans page and the Keeper pop-up ---- */
+  var PLAN_ORDER = /^Plan order: /, FROM_POPUP = /^Keeper lead from the pop-up on /;
+  var TOPIC = { question: 'A question', report: 'Report a listing', privacy: 'A privacy request', partner: 'Partnership', other: 'Something else' };   // as on the contact form (host.js)
+  function channel(m) { return m.topic === 'partner' && (PLAN_ORDER.test(m.message || '') || FROM_POPUP.test(m.message || '')) ? 'keeper' : 'contact'; }
+  function topic(m) { return channel(m) === 'contact' ? t(TOPIC[m.topic] || m.topic || 'A question') : PLAN_ORDER.test(m.message) ? tr('Plan order', 'Order ng plan') : tr('New Keeper', 'Bagong Keeper'); }
+  var letters = {};   // per inbox: the words searched, the filter and the letter that is open, kept while the admin is open
+  function mailbox(host, head, body, d) {
+    var side = new URLSearchParams(location.search).get('source') === 'keeper' ? 'keeper' : 'contact', NAME = { contact: tr('Contact page', 'Contact page'), keeper: tr('Keeper support', 'Mga Keeper') };
+    var all = d.contacts.filter(function (m) { return channel(m) === side; }).sort(function (a, b) { return (a.status === 'done') - (b.status === 'done') || Date.parse(b.created_at) - Date.parse(a.created_at); });
+    var state = letters[side] || (letters[side] = { query: '', filter: 'all', id: null, open: false });
+    var CHECK = stroke('M4 12l5 5L20 6'), BACK = stroke('M20 12H4m7-7-7 7 7 7'), REPLY = stroke('M9 4 3 10l6 6M3 10h10q8 0 8 10'), COPY = stroke('M9 9h11v12H9zM5 16H3V3h11v2'), OUT = stroke('M6 18 18 6M7 6h11v11');
+    head.innerHTML = '<h1>' + esc(t('Messages')) + '</h1><nav class="inbox-switch" aria-label="' + esc(tr('Which inbox', 'Aling inbox')) + '">' + ['contact', 'keeper'].map(function (id) {
+      var n = d.contacts.filter(function (m) { return channel(m) === id && m.status === 'new'; }).length;
+      return '<a data-adm-go data-link href="' + esc(location.pathname) + '?tab=messages&amp;source=' + id + '"' + (id === side ? ' aria-current="page"' : '') + '>' + esc(NAME[id]) + ' <span aria-label="' + esc(tr('{n} open', '{n} bukas').replace('{n}', n)) + '">' + n + '</span></a>';
+    }).join('') + '</nav>';
+    var find = tr('Search this inbox', 'Maghanap sa inbox');
+    body.innerHTML = '<div class="post"><section class="mailList"><label>' + H.icon('search') + '<input type="search" placeholder="' + esc(find) + '" aria-label="' + esc(find) + '"></label><div class="mailFilters">' +
+      [['all', tr('All', 'Lahat')], ['new', tr('Open', 'Bukas')], ['done', tr('Done', 'Tapos')]].map(function (x) { return '<button type="button" data-f="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div><div class="mailRows"></div></section><article class="letter"></article></div>';
+    var panel = body.querySelector('.post'), list = body.querySelector('.mailRows'), page = body.querySelector('.letter'), search = body.querySelector('.mailList input'), chips = Array.from(body.querySelectorAll('.mailFilters button'));
+    var face = function (m) { return '<span class="monogram" aria-hidden="true" style="--tone:' + ['#d7cdfd', '#f9cea9', '#bce4df', '#f6c4d5'][all.indexOf(m) % 4] + '">' + esc((m.name || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase()) + '</span>'; };
+    var STAMP = '<div class="postmark" aria-hidden="true"><div><img alt="" src="/assets/brand/ecstay-mark.svg">ECStay</div><svg width="114" height="66" viewBox="0 0 114 66" fill="none" stroke="currentColor"><circle cx="80" cy="33" r="29"/><circle cx="80" cy="33" r="25"/><path d="M0 23q13-9 26 0t26 0m-52 9q13-9 26 0t26 0m-52 9q13-9 26 0t26 0"/><text x="80" y="30" font-size="9" text-anchor="middle" stroke="none" fill="currentColor">DAVAO</text><text x="80" y="42" font-size="9" text-anchor="middle" stroke="none" fill="currentColor">CITY</text></svg></div>';
+    function draw() {
+      var words = state.query.trim().toLowerCase();
+      var items = all.filter(function (m) { return (state.filter === 'all' || state.filter === m.status) && [m.name, m.message, topic(m), m.email, m.mobile].join(' ').toLowerCase().indexOf(words) >= 0; });
+      var m = items.filter(function (x) { return x.id === state.id; })[0] || items[0];
+      state.id = m ? m.id : null;
+      panel.classList.toggle('reading', !!m && state.open);
+      chips.forEach(function (b) { b.setAttribute('aria-pressed', state.filter === b.dataset.f); });
+      list.innerHTML = items.map(function (x) {
+        return '<button type="button" aria-pressed="' + (m === x) + '">' + face(x) + '<span><strong>' + esc(x.name) + '</strong><b>' + esc(topic(x)) + '</b><small>' + esc(x.message) + '</small></span><time>' + esc(day(x.created_at)) + (x.status === 'done' ? CHECK : '<i role="img" aria-label="' + esc(tr('Open', 'Bukas')) + '"></i>') + '</time></button>';
+      }).join('') || '<p>' + esc(all.length ? tr('No messages match this view.', 'Walang mensaheng tumutugma.') : tr('No messages in this inbox yet.', 'Wala pang mensahe sa inbox na ito.')) + '</p>';
+      Array.from(list.querySelectorAll('button')).forEach(function (b, i) { b.onclick = function () {
+        state.id = items[i].id; state.open = true; draw();
+        if (innerWidth <= 760) { window.scrollTo(0, 0); page.querySelector('.mailBack').focus({ preventScroll: true }); } else list.children[i].focus({ preventScroll: true });
+      }; });
+      if (!m) { page.innerHTML = '<div class="emptyMail">' + esc(all.length ? tr('Select another filter or search term.', 'Pumili ng ibang filter o salita.') : tr('New messages open here.', 'Dito bubukas ang mga bagong mensahe.')) + '</div>'; page.dataset.current = ''; return; }
+      letter(m);
+    }
+    function letter(m) {
+      var done = m.status === 'done', mail = m.email, phone = m.mobile ? ECS.showMobile(m.mobile) : '', key = 'ecs-letter-' + m.id;
+      var when = new Date(m.created_at).toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+      var SAVED = tr('Saved in this tab', 'Naka-save sa tab na ito');
+      page.innerHTML = '<div class="letterPaper"><div class="letterTop"><button type="button" class="mailBack">' + BACK + ' Inbox</button><span>' + esc(done ? tr('Resolved', 'Tapos na') : tr('Open', 'Bukas')) + '</span><button type="button" class="resolve">' + (done ? REPLY : CHECK) + ' ' + esc(done ? tr('Reopen', 'Buksan muli') : tr('Mark done', 'Markahang tapos')) + '</button></div>' +
+        '<div class="letterBody">' + STAMP + '<small>' + esc(NAME[side]) + '</small><h2>' + esc(topic(m)) + '</h2><div class="author">' + face(m) + '<div><strong>' + esc(m.name) + '</strong><small>' + [mail ? esc(mail) : '', phone ? '<a href="tel:' + esc(m.mobile) + '">' + esc(phone) + '</a>' : ''].filter(Boolean).join(' · ') + '</small></div><time>' + esc(when) + '</time></div><p>' + esc(m.message) + '</p></div>' +
+        '<div class="compose"><label for="letterDraft">' + REPLY + esc(mail ? tr('Reply to {name}', 'Sagutin si {name}').replace('{name}', function () { return m.name; }) : tr('Call notes', 'Tala sa tawag')) + '</label><textarea id="letterDraft" rows="3" placeholder="' + esc(mail ? tr('Write a reply…', 'Isulat ang sagot…') : tr('Add a private note about this call…', 'Magdagdag ng tala tungkol sa tawag…')) + '"></textarea>' +
+          '<footer><small aria-live="polite"></small><button type="button" aria-label="' + esc(tr('Copy text', 'Kopyahin')) + '" title="' + esc(tr('Copy text', 'Kopyahin')) + '">' + COPY + '</button><a>' + esc(mail ? tr('Open email app', 'Buksan ang email') : tr('Call ', 'Tawagan ') + phone) + ' ' + OUT + '</a></footer></div></div>';
+      page.querySelector('.mailBack').onclick = function () { state.open = false; draw(); var b = list.querySelector('[aria-pressed=true]'); if (b) b.focus(); };
+      page.querySelector('.resolve').onclick = function () {
+        var b = this; b.disabled = true; rev++;
+        ECS.setContact(m.id, { status: done ? 'new' : 'done' }).then(function () { if (state.filter !== 'all') state.open = false; return reload(host); }).catch(function (x) { b.disabled = false; H.toast(x.message); });
+      };
+      var draft = page.querySelector('textarea'), act = page.querySelector('footer a'), note = page.querySelector('footer small');
+      var aim = function () { act.href = mail ? 'mailto:' + encodeURIComponent(mail).replace('%40', '@') + '?subject=' + encodeURIComponent('Re: your message to ECStay') + (draft.value ? '&body=' + encodeURIComponent(draft.value.replace(/\n/g, '\r\n')) : '') : 'tel:' + (m.mobile || '').replace(/[^+0-9]/g, ''); };
+      try { draft.value = sessionStorage.getItem(key) || ''; } catch (e) { /* storage is off: the draft is not kept */ }
+      note.textContent = draft.value ? SAVED : mail ? tr('Your email app sends it', 'Email app mo ang magpapadala') : tr('Only in this tab', 'Sa tab na ito lang');
+      draft.oninput = function () { aim(); try { if (draft.value) sessionStorage.setItem(key, draft.value); else sessionStorage.removeItem(key); note.textContent = SAVED; } catch (e) { note.textContent = tr('Could not be saved', 'Hindi na-save'); } };
+      aim();
+      page.querySelector('footer button').onclick = function () {
+        if (!draft.value) { draft.focus(); return; }
+        navigator.clipboard.writeText(draft.value).then(function () { note.textContent = tr('Copied', 'Nakopya'); }, function () { draft.select(); note.textContent = tr('Press Ctrl+C to copy', 'Pindutin ang Ctrl+C para kopyahin'); });
+      };
+      if (page.dataset.current !== String(m.id)) enter(page.firstChild, { opacity: .3, transform: 'translateY(7px)' }, 200);
+      page.dataset.current = m.id;
+    }
+    search.value = state.query;
+    search.oninput = function () { state.query = search.value; state.open = false; draw(); };
+    chips.forEach(function (b) { b.onclick = function () { state.filter = b.dataset.f; state.open = false; draw(); }; });
+    draw();
   }
 
   function paint(host, d) {
@@ -204,22 +442,22 @@
     var nReview = count(d.listings, function (l) { return l.status === 'review'; }), nNew = count(d.inquiries, function (q) { return q.status === 'new'; }), nOpen = count(d.contacts, function (m) { return m.status === 'new'; });
     var nChecks = count(d.checks || [], function (c) { return c.status === 'waiting'; });
     var cur = tab(), here = location.pathname;
-    var nav = [['today', 'grid', 'Today', nReview + nChecks + nNew + nOpen, true], ['review', 'check', 'Review', nReview, true], ['checks', 'shield', 'ID checks', nChecks, true], ['leads', 'users', 'Leads', nNew, true], ['listings', 'building', 'Listings', 0, false], ['people', 'user', 'People', 0, false], ['messages', 'message', 'Messages', nOpen, true], ['insights', 'eye', 'Insights', 0, false]];
-    var TITLE = { today: 'Overview', review: 'Review listings', checks: 'ID checks', leads: 'Leads', listings: 'Listings', people: 'People', messages: 'Messages', insights: 'Insights' };
-    var SUB = { today: 'What the team needs to do, most pressing first.', review: 'Check each listing against the Keeper standards, then approve it or ask for changes.', checks: 'Keepers who sent their ID for the Verified Keeper mark. We answer within 2 days.', leads: 'Every renter who wrote to a Keeper. Set the stage as it moves along.', listings: 'Every listing with its Keeper, status and plan.', people: 'Everyone who signed up.', messages: 'Messages from the contact page.', insights: 'How many people visit, what they search for, and which listings they open.' };
-    var tools = cur === 'today' || cur === 'review' || cur === 'checks' || cur === 'insights' ? '' : '<div class="adm-tools"><label class="adm-search">' + H.icon('search') + '<input type="search" data-adm-search placeholder="' + esc(t('Search this page')) + '" aria-label="' + esc(t('Search this page')) + '"></label>' +
-      (cur === 'leads' || cur === 'people' ? '<button type="button" class="btn btn-ghost btn-sm" data-adm-csv="' + cur + '">' + H.icon('external') + '<span>' + esc(t('Download as a sheet')) + '</span></button>' : '') + '</div>';
-    rememberAdmin(host);
-    host.innerHTML = '<div class="adm' + (H.store.get('ecs-nav-min', false) ? ' nav-min' : '') + '">' +
-      '<aside class="adm-nav">' + HostView.navToggle() + '<p class="kh-brand">' + esc(t('ECStay admin')) + '</p>' +
+    var nav = [['today', 'grid', tr('Room desk', 'Mesa ng mga kwarto'), 0], ['insights', 'eye', t('Insights'), 0], ['featured', 'star', t('Featured rooms'), 0], ['listings', 'building', t('Listings'), 0], ['review', 'check', tr('Listing reviews', 'Mga susuriing listing'), nReview],
+      ['checks', 'shield', t('ID checks'), nChecks], ['leads', 'users', tr('Inquiries', 'Mga tanong'), nNew], ['people', 'user', t('People'), 0], ['messages', 'message', t('Messages'), nOpen], ['pulse', 'grid', tr('Overview', 'Pangkalahatan'), 0]];
+    var TITLE = { pulse: tr('Marketplace overview', 'Pangkalahatang lagay'), featured: 'Featured rooms', review: 'Review listings', checks: 'ID checks', leads: 'Leads', listings: 'Listings', people: 'People', messages: 'Messages', insights: 'Insights' };
+    var SUB = { pulse: '', featured: tr('Plan sponsored placements and compare how live rooms perform.', 'Planuhin ang mga sponsored na puwesto at ikumpara ang mga live na kwarto.'), review: 'Check each listing against the Keeper standards, then approve it or ask for changes.', checks: 'Keepers who sent their ID for the Verified Keeper mark. We answer within 2 days.', leads: 'Every renter who wrote to a Keeper. Set the stage as it moves along.', listings: 'Every listing with its Keeper, status and plan.', people: 'Everyone who signed up.', messages: '', insights: 'How many people visit, what they search for, and which listings they open.' };
+    var tools = /^(leads|listings|people)$/.test(cur) ? '<div class="adm-tools"><label class="adm-search">' + H.icon('search') + '<input type="search" data-adm-search placeholder="' + esc(t('Search this page')) + '" aria-label="' + esc(t('Search this page')) + '"></label>' +
+      (cur !== 'listings' ? '<button type="button" class="btn btn-ghost btn-sm" data-adm-csv="' + cur + '">' + H.icon('external') + '<span>' + esc(t('Download as a sheet')) + '</span></button>' : '') + '</div>' : '';
+    host.innerHTML = '<div class="adm">' +
+      '<aside class="adm-nav"><p class="kh-brand">Davao City</p>' +
         '<nav class="adm-tabs" aria-label="' + esc(t('Admin')) + '">' + nav.map(function (x) {
-          return '<a href="' + esc(here) + '?tab=' + x[0] + '" data-link title="' + esc(t(x[2])) + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + H.icon(x[1]) + '<span>' + esc(t(x[2])) + '</span>' + (x[3] ? '<i class="' + (x[4] && x[3] ? 'hot' : '') + '">' + x[3] + '</i>' : '') + '</a>';
+          return '<a href="' + esc(here) + '?tab=' + x[0] + '" data-link' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + (x[0] === 'featured' ? STAR : H.icon(x[1])) + '<span>' + esc(x[2]) + '</span>' + (x[3] ? '<i class="hot">' + x[3] + '</i>' : '') + '</a>';
         }).join('') + '</nav>' +
-        '<p class="kh-nav-foot"><a href="/host" data-link>' + esc(t('My own Keeper home')) + '</a><span>' + esc(ECS.who(ECS.user)) + '</span></p></aside>' +
-      '<div class="adm-page"><header class="adm-head"><div><h1>' + esc(t(TITLE[cur])) + '</h1><p class="adm-sub">' + esc(t(SUB[cur])) + '</p></div>' + tools + '</header>' +
-        '<div class="adm-body">' + (cur === 'today' ? todayTab(d, listById, profById, nList) : cur === 'review' ? review(d, profById) : cur === 'checks' ? checksTab(d, listById, profById) : cur === 'insights' ? insights(d) : cur === 'leads' ? leads(d, listById, profById) : cur === 'listings' ? listings(d, profById) + ratingComments(d, listById) : cur === 'people' ? people(d, nList, nLead) : messages(d)) + '</div>' +
+        '<p class="kh-nav-foot"><a href="/host" data-link>' + esc(t('My own Keeper home')) + '</a><span>' + esc(ECS.who(ECS.user)) + '</span><button type="button" class="m-out" data-signout>' + esc(t('Log out')) + '</button></p></aside>' +
+      '<div class="adm-page"><header class="adm-head"' + (cur === 'today' ? ' hidden' : '') + '><div>' + (cur === 'today' ? '' : '<h1>' + esc(t(TITLE[cur])) + '</h1>') + '<p class="adm-sub">' + esc(t(SUB[cur] || '')) + '</p></div>' + tools + '</header>' +
+        '<div class="adm-body">' + (cur === 'review' ? review(d, profById) : cur === 'checks' ? checksTab(d, listById, profById) : cur === 'insights' ? insights(d) : cur === 'leads' ? leads(d, listById, profById) : cur === 'listings' ? listings(d, profById) + ratingComments(d, listById) : cur === 'people' ? people(d, nList, nLead) : '') + '</div>' +
       '</div></div>';
-    desk(host,d,nav,cur,here);
+    desk(host, d, nav, cur);
     var hdr = document.querySelector('.site-header'); if (hdr) host.querySelector('.adm').style.setProperty('--kh-top', hdr.offsetHeight + 'px');
     if (!host._admBound) { host._admBound = true; bind(host); }
     loadPapers(host);
@@ -263,108 +501,6 @@
   }
   function noWalks(d) {
     return d.listings.filter(function (l) { return (l.status === 'live' || l.status === 'paused') && typeof l.lat === 'number' && !walksOk(l); });
-  }
-
-  /* ---- Today: the team's work for the day, most pressing first ---- */
-  function todayTab(d, listById, profById, nList) {
-    var here = location.pathname, week = Date.now() - 7 * 864e5, in7 = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), now = today();
-    var count = function (arr, f) { return arr.filter(f).length; };
-    var person = function (p) { return (p && (p.full_name || p.email)) || t('(no name yet)'); };
-    // One way to reach the person: their number to call, or their email when there is no number.
-    var reach = function (mobile, email) {
-      return mobile ? '<a class="aq-call" href="tel:' + esc(mobile) + '">' + H.icon('phone') + '<span>' + esc(ECS.showMobile(mobile)) + '</span></a>' :
-        email ? '<a class="aq-call" href="mailto:' + esc(email) + '">' + H.icon('message') + '<span>' + esc(t('Email')) + '</span></a>' : '';
-    };
-    var row = function (pic, title, sub, right, flag) { return '<li class="aq"><span class="aq-pic">' + pic + '</span><div class="aq-b"><b>' + esc(title) + '</b><small>' + sub + '</small></div>' + (flag || '') + '<div class="aq-act">' + right + '</div></li>'; };
-    var card = function (title, n, body, empty, more) {
-      return '<section class="kcard"><div class="kcard-h"><h2>' + esc(t(title)) + (n ? ' <b class="count brass">' + n + '</b>' : '') + '</h2>' + (more || '') + '</div>' +
-        (body || '<div class="kcard-empty">' + H.icon('check') + '<p>' + esc(t(empty)) + '</p></div>') + '</section>';
-    };
-    var go = function (tabId, label) { return '<a class="kh-more" href="' + esc(here) + '?tab=' + tabId + '" data-adm-go data-link>' + esc(t(label)) + '</a>'; };
-
-    // 1. Listings waiting for review: we promise an answer within 1 day.
-    var rev = d.listings.filter(function (l) { return l.status === 'review'; }).sort(function (a, b) { return (a.submitted_at || a.updated_at) < (b.submitted_at || b.updated_at) ? -1 : 1; });
-    var revHtml = rev.map(function (l) {
-      var k = profById[l.owner_id] || {}, cover = l.photos && l.photos[0], at = l.submitted_at || l.updated_at, late = hoursSince(at) >= 24;
-      return row(cover ? '<img src="' + esc(cover.url || cover) + '" alt="" loading="lazy">' : H.icon('home'), l.name || t('Untitled listing'),
-        esc([person(k), l.area, t('waiting {time}', { time: since(at) })].filter(Boolean).join(' · ')),
-        '<a class="btn btn-primary btn-sm" href="' + esc(here) + '?tab=review" data-review-id="' + esc(l.id) + '" data-adm-go data-link>' + esc(t('Review')) + '</a>',
-        late ? '<span class="aq-flag late">' + esc(t('Over 1 day')) + '</span>' : '<span class="aq-flag">' + esc(t('{n} hr left', { n: Math.max(1, Math.round(24 - hoursSince(at))) })) + '</span>');
-    }).join('');
-
-    // 1b. ID checks: we promise an answer within 2 days.
-    var chk = (d.checks || []).filter(function (c) { return c.status === 'waiting'; }).sort(function (a, b) { return a.sent_at < b.sent_at ? -1 : 1; });
-    var chkHtml = chk.map(function (c) {
-      var k = profById[c.keeper_id] || {}, late = hoursSince(c.sent_at) >= 48;
-      return row(H.icon('shield'), person(k), esc([t(idName(c.id_type)), t('waiting {time}', { time: since(c.sent_at) })].join(' · ')),
-        '<a class="btn btn-primary btn-sm" href="' + esc(here) + '?tab=checks" data-adm-go data-link>' + esc(t('Check')) + '</a>',
-        late ? '<span class="aq-flag late">' + esc(t('Over 2 days')) + '</span>' : '<span class="aq-flag">' + esc(t('{n} hr left', { n: Math.max(1, Math.round(48 - hoursSince(c.sent_at))) })) + '</span>');
-    }).join('');
-
-    // 2. New leads. On a sample listing there is no Keeper, so the team answers.
-    var fresh = d.inquiries.filter(function (q) { return q.status === 'new'; });
-    var leadHtml = fresh.slice(0, 5).map(function (q) {
-      var ours = !listById[q.listing_id];
-      return row(esc(String(q.renter_name || '?').trim().charAt(0).toUpperCase()), q.renter_name || t('Renter'),
-        esc([q.listing_name || q.listing_ref, t('{time} ago', { time: since(q.created_at) })].filter(Boolean).join(' · ')) + (q.message ? '<em>' + esc(q.message) + '</em>' : ''),
-        (ours ? '<a class="btn btn-primary btn-sm" href="/messages/' + esc(q.id) + '" data-link>' + esc(t('Reply')) + '</a>' : '<a class="btn btn-ghost btn-sm" href="/messages/' + esc(q.id) + '" data-link>' + esc(t('Read')) + '</a>'),
-        ours ? '<span class="aq-flag late ours">' + esc(t('Team answers')) + '</span>' : '');
-    }).join('');
-
-    // 3. Contact-page messages still open.
-    var open = d.contacts.filter(function (m) { return m.status === 'new'; });
-    var openHtml = open.slice(0, 4).map(function (m) {
-      return row(H.icon('message'), m.name, esc([m.topic, t('{time} ago', { time: since(m.created_at) })].filter(Boolean).join(' · ')) + '<em>' + esc(m.message) + '</em>',
-        m.email ? '<a class="btn btn-primary btn-sm" href="mailto:' + esc(m.email) + '?subject=' + encodeURIComponent('Re: your message to ECStay') + '">' + esc(t('Reply')) + '</a>'
-          : '<a class="btn btn-primary btn-sm" href="tel:' + esc(m.mobile || '') + '">' + esc(t('Call')) + '</a>');
-    }).join('');
-
-    // 4. Paid plans that end within 7 days, or have ended.
-    var plans = d.listings.filter(function (l) { return l.plan && l.plan_until && l.plan_until <= in7 && (l.status === 'live' || l.status === 'paused'); }).sort(function (a, b) { return a.plan_until < b.plan_until ? -1 : 1; });
-    var planHtml = plans.map(function (l) {
-      var k = profById[l.owner_id] || {}, ended = l.plan_until < now;
-      return row(H.icon('sparkle'), l.name || t('Untitled listing'), esc([person(k), l.plan.charAt(0).toUpperCase() + l.plan.slice(1), t(ended ? 'ended {date}' : 'ends {date}', { date: day(l.plan_until + 'T12:00:00') })].join(' · ')),
-        reach(l.contact_mobile || k.mobile, k.email) + '<a class="btn btn-ghost btn-sm" href="' + esc(here) + '?tab=listings" data-adm-go data-link>' + esc(t('Renew')) + '</a>', ended ? '<span class="aq-flag late">' + esc(t('Term ended')) + '</span>' : '');
-    }).join('');
-
-    // 5. Keepers who started a listing and stopped: a call often gets it finished.
-    var stuck = d.listings.filter(function (l) { return l.status === 'draft' && ECS.stepsDone(l) >= 2 && hoursSince(l.updated_at) >= 48; }).sort(function (a, b) { return ECS.stepsDone(b) - ECS.stepsDone(a); }).slice(0, 5);
-    var stuckHtml = stuck.map(function (l) {
-      var k = profById[l.owner_id] || {};
-      return row('<span class="aq-n">' + ECS.stepsDone(l) + '/6</span>', l.name || t('Untitled listing'), esc([person(k), t('last touched {time} ago', { time: since(l.updated_at) })].join(' · ')), reach(l.contact_mobile || k.mobile, k.email));
-    }).join('');
-    var changes = d.listings.filter(function (l) { return l.status === 'changes'; });
-    var chHtml = changes.map(function (l) {
-      var k = profById[l.owner_id] || {};
-      return row(H.icon('pencil'), l.name || t('Untitled listing'), esc([person(k), t('sent back {time} ago', { time: since(l.updated_at) })].join(' · ')) + (l.review_note ? '<em>' + esc(l.review_note) + '</em>' : ''), reach(l.contact_mobile || k.mobile, k.email));
-    }).join('');
-
-    var newest = d.profiles.slice().sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }).slice(0, 5).map(function (p) {
-      var type = p.role === 'admin' ? 'Admin' : nList[p.id] ? 'Keeper' : 'Renter';
-      return row(esc(String(person(p)).charAt(0).toUpperCase()), person(p), esc([t(type), t('joined {date}', { date: day(p.created_at) })].join(' · ')), reach(p.mobile, p.email));
-    }).join('');
-
-    var tile = function (icon, n, label, tabId, tone, hint) {
-      return '<li><a class="kn" href="' + esc(here) + '?tab=' + tabId + '" data-link><span class="kn-ic ' + (tone || '') + '">' + H.icon(icon) + '</span><span class="kn-b"><b>' + n + '</b><span>' + esc(t(label)) + '</span>' + (hint ? '<small>' + esc(hint) + '</small>' : '') + '</span></a></li>';
-    };
-    var late = count(rev, function (l) { return hoursSince(l.submitted_at || l.updated_at) >= 24; });
-    return '<ul class="adm-stats kn-row">' +
-        tile('check', rev.length, 'Listings to review', 'review', rev.length ? 'brass' : '', late ? t('{n} over 1 day', { n: late }) : '') +
-        tile('users', fresh.length, 'New leads', 'leads', fresh.length ? 'brass' : '', t('{n} this week', { n: count(d.inquiries, function (q) { return new Date(q.created_at).getTime() >= week; }) })) +
-        tile('home', count(d.listings, function (l) { return l.status === 'live'; }), 'Live listings', 'listings', 'green', t('{n} on a paid plan', { n: count(d.listings, function (l) { return l.status === 'live' && ECS.planOn(l); }) })) +
-        tile('user', d.profiles.length, 'People signed up', 'people', '', t('{n} this week', { n: count(d.profiles, function (p) { return new Date(p.created_at).getTime() >= week; }) })) +
-      '</ul>' +
-      '<div class="kh-cols adm-cols"><div class="kh-col">' +
-        card('Listings waiting for review', rev.length, revHtml && '<ul class="aq-list">' + revHtml + '</ul>', 'Nothing is waiting. Every listing sent to us has an answer.') +
-        (chkHtml ? card('ID checks', chk.length, '<ul class="aq-list">' + chkHtml + '</ul>', '') : '') +
-        card('New leads', fresh.length, leadHtml && '<ul class="aq-list">' + leadHtml + '</ul>', 'No new leads. Each one has been picked up.', d.inquiries.length ? go('leads', 'Open the board') : '') +
-        (openHtml ? card('Messages from the contact page', open.length, '<ul class="aq-list">' + openHtml + '</ul>', '', go('messages', 'See all')) : '') +
-      '</div><div class="kh-col">' +
-        (planHtml ? card('Plans ending soon', plans.length, '<ul class="aq-list">' + planHtml + '</ul>', '') : '') +
-        (chHtml ? card('Sent back, waiting on the Keeper', changes.length, '<ul class="aq-list">' + chHtml + '</ul>', '') : '') +
-        card('Keepers to nudge', stuck.length, stuckHtml && '<ul class="aq-list">' + stuckHtml + '</ul>', 'No listing has been left half done for more than 2 days.') +
-        card('Newest sign-ups', 0, '<ul class="aq-list">' + newest + '</ul>', '', go('people', 'See all')) +
-      '</div></div>';
   }
 
   // The current tab as a sheet (CSV) that opens in Excel or Google Sheets.
@@ -517,7 +653,7 @@
         return '<li class="lead lr st-' + esc(q.status) + '" data-id="' + esc(q.id) + '">' +
           '<div class="lr-who"><b>' + esc(q.renter_name) + '</b><a href="tel:' + esc(q.renter_mobile) + '">' + esc(ECS.showMobile(q.renter_mobile)) + '</a>' + (q.renter_email ? '<a href="mailto:' + esc(q.renter_email) + '">' + esc(q.renter_email) + '</a>' : '') + '</div>' +
           '<div class="lr-room"><b>' + esc(q.listing_name || q.listing_ref) + '</b><small>' + esc([q.move_in ? t('Move-in: {m}', { m: q.move_in }) : '', day(q.created_at)].filter(Boolean).join(' · ')) + '</small>' +
-            '<small class="' + (k ? '' : 'ours') + '">' + esc(k ? t('Keeper: {name}', { name: k.full_name || k.email }) : t('Sample listing: the team answers')) + '</small></div>' +
+            '<small class="' + (k ? '' : 'ours') + '">' + esc(k ? t('Keeper: {name}', { name: k.full_name || k.email }) : t('Sample listing: the team answers')) + '</small><a class="lr-open" href="/messages/' + esc(q.id) + '" data-link>' + esc(k ? tr('Read the messages', 'Basahin ang usapan') : t('Reply')) + '</a></div>' +
           '<p class="lr-msg" title="' + esc(q.message || '') + '">' + esc(q.message || '') + '</p>' +
           '<label class="lr-stage"><span class="sr">' + esc(t('Stage')) + '</span><select data-lead-stage>' + STAGES.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === q.status ? ' selected' : '') + '>' + esc(t(o[1])) + '</option>'; }).join('') + '</select></label>' +
           '<textarea class="lr-note" data-lead-note rows="1" maxlength="1000" aria-label="' + esc(t('Team note')) + '" placeholder="' + esc(t('Add a note')) + '">' + esc(q.admin_note || '') + '</textarea>' +
@@ -711,17 +847,6 @@
       }).join('') + '</tbody></table></div>';
   }
 
-  /* ---- Contact messages ---- */
-  function messages(d) {
-    if (!d.contacts.length) return '<p class="host-empty-line">' + esc(t('No messages from the contact page yet.')) + '</p>';
-    return '<ul class="msgs">' + d.contacts.map(function (m) {
-      return '<li class="msg' + (m.status === 'done' ? ' is-done' : '') + '" data-id="' + esc(m.id) + '"><header><b>' + esc(m.name) + '</b><span class="pill">' + esc(m.topic) + '</span><time>' + esc(day(m.created_at)) + '</time></header>' +
-        '<p>' + esc(m.message) + '</p><div class="msg-act">' + (m.email ? '<a class="btn btn-primary btn-sm" href="mailto:' + esc(m.email) + '?subject=' + encodeURIComponent('Re: your message to ECStay') + '">' + esc(t('Reply to {email}', { email: m.email })) + '</a>'
-          : '<a class="btn btn-primary btn-sm" href="tel:' + esc(m.mobile || '') + '">' + esc(t('Call {mobile}', { mobile: ECS.showMobile(m.mobile || '') })) + '</a>') +
-        '<button type="button" class="btn btn-ghost btn-sm" data-msg-done>' + esc(t(m.status === 'done' ? 'Reopen' : 'Mark done')) + '</button></div></li>';
-    }).join('') + '</ul>';
-  }
-
   // Move a lead to another stage: the card moves at once, the save follows; if the save fails the card goes back.
   function moveLead(host, id, stage) {
     var q = data && data.inquiries.filter(function (x) { return String(x.id) === String(id); })[0];
@@ -735,21 +860,26 @@
   function bind(host) {
     // Tabs and the number tiles: swap the body from the data already loaded, with no reload.
     host.addEventListener('click', function (e) {
-      var a = e.target.closest('.adm-tabs a, .adm-stats a, a[data-adm-go]'); if (!a || !data || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      var a = e.target.closest('.adm-tabs a, a[data-adm-go]'); if (!a || !data || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       e.preventDefault(); e.stopPropagation();
       var to = a.getAttribute('href');
       if (to !== location.pathname + location.search) history.pushState(null, '', to);
+      if (a.dataset.room) leadFilter = 'all';
       paint(host, data); window.scrollTo(0, 0);
-      if(a.dataset.reviewId){
-        var card=Array.from(host.querySelectorAll('.rvc')).find(function(c){return c.dataset.id===a.dataset.reviewId;});
-        if(card){card.tabIndex=-1;card.focus({preventScroll:true});if(card.previousElementSibling)card.scrollIntoView({block:'start'});}
+      if (a.dataset.room) {   // from a room to its inquiries: the board, searched for that room
+        var f = host.querySelector('[data-adm-search]'); if (f) { f.value = a.dataset.room; f.dispatchEvent(new Event('input', { bubbles: true })); }
+      }
+      if (a.dataset.reviewId) {   // from a room to its review: that card, not the first one
+        var card = Array.from(host.querySelectorAll('.rvc')).filter(function (c) { return c.dataset.id === a.dataset.reviewId; })[0], pick = Array.from(host.querySelectorAll('.case-nav button')).filter(function (b) { return b.dataset.review === a.dataset.reviewId; })[0];
+        if (pick) pick.click();
+        if (card) { card.tabIndex = -1; card.focus({ preventScroll: true }); }
       }
     }, true);
     // Search: hides the cards and rows on this page that do not contain the words typed.
     host.addEventListener('input', function (e) {
       var box = e.target.closest('[data-adm-search]'); if (!box) return;
       var words = box.value.toLowerCase().split(/\s+/).filter(Boolean), shown = 0;
-      var items = host.querySelectorAll('.adm-body .lead, .adm-body tbody tr, .adm-body .msg');
+      var items = host.querySelectorAll('.adm-body .lead, .adm-body tbody tr');
       Array.prototype.forEach.call(items, function (el) {
         var txt = (el.textContent + ' ' + Array.prototype.map.call(el.querySelectorAll('textarea, a[href^="mailto:"]'), function (x) { return x.value || x.getAttribute('href'); }).join(' ')).toLowerCase();
         var hit = words.every(function (w) { return txt.indexOf(w) >= 0; });
@@ -762,7 +892,7 @@
     /* Drag a lead card onto another column. Typing in the note, picking a stage and tapping a link stay ordinary. */
     var dragId = null;
     host.addEventListener('pointerdown', function (e) {
-      return;
+      var c = e.target.closest('.m-board .lead'); if (c) c.draggable = !e.target.closest('textarea,select,a');
     });
     host.addEventListener('dragstart', function (e) {
       var c = e.target.closest && e.target.closest('.lead'); if (!c) return;
@@ -856,10 +986,7 @@
         }).catch(function (x) { b.disabled = false; H.toast(x.message); });
       }
       else if ((b = e.target.closest('[data-adm-csv]'))) download(b.getAttribute('data-adm-csv'));
-      else if ((b = e.target.closest('[data-msg-done]'))) {
-        var li = b.closest('.msg');
-        ECS.setContact(li.getAttribute('data-id'), { status: li.classList.contains('is-done') ? 'new' : 'done' }).then(function () { return reload(host); }).catch(function (x) { H.toast(x.message); });
-      } else if ((b = e.target.closest('[data-rating-hide]'))) {
+      else if ((b = e.target.closest('[data-rating-hide]'))) {
         var hide = b.getAttribute('data-rating-hide') === '1'; b.disabled = true; rev++;
         ECS.hideRating(b.closest('[data-rating]').getAttribute('data-rating'), hide).then(function () { H.toast(t(hide ? 'Comment hidden' : 'Comment shown again')); return reload(host); })
           .catch(function (x) { b.disabled = false; H.toast(x.message); });
