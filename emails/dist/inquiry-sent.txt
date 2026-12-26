@@ -3,7 +3,7 @@ Sent to {{listing_name}}
 You · moving in: {{move_in}}:
 > {{message}}
 
-The Keeper can answer in your ECStay messages, or text or call you on {{renter_mobile}}. Writing to a few places at once is fine.
+The Keeper can answer in your ECStay messages, or text or call you on {{renter_mobile}}. We email you when they answer. Writing to a few places at once is fine.
 
 Your messages: {{inbox_url}}
 More rooms near {{near}}: {{search_url}}

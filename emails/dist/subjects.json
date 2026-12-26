@@ -35,6 +35,10 @@
     "subject": "{{renter_name}} asked about {{listing_name}}",
     "preheader": "Moving in: {{move_in}}. Answer them in your ECStay inbox."
   },
+  "new-reply": {
+    "subject": "{{keeper}} answered you about {{listing_name}}",
+    "preheader": "Read it and answer in your ECStay messages."
+  },
   "inquiry-sent": {
     "subject": "Your message to {{listing_name}} was sent",
     "preheader": "The Keeper’s answer comes to your ECStay messages."

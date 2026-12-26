@@ -134,6 +134,22 @@ export const EMAILS = {
     ],
   },
 
+  // To the renter, when a Keeper (or the team) answers (26 Dec 2026)
+  'new-reply': {
+    data: ['name', 'keeper', 'listing_name', 'message', 'inbox_url'],
+    subject: '{{keeper}} answered you about {{listing_name}}',
+    preheader: 'Read it and answer in your ECStay messages.',
+    reason: 'You got this email because you wrote to a Keeper on ECStay.',
+    body: [
+      h1('{{keeper}} answered&nbsp;you'),
+      p('Hi {{name}}, about {{listing_name}}:'),
+      bubble({ who: '{{keeper}}', msg: '{{message}}' }),
+      button('{{inbox_url}}', 'Answer in ECStay'),
+      small('Please answer there. A reply to this email doesn’t reach the&nbsp;Keeper.'),
+      safe(['See the room before you pay anything.', 'Never pay a reservation fee to someone you haven’t met, by GCash or bank transfer.', 'ECStay never asks you for&nbsp;payment.']),
+    ],
+  },
+
   'inquiry-sent': {
     data: ['listing_name', 'renter_name', 'renter_mobile', 'move_in', 'message', 'sms_url', 'tel_url', 'inbox_url', 'near', 'search_url'],
     subject: 'Your message to {{listing_name}} was sent',
@@ -142,7 +158,7 @@ export const EMAILS = {
     body: [
       h1('Sent to {{listing_name}}'),
       bubble({ who: 'You', meta: 'moving in: {{move_in}}', msg: '{{message}}', mine: true }),
-      p('The Keeper can answer in your ECStay messages, or text or call you on {{renter_mobile}}. Writing to a few places at once is&nbsp;fine.'),
+      p('The Keeper can answer in your ECStay messages, or text or call you on {{renter_mobile}}. We email you when they answer. Writing to a few places at once is&nbsp;fine.'),
       buttons([['{{inbox_url}}', 'Your messages', '', 'Your messages'], ['{{search_url}}', 'More rooms near {{near}}', 'line', 'More rooms near {{near}}']]),
       safe(['See the room before you pay anything.', 'Never pay a reservation fee to someone you haven’t met, by GCash or bank transfer.', 'ECStay never asks you for&nbsp;payment.']),
     ],

@@ -494,6 +494,7 @@
       'A room': 'Isang kwarto',
       'When you ask a Keeper about a room, or a renter asks about your listing, the conversation shows here.': 'Kapag nagtanong ka sa Keeper tungkol sa kwarto, o may renter na nagtanong sa listing mo, dito lalabas ang usapan.',
       'The ECStay team will reply here in Messages, or by text.': 'Sasagot ang ECStay team dito sa Mga mensahe, o sa text.',
+      'We email you when they answer.': 'Ie-email ka namin kapag sumagot sila.',
       'The Keeper can reply here in Messages, or by text or call.': 'Puwedeng sumagot ang Keeper dito sa Mga mensahe, o sa text o tawag.',
       'Signed in as {email}': 'Naka-sign in bilang {email}',
       'Account': 'Account',

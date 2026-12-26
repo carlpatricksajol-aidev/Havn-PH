@@ -30,7 +30,7 @@ const sample = {
   reason: 'The photo of the front of your ID is blurry, so we could not read the name. Please send a sharper one.',
   steps_done: '4', shows: 'The mark now shows on Bajada Ladies’ Boarding House.', extra: '',
   listing_url: BASE + '/room/sample', edit_url: BASE + '/host/edit/sample', inbox_url: BASE + '/messages', keeper_url: BASE + '/host?tab=account',
-  free_line: '1 bed and 1 private room', yes_url: BASE + '/still-free/sample?a=yes', full_url: BASE + '/still-free/sample?a=full',
+  keeper: 'Maria', free_line: '1 bed and 1 private room', yes_url: BASE + '/still-free/sample?a=yes', full_url: BASE + '/still-free/sample?a=full',
   verify_url: BASE + '/host/verify', sms_url: 'sms:+639175550142', tel_url: 'tel:+639175550142', near: 'Bajada', search_url: BASE + '/rooms',
   unsubscribe_url: BASE + '/host/profile',
 };

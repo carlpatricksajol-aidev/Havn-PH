@@ -461,6 +461,11 @@
         var q = d.inquiries.filter(function (x) { return x.id === inquiryId; })[0];
         if (role === 'keeper' && q && !q.example && !answered(d, q) && used(d, u) >= ECS.FREE_REPLIES) return fail(t(ECS.LIMIT_MSG));
         var m = { id: uid(), inquiry_id: inquiryId, sender_id: u.id, sender_role: role, body: String(body).slice(0, 2000), created_at: now() };
+        // The renter's email, as the database sends it (public.on_reply): not again for quick lines after one another.
+        var all = d.messages.filter(function (x) { return x.inquiry_id === inquiryId; }), lastR = all.filter(function (x) { return x.sender_role === 'renter'; }).pop();
+        if (role === 'keeper' && q && !q.example && !all.some(function (x) { return x.sender_role === 'keeper' && Date.now() - new Date(x.created_at) < 6 * 36e5 && (!lastR || x.created_at > lastR.created_at); })) {
+          mail(d, q.renter_email || 'renter', 'new-reply', { name: String(q.renter_name || '').split(' ')[0], keeper: (u.name || '').split(' ')[0] || 'The Keeper', listing_name: q.listing_name, message: m.body, inbox_url: location.origin + '/messages/' + q.id });
+        }
         d.messages.push(m); save(d); return Promise.resolve(m);
       },
       // One reaction per person per message; no emoji = take it away.

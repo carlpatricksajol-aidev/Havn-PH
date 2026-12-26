@@ -1,0 +1,23 @@
+{{keeper}} answered you
+
+Hi {{name}}, about {{listing_name}}:
+
+{{keeper}}:
+> {{message}}
+
+Answer in ECStay: {{inbox_url}}
+
+Please answer there. A reply to this email doesn’t reach the Keeper.
+
+Stay safe:
+- See the room before you pay anything.
+- Never pay a reservation fee to someone you haven’t met, by GCash or bank transfer.
+- ECStay never asks you for payment.
+
+--
+
+ECStay · Rooms and bedspaces in Davao City
+
+{{site_url}}
+
+You got this email because you wrote to a Keeper on ECStay.

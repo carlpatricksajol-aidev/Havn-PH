@@ -44,6 +44,7 @@ reaches people only when the site is deployed. The pictures load from `SITE_URL/
 | `new-inquiry` | a renter writes to a Keeper on a paid plan | `listing_name`, `renter_name`, `renter_mobile`, `move_in`, `message`, `sms_url`, `tel_url`, `inbox_url` |
 | `new-inquiry-free` | a renter writes to a Keeper on the Free plan | `listing_name`, `renter_name`, `move_in`, `message`, `inbox_url` |
 | `inquiry-sent` | to the renter, after they write | `listing_name`, `renter_mobile`, `move_in`, `message`, `inbox_url`, `near`, `search_url` |
+| `new-reply` | a Keeper or the team answers a renter (once for lines within 6 hours) | `name`, `keeper`, `listing_name`, `message`, `inbox_url` |
 | `still-free` | 14 days after a Keeper last told us how many are free, and once more 7 days later | `name`, `listing_name`, `free_line`, `yes_url`, `full_url` |
 | `place-hidden` | no answer 7 days after the second one: the place is paused | `name`, `listing_name`, `yes_url` |
 | `room-free` | to renters who tapped "Tell me when it's free", once | `listing_name`, `area`, `price`, `photo_url`, `listing_url` |

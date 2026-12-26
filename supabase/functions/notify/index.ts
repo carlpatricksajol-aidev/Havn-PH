@@ -129,6 +129,18 @@ Deno.serve(async (req) => {
       if (full) await send(to, 'new-inquiry', d, q.renter_email || undefined);
       else await send(to, 'new-inquiry-free', { listing_name: d.listing_name, renter_name: d.renter_name, move_in: d.move_in, message: d.message, inbox_url: d.inbox_url });
       if (q.renter_email) await send(q.renter_email, 'inquiry-sent', { ...d, near: area, search_url: `${SITE}/rooms` });
+    } else if (event === 'reply') {
+      // A Keeper (or the team) answered a renter: the renter hears by email. Someone who wrote without an account has no
+      // conversation to open, so they are left out (since 26 Dec 2026 writing needs an account).
+      const { data: m } = await db.from('inquiry_messages').select('*').eq('id', data.message_id).single();
+      const { data: q } = m ? await db.from('inquiries').select('*').eq('id', m.inquiry_id).single() : { data: null };
+      if (q?.renter_id && (m.sender_role === 'keeper' || m.sender_role === 'team')) {
+        const { data: r } = await db.from('profiles').select('email,first_name,full_name').eq('id', q.renter_id).single();
+        const { data: l } = q.listing_id ? await db.from('listings').select('host_name').eq('id', q.listing_id).single() : { data: null };
+        const keeper = m.sender_role === 'team' ? 'The ECStay team' : (l?.host_name || '').trim().split(/\s+/)[0] || 'The Keeper';
+        const to = r?.email || q.renter_email;
+        if (to) await send(to, 'new-reply', { name: firstOf(r), keeper, listing_name: q.listing_name || 'the room', message: m.body, inbox_url: `${SITE}/messages/${q.id}` });
+      }
     } else if (event === 'still-free' || event === 'place-hidden') {
       // The daily job asks a Keeper who has not told us for two weeks; no answer to two emails hides the place.
       const { l, p } = await listingWithOwner(data.listing_id);

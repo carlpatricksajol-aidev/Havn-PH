@@ -888,7 +888,7 @@
           '<button type="button" class="btn btn-ghost btn-sm" data-email="' + esc(m.id) + '">' + esc(t('Open')) + '</button></li>';
       }).join('') + '</ul>' : '<p class="kh-muted">' + esc(t('None yet.')) + '</p>') + '</section>';
   }
-  var EMAIL_NAMES = { 'welcome': 'Welcome to ECStay (Keeper)', 'welcome-renter': 'Welcome to ECStay (renter)', 'listing-submitted': 'We got your listing', 'listing-live': 'Your listing is live', 'listing-needs-changes': 'A few changes needed', 'new-inquiry': 'New inquiry for your listing', 'inquiry-sent': 'Your message was sent (to the renter)', 'finish-your-listing': 'Finish your listing', 'sign-in-code': 'Your sign-in code', 'check-passed': 'Your ID check passed', 'check-failed': 'Your ID check did not pass' };
+  var EMAIL_NAMES = { 'welcome': 'Welcome to ECStay (Keeper)', 'welcome-renter': 'Welcome to ECStay (renter)', 'listing-submitted': 'We got your listing', 'listing-live': 'Your listing is live', 'listing-needs-changes': 'A few changes needed', 'new-inquiry': 'New inquiry for your listing', 'inquiry-sent': 'Your message was sent (to the renter)', 'finish-your-listing': 'Finish your listing', 'new-reply': 'The Keeper answered (to the renter)', 'room-free': 'A room is free again (to the renter)', 'still-free': 'Is your room still free?', 'place-hidden': 'We hid your place for now', 'sign-in-code': 'Your sign-in code', 'check-passed': 'Your ID check passed', 'check-failed': 'Your ID check did not pass' };
 
   // Fill a template from /emails/dist with sample-shaped data and open it in a new tab.
   HV.openEmail = function (m) {
@@ -2309,7 +2309,7 @@
         // Sent: a check, what happens next, and their message as the sent bubble with who has it. Then the way to the
         // conversation (signed in) and Done.
         $('.dlg-body', root).innerHTML = '<div class="mb-sent"><span class="mb-ok" aria-hidden="true">' + H.duo('check-circle') + '</span>' +
-          '<h3>' + esc(t('Message sent')) + '</h3><p>' + esc(l.sample ? t('The ECStay team will reply here in Messages, or by text.') : t('The Keeper can reply here in Messages, or by text or call.')) + '</p>' +
+          '<h3>' + esc(t('Message sent')) + '</h3><p>' + esc(l.sample ? t('The ECStay team will reply here in Messages, or by text.') : t('The Keeper can reply here in Messages, or by text or call.')) + (ECS.on('replyEmail') && ECS.user ? ' ' + esc(t('We email you when they answer.')) : '') + '</p>' +
           '<div class="mb-bub"><p>' + esc(body || t('(no message)')) + '</p>' +
             '<span>' + esc(l.sample ? t('Sent to the ECStay team') : keeper ? t('Sent to {name}', { name: keeper }) : t('Sent to the Keeper')) + '</span></div>' +
           '<p class="mb-fine">' + esc(t('Stay safe: see the room in person before paying anything, and get a receipt.')) + '</p></div>';

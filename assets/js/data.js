@@ -24,6 +24,7 @@ window.HAVN_CONFIG = {
   // Setting one to false takes it off the site; the Help, Privacy, Terms and standards pages follow by themselves.
   roomAlerts: true,    // "Tell me when it's free" on a full place, and the "Still free?" emails
   safeMessages: true,  // sign in before messaging a Keeper (the database asks for it too), Block and Report
+  replyEmail: false,   // renters get an email when a Keeper answers: turn on after supabase/pending/20261226150000_reply_email.sql
   twoPhotos: true,     // live with 2 photos, new photos without leaving search, photo requests and the photo link
   // Number landlords can call or text, as you want it shown (e.g. '0917 123 4567').
   // Empty = the Call / Text buttons are hidden.
