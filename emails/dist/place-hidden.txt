@@ -1,0 +1,15 @@
+We hid your place for now
+
+Hi {{name}}, we asked twice if {{listing_name}} still has a free room and didn’t hear back, so renters can’t find it right now.
+
+Is a room free? Bring it back with the same photos and ratings.
+
+Show my place again: {{yes_url}}
+
+--
+
+ECStay · Rooms and bedspaces in Davao City
+
+{{site_url}}
+
+You got this email because your place was on ECStay search.

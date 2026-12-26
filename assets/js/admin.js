@@ -439,11 +439,11 @@
     d.profiles.forEach(function (p) { profById[p.id] = p; });
     d.inquiries.forEach(function (q) { if (q.renter_id) nLead[q.renter_id] = (nLead[q.renter_id] || 0) + 1; });
     var count = function (arr, f) { return arr.filter(f).length; };
-    var nReview = count(d.listings, function (l) { return l.status === 'review'; }), nNew = count(d.inquiries, function (q) { return q.status === 'new'; }), nOpen = count(d.contacts, function (m) { return m.status === 'new'; });
+    var nReview = count(d.listings, function (l) { return l.status === 'review' || newPhotos(l).length; }), nPaused = count(d.pauses || [], function (x) { return !x.decision; }), nNew = count(d.inquiries, function (q) { return q.status === 'new'; }), nOpen = count(d.contacts, function (m) { return m.status === 'new'; });
     var nChecks = count(d.checks || [], function (c) { return c.status === 'waiting'; });
     var cur = tab(), here = location.pathname;
     var nav = [['today', 'grid', tr('Room desk', 'Mesa ng mga kwarto'), 0], ['insights', 'eye', t('Insights'), 0], ['featured', 'star', t('Featured rooms'), 0], ['listings', 'building', t('Listings'), 0], ['review', 'check', tr('Listing reviews', 'Mga susuriing listing'), nReview],
-      ['checks', 'shield', t('ID checks'), nChecks], ['leads', 'users', tr('Inquiries', 'Mga tanong'), nNew], ['people', 'user', t('People'), 0], ['messages', 'message', t('Messages'), nOpen], ['pulse', 'grid', tr('Overview', 'Pangkalahatan'), 0]];
+      ['checks', 'shield', t('ID checks'), nChecks], ['leads', 'users', tr('Inquiries', 'Mga tanong'), nNew], ['people', 'user', t('People'), nPaused], ['messages', 'message', t('Messages'), nOpen], ['pulse', 'grid', tr('Overview', 'Pangkalahatan'), 0]];
     var TITLE = { pulse: tr('Marketplace overview', 'Pangkalahatang lagay'), featured: 'Featured rooms', review: 'Review listings', checks: 'ID checks', leads: 'Leads', listings: 'Listings', people: 'People', messages: 'Messages', insights: 'Insights' };
     var SUB = { pulse: '', featured: tr('Plan sponsored placements and compare how live rooms perform.', 'Planuhin ang mga sponsored na puwesto at ikumpara ang mga live na kwarto.'), review: 'Check each listing against the Keeper standards, then approve it or ask for changes.', checks: 'Keepers who sent their ID for the Verified Keeper mark. We answer within 2 days.', leads: 'Every renter who wrote to a Keeper. Set the stage as it moves along.', listings: 'Every listing with its Keeper, status and plan.', people: 'Everyone who signed up.', messages: '', insights: 'How many people visit, what they search for, and which listings they open.' };
     var tools = /^(leads|listings|people)$/.test(cur) ? '<div class="adm-tools"><label class="adm-search">' + H.icon('search') + '<input type="search" data-adm-search placeholder="' + esc(t('Search this page')) + '" aria-label="' + esc(t('Search this page')) + '"></label>' +
@@ -455,7 +455,7 @@
         }).join('') + '</nav>' +
         '<p class="kh-nav-foot"><a href="/host" data-link>' + esc(t('My own Keeper home')) + '</a><span>' + esc(ECS.who(ECS.user)) + '</span><button type="button" class="m-out" data-signout>' + esc(t('Log out')) + '</button></p></aside>' +
       '<div class="adm-page"><header class="adm-head"' + (cur === 'today' ? ' hidden' : '') + '><div>' + (cur === 'today' ? '' : '<h1>' + esc(t(TITLE[cur])) + '</h1>') + '<p class="adm-sub">' + esc(t(SUB[cur] || '')) + '</p></div>' + tools + '</header>' +
-        '<div class="adm-body">' + (cur === 'review' ? review(d, profById) : cur === 'checks' ? checksTab(d, listById, profById) : cur === 'insights' ? insights(d) : cur === 'leads' ? leads(d, listById, profById) : cur === 'listings' ? listings(d, profById) + ratingComments(d, listById) : cur === 'people' ? people(d, nList, nLead) : '') + '</div>' +
+        '<div class="adm-body">' + (cur === 'review' ? review(d, profById) : cur === 'checks' ? checksTab(d, listById, profById) : cur === 'insights' ? insights(d) : cur === 'leads' ? leads(d, listById, profById) : cur === 'listings' ? listings(d, profById) + ratingComments(d, listById) : cur === 'people' ? blockedRenters(d, listById, profById) + people(d, nList, nLead) : '') + '</div>' +
       '</div></div>';
     desk(host, d, nav, cur);
     var hdr = document.querySelector('.site-header'); if (hdr) host.querySelector('.adm').style.setProperty('--kh-top', hdr.offsetHeight + 'px');
@@ -515,7 +515,26 @@
   }
 
   /* ---- Review: one listing at a time, everything needed to decide on one card ---- */
-  function review(d, profById) {
+  /* New photos on a live place (26 Dec 2026): the place stays on search with its checked photos; the new ones show to
+   * renters once they are approved here. */
+  function newPhotos(l) { return l.status === 'live' ? (l.photos || []).filter(function (p) { return p && p.wait; }) : []; }
+  function photoChecks(d) {
+    return d.listings.filter(function (l) { return newPhotos(l).length; }).map(function (l) {
+      return '<article class="fx-adm" data-photos-of="' + esc(l.id) + '"><header><h2>' + esc(tr('New photos: ', 'Mga bagong litrato: ') + named(l)) + '</h2><p>' + esc(tr('The place is live. Renters see these after you approve them. Untick one that is not good: it is taken out.', 'Live ang lugar. Makikita ito ng mga renter kapag inaprubahan mo. Alisin ang tsek sa hindi maganda: tatanggalin ito.')) + '</p></header><ul>' +
+        newPhotos(l).map(function (p) { return '<li><label><input type="checkbox" checked value="' + esc(p.path || p.url) + '"><img src="' + esc(p.url) + '" alt=""><span>' + esc(p.part ? t(PART[p.part] || p.part) : t('Not said')) + '</span></label><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(tr('Open', 'Buksan')) + '</a></li>'; }).join('') + '</ul>' +
+        '<button type="button" class="btn btn-primary" data-photos-ok>' + esc(tr('Approve the ticked photos', 'Aprubahan ang mga may tsek')) + '</button></article>';
+    }).join('');
+  }
+  // What is wrong with one photo of a listing in review: each choice writes a line in the note, so the Keeper knows which one.
+  var PHOTO_BAD = [['', 'Good', 'Maayos'], ['Too dark. Turn on the light and take it again.', 'Too dark', 'Masyadong madilim'], ['Blurry. Hold the phone still and take it again.', 'Blurry', 'Malabo'], ['Too small. Send a bigger photo.', 'Too small', 'Masyadong maliit'], ['Not this place. Send a photo of the real room.', 'Not this place', 'Hindi ito ang lugar'], ['It has people in it. Take it with nobody in the room.', 'Has people in it', 'May tao sa litrato']];
+  function photoFlags(ph) {
+    return '<details class="fx-flags"><summary>' + esc(tr('Mark a photo that is not good', 'Markahan ang litratong hindi maayos')) + '</summary><ul>' + ph.map(function (x, j) {
+      var name = tr('Photo ', 'Litrato ') + (j + 1) + (x.part ? ' (' + t(PART[x.part] || x.part) + ')' : '');
+      return '<li><img src="' + esc(x.url || x) + '" alt="" loading="lazy"><label><span>' + esc(name) + '</span><select data-photo-bad="' + esc('Photo ' + (j + 1) + (x.part ? ' (' + (PART[x.part] || x.part) + ')' : '')) + '">' + PHOTO_BAD.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(tr(o[1], o[2])) + '</option>'; }).join('') + '</select></label></li>';
+    }).join('') + '</ul></details>';
+  }
+  function review(d, profById) { return photoChecks(d) + reviewCards(d, profById); }
+  function reviewCards(d, profById) {
     var q = d.listings.filter(function (l) { return l.status === 'review'; }).sort(function (a, b) { return (a.submitted_at || a.updated_at) < (b.submitted_at || b.updated_at) ? -1 : 1; });
     if (!q.length) return '<div class="kcard"><div class="kcard-empty">' + H.icon('check') + '<p><b>' + esc(t('Nothing to review.')) + '</b> ' + esc(t('When a Keeper sends a listing, it shows here and counts down from 1 day.')) + '</p></div></div>';
     return q.map(function (l, i) {
@@ -537,7 +556,7 @@
         '<div class="rvc-photos n' + Math.min(ph.length, 5) + '">' + ph.slice(0, 5).map(function (x, j) {
           return '<a href="' + esc(x.url || x) + '" target="_blank" rel="noopener" aria-label="' + esc(t('Photo {n}', { n: j + 1 })) + '"><img src="' + esc(x.url || x) + '" alt="" loading="lazy">' + (j === 4 && ph.length > 5 ? '<i>+' + (ph.length - 5) + '</i>' : '') +
             '<span class="rvc-part' + (x.part ? '' : ' none') + '">' + esc(x.part ? t(PART[x.part] || x.part) : t('Not said')) + '</span></a>';
-        }).join('') + '</div>' +
+        }).join('') + '</div>' + (ph.length < 5 ? '<p class="fx-few-note">' + H.icon('image') + esc(tr('Only ' + ph.length + ' photos. Look closer before you publish.', ph.length + ' litrato lang. Suriing mabuti bago i-publish.')) + '</p>' : '') + photoFlags(ph) +
         '<div class="rvc-cols"><div class="rvc-main">' +
           '<h3>' + esc(t('Rooms and prices')) + '</h3><ul class="rvc-rooms">' + (l.rooms || []).map(function (x) { return '<li><span>' + esc(t(x.type)) + '</span><b>' + esc(H.peso(x.price)) + '</b><small>' + esc([t('{n} available', { n: x.count }), x.per_room >= 2 ? t('{n} in one room', { n: x.per_room }) : '',
             x.cr === 'own' ? t('Own CR') : x.cr === 'shared' && x.per_cr >= 2 ? t('{n} people per CR', { n: x.per_cr }) : t('CR: not said')].filter(Boolean).join(' · ')) + '</small></li>'; }).join('') + '</ul>' +
@@ -835,6 +854,23 @@
   }
 
   /* ---- People table ---- */
+  /* Renters that Keepers blocked (26 Dec 2026): three different Keepers pause someone by itself; the team decides. */
+  var WHY_BLOCK = { rude: ['Rude or making fun', 'Bastos o nanunukso'], spam: ['Spam', 'Spam'], money: ['Asked for money or private details', 'Humingi ng pera o pribadong detalye'], other: ['Something else', 'Iba pa'] };
+  function blockedRenters(d, listById, profById) {
+    var by = {}, order = [], pause = {}; (d.pauses || []).forEach(function (x) { pause[x.renter_id] = x; });
+    (d.blocks || []).forEach(function (b) { if (!by[b.renter_id]) { by[b.renter_id] = []; order.push(b.renter_id); } by[b.renter_id].push(b); });
+    (d.pauses || []).forEach(function (x) { if (!by[x.renter_id]) { by[x.renter_id] = []; order.push(x.renter_id); } });
+    if (!order.length) return '';
+    var rank = function (id) { var x = pause[id]; return x && !x.decision ? 0 : x && x.decision === 'stay' ? 2 : 1; };
+    order.sort(function (a, b) { return rank(a) - rank(b); });
+    return '<section class="fx-blocks"><h2>' + esc(tr('Blocked renters', 'Mga na-block na renter')) + '</h2><p>' + esc(tr('When 3 Keepers block someone, they are paused until you decide.', 'Kapag 3 Keeper ang nag-block sa isang tao, naka-pause siya hanggang magpasya ka.')) + '</p>' + order.map(function (id) {
+      var bs = by[id], x = pause[id], p = profById[id] || {}, n = bs.length, on = x && x.decision !== 'back';
+      var st = !x ? ['', tr('Can still write', 'Nakakapagsulat pa')] : !x.decision ? ['hot', tr('Paused, waiting for you', 'Naka-pause, hinihintay ka')] : x.decision === 'stay' ? ['hot', tr('Paused', 'Naka-pause')] : ['', tr('Can write again', 'Puwede na ulit magsulat')];
+      return '<article class="fx-adm" data-renter="' + esc(id) + '"><header><h3>' + esc(p.full_name || p.email || t('(no name yet)')) + '</h3><span class="fx-st ' + st[0] + '">' + esc(st[1]) + '</span><p>' + esc(n === 1 ? tr('Blocked by 1 Keeper', 'Na-block ng 1 Keeper') : tr('Blocked by ' + n + ' Keepers', 'Na-block ng ' + n + ' Keeper')) + '</p></header>' +
+        bs.map(function (b) { var q = d.inquiries.filter(function (y) { return y.id === b.inquiry_id; })[0] || {}, w = WHY_BLOCK[b.reason]; return '<blockquote><small>' + esc([q.listing_name || (listById[q.listing_id] || {}).name, day(b.created_at), w ? tr(w[0], w[1]) : ''].filter(Boolean).join(', ')) + '</small>' + esc(q.message || t('(no message)')) + '</blockquote>'; }).join('') +
+        (on ? '<div class="fx-adm-do">' + (x.decision ? '' : '<button type="button" class="btn btn-primary" data-renter-stay>' + esc(tr('Keep them paused', 'Panatilihing naka-pause')) + '</button>') + '<button type="button" class="btn btn-ghost" data-renter-back>' + esc(tr('Let them write again', 'Hayaang magsulat ulit')) + '</button></div>' : '') + '</article>';
+    }).join('') + '</section>';
+  }
   function people(d, nList, nLead) {
     var rows = d.profiles.slice().sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
     return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>' + [t('Name'), t('Type'), t('Email'), t('Mobile'), t('Activity'), t('Joined')].map(esc).join('</th><th>') + '</th></tr></thead><tbody>' +
@@ -920,6 +956,12 @@
     });
 
     host.addEventListener('change', function (e) {
+      var bad = e.target.closest('[data-photo-bad]');
+      if (bad) {   // rewrite the lines about photos, keep whatever else is typed in the note
+        var bc = bad.closest('.rvc'), nt = bc.querySelector('[data-note]'), keep = nt.value.split('\n').filter(function (x) { return x.trim() && !/^Photo \d+( \([^)]*\))?: /.test(x); });
+        nt.value = keep.concat(Array.prototype.filter.call(bc.querySelectorAll('[data-photo-bad]'), function (s) { return s.value; }).map(function (s) { return s.getAttribute('data-photo-bad') + ': ' + s.value; })).join('\n').slice(0, 500);
+        return;
+      }
       var pl = e.target.closest('[data-plan], [data-plan-until]');
       if (pl) {
         var tr = pl.closest('tr'), sel = tr.querySelector('[data-plan]'), dt = tr.querySelector('[data-plan-until]');
@@ -984,6 +1026,18 @@
           H.toast(pass ? t('Passed. The Keeper has been emailed.') : t('Sent back with your note.'));
           why.blur(); last4.blur(); return reload(host);
         }).catch(function (x) { b.disabled = false; H.toast(x.message); });
+      }
+      else if ((b = e.target.closest('[data-photos-ok]'))) {
+        var box = b.closest('[data-photos-of]'), pl2 = ((data && data.listings) || []).filter(function (x) { return x.id === box.getAttribute('data-photos-of'); })[0];
+        var good = Array.prototype.filter.call(box.querySelectorAll('input'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+        b.disabled = true; rev++;
+        ECS.approvePhotos(pl2.id, pl2.photos.filter(function (p) { return !p.wait || good.indexOf(p.path || p.url) >= 0; }).map(function (p) { var o = Object.assign({}, p); delete o.wait; return o; }))
+          .then(function () { H.toast(tr('Saved. Renters see the approved photos now.', 'Na-save. Nakikita na ng mga renter ang inaprubahang litrato.')); return reload(host); }).catch(function (x) { b.disabled = false; H.toast(x.message); });
+      }
+      else if ((b = e.target.closest('[data-renter-stay], [data-renter-back]'))) {
+        var stay = b.hasAttribute('data-renter-stay'); b.disabled = true; rev++;
+        ECS.decideRenter(b.closest('[data-renter]').getAttribute('data-renter'), stay).then(function () { H.toast(stay ? tr('They stay paused.', 'Mananatiling naka-pause.') : tr('They can write to Keepers again.', 'Puwede na siyang magsulat sa mga Keeper.')); return reload(host); })
+          .catch(function (x) { b.disabled = false; H.toast(x.message); });
       }
       else if ((b = e.target.closest('[data-adm-csv]'))) download(b.getAttribute('data-adm-csv'));
       else if ((b = e.target.closest('[data-rating-hide]'))) {

@@ -61,7 +61,7 @@
     var known = state && state.list && ECS.user && state.uid === ECS.user.id;
     if (!known && pre && ECS.user) { state = { host: host, list: pre, id: id || null, filter: 'all', uid: ECS.user.id }; known = true; }
     host.innerHTML = (window.HostView && !embed ? HostView.demoBar() : '') + '<div class="mx">' + (known ? '' : '<div class="mx-load"><span class="spin"></span></div>') + '</div>';
-    if (known) { state.host = host; state.id = id || null; paint(); }
+    if (known) { state.host = host; state.id = id || null; state.blocked = false; paint(); }
     ECS.session().then(function (s) {
       if (!s) { App.go('/signin?next=' + encodeURIComponent(location.pathname)); return; }
       return ECS.threads().then(function (list) {
@@ -96,7 +96,10 @@
     var real = list.filter(function (x) { return !x.q.example; });
     var hasBoth = real.some(function (x) { return x.role === 'renter'; }) && real.some(function (x) { return x.role !== 'renter'; });
     if (!hasBoth) state.filter = 'all';
-    var shown = list.filter(function (x) { return state.filter === 'all' || (state.filter === 'renter' ? x.role === 'renter' : x.role !== 'renter'); });
+    // Renters this Keeper blocked are out of the list; one line under it opens them (to undo a block).
+    var hidden = list.filter(function (x) { return x.q.blocked; });
+    if (!hidden.length) state.blocked = false;
+    var shown = list.filter(function (x) { return !!x.q.blocked === !!state.blocked && ( state.filter === 'all' || (state.filter === 'renter' ? x.role === 'renter' : x.role !== 'renter')); });
     // The way back: Keepers return to their Keeper home, renters to their account page.
     // (The demo's example conversation "as a Keeper" does not make a renter a Keeper.)
     var keeper = real.some(function (x) { return x.role === 'keeper'; }) || (ECS.user && ECS.user.role === 'admin');
@@ -136,6 +139,7 @@
             '<div class="mx-empty">' + emptyIcon() + '<h2>' + esc(t('No messages yet')) + '</h2>' +
               '<p>' + esc(t('When you ask a Keeper about a room, or a renter asks about your listing, the conversation shows here.')) + '</p>' +
               '<a class="mx-btn" href="/rooms" data-link>' + esc(t('Find a room')) + '</a></div>')) +
+          (hidden.length ? '<div class="fx-hidden">' + (state.blocked ? '' : esc(hidden.length === 1 ? t('1 blocked renter.') : t('{n} blocked renters.', { n: hidden.length })) + ' ') + '<button type="button" class="mx-link" data-fx-hidden>' + esc(t(state.blocked ? 'Back to all messages' : 'See')) + '</button></div>' : '') +
         '</aside>' +
         (empty ? '' : '<section class="mx-main">' + (open ? thread(open) : (shown.length ? '<div class="mx-pick">' + emptyIcon() + '<p>' + esc(t('Choose a conversation to read it.')) + '</p></div>' : '')) + '</section>') +
       '</div>';
@@ -159,7 +163,7 @@
     }
     // Inside the Keeper home, the count beside "Messages" follows the inbox (it drops as renters are answered).
     if (embed) {
-      var nWait = list.filter(function (x) { return x.role === 'keeper' && x.waiting; }).length;
+      var nWait = list.filter(function (x) { return x.role === 'keeper' && x.waiting && !x.q.blocked; }).length;
       Array.prototype.forEach.call(document.querySelectorAll('.hz [data-tab="messages"], .site-header [data-ktab="messages"]'), function (b) {
         var n = b.querySelector('.hz-n');
         if (!nWait) { if (n) n.remove(); return; }
@@ -185,11 +189,27 @@
       // Inside the Keeper home, the arrow on a phone goes back to the list without leaving the page.
       var bk = embed && e.target.closest('.mx-back');
       if (bk) { e.preventDefault(); e.stopPropagation(); state.id = null; paint(); return; }
+      if (e.target.closest('[data-fx-hidden]')) { state.blocked = !state.blocked; state.id = null; paint(); return; }
+      // Block or report the renter on screen, or undo a block
+      var bk2 = open && window.Flows && e.target.closest('[data-fx-block],[data-fx-report]');
+      if (bk2) {
+        Flows.block(open, bk2.hasAttribute('data-fx-report'), function () {
+          open.q.blocked = true; if (!embed) state.id = open.q.id;   // it stays on screen with its Undo; the list leaves it out
+          paint(); document.dispatchEvent(new CustomEvent('ecs:blocked', { detail: { id: open.q.id } }));
+        });
+        return;
+      }
+      var ub = open && e.target.closest('[data-fx-unblock]');
+      if (ub) { ub.disabled = true; ECS.unblockRenter(open.q.id).then(function () { open.q.blocked = false; state.blocked = false; paint(); }).catch(function (x) { ub.disabled = false; H.toast(x.message); }); return; }
       // The Keeper marks (or unmarks) a renter as moved in; the renter rates their stay.
       var mv = open && e.target.closest('[data-moved]');
       if (mv) {
         mv.disabled = true;
-        ECS.markMovedIn(open.q.id, mv.getAttribute('data-moved') === '1').then(function (at) { open.q.moved_in_at = at || null; paint(true); })
+        ECS.markMovedIn(open.q.id, mv.getAttribute('data-moved') === '1').then(function (at) {
+          open.q.moved_in_at = at || null; paint(true);
+          // Moved in: which room or bed did they take? One tap takes it off the free count.
+          if (at && window.Flows && ECS.freeCounts()) ECS.listing(open.q.listing_id).then(function (pl) { if (pl && (pl.status === 'live' || pl.status === 'paused')) Flows.whichTaken(pl, firstName(open.q.renter_name) || t('this renter')); }).catch(function () {});
+        })
           .catch(function (x) { mv.disabled = false; H.toast(x.message); });
         return;
       }
@@ -238,7 +258,7 @@
       '<div class="mx-reach"><span class="mx-num">' + esc(ECS.showMobile(q.renter_mobile)) + '</span>' +
         '<a class="mx-btn2" href="tel:' + esc(q.renter_mobile) + '">' + H.icon('phone') + '<span>' + esc(t('Call')) + '</span></a>' +
         '<a class="mx-btn2" href="sms:' + esc(q.renter_mobile) + '">' + H.icon('message') + '<span>' + esc(t('Text')) + '</span></a></div>' :
-      gated ? '<p class="mx-reach mx-nonum">' + H.icon('phone') + '<span>' + esc(locked ? t('Their mobile number shows once you can answer them.') : t('Their mobile number shows here after you answer.')) + '</span></p>' : '';
+      gated && !q.blocked ? '<p class="mx-reach mx-nonum">' + H.icon('phone') + '<span>' + esc(locked ? t('Their mobile number shows once you can answer them.') : t('Their mobile number shows here after you answer.')) + '</span></p>' : '';
     // Ratings (Carl, 4 Dec): the Keeper marks a renter "moved in"; a month later that renter can rate the stay.
     var dd = function (d) { return new Date(d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric' }); };
     var stay = '', bar = '';
@@ -280,11 +300,13 @@
       '</header>' +
       '<div class="mx-cols">' +
         '<div class="mx-conv">' + bar +
-          '<ol class="mx-flow" aria-live="polite">' + bubbles + '</ol>' +
-          (locked ? '<div class="mx-lock"><h3>' + esc(t('You have answered 5 new renters this month')) + '</h3>' +
+          '<ol class="mx-flow" aria-live="polite">' + bubbles +
+            (q.blocked ? '<li class="fx-blocked">' + esc(t('You blocked {name}. They cannot reach you, and we do not tell them.', { name: rname })) + (q.answered === false && !q.paid ? ' ' + esc(t('This did not use one of your 5 free answers.')) : '') + '<br><button type="button" class="mx-link" data-fx-unblock>' + esc(t('Undo')) + '</button></li>'
+              : th.role === 'keeper' && !q.example && q.renter_id && q.answered === false && window.Flows && ECS.on('safeMessages') ? Flows.notSerious() : '') + '</ol>' +
+          (locked && !q.blocked ? '<div class="mx-lock"><h3>' + esc(t('You have answered 5 new renters this month')) + '</h3>' +
             '<p>' + esc(t('The Free plan covers 5 new renters a month. You can answer {name} from {date}, or today on a paid plan.', { name: rname, date: ECS.quotaResets() })) + '</p>' +
             '<a class="mx-btn" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></div>' : '') +
-          '<form class="mx-box" novalidate' + (locked ? ' hidden' : '') + '>' +
+          '<form class="mx-box" novalidate' + (locked || q.blocked ? ' hidden' : '') + '>' +
             (gated && !locked && left != null ? '<p class="mx-hint">' + esc(left === 1 ? t('On the Free plan you can still answer 1 new renter this month.') : t('On the Free plan you can still answer {n} new renters this month.', { n: left })) + ' <a href="/host/plans" data-link>' + esc(t('See plans')) + '</a></p>' : '') +
             '<div class="mx-box-row"><button type="button" class="mx-emo-btn" data-emo aria-label="' + esc(t('Add an emoji')) + '" aria-expanded="false" title="' + esc(t('Add an emoji')) + '">' + H.duo('smiley') + '</button>' +
             '<div class="mx-emo" hidden role="group" aria-label="' + esc(t('Add an emoji')) + '">' + EMOJI.map(function (g) {
@@ -371,6 +393,8 @@
       e.preventDefault();
       var body = ta.value.trim();
       if (!body) { ta.focus(); return; }
+      var stop = $('.fx-stop', form); if (stop) stop.remove();
+      if (window.Flows && ECS.on('safeMessages') && Flows.rude(body)) { form.insertAdjacentHTML('afterbegin', Flows.rudeNote(false)); ta.focus(); return; }
       err.hidden = true; btn.disabled = true;
       ECS.sendReply(th.q.id, th.role, body).then(function (m) {
         m.target = m.id; m.reacts = []; th.msgs.push(m); th.waiting = false; state.id = state.id || th.q.id;

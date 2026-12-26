@@ -167,7 +167,8 @@
     var saved = H.saved.has(l.id);
     var kname = l.host.name === 'ECStay landlord' ? '' : l.host.name;   // a listing saved without a Keeper name
     var gmaps = 'https://www.google.com/maps/search/?api=1&query=' + l.lat + '%2C' + l.lng;
-    var sameArea = HAVN_LISTINGS.filter(function (x) { return x.id !== l.id; })
+    var full = l.status === 'full';   // nothing free: no message button; tell me when it is free, and rooms that are free now
+    var sameArea = HAVN_LISTINGS.filter(function (x) { return x.id !== l.id && x.status !== 'full'; })
       .sort(function (a, b) {
         var fa = a.status === 'full' ? 1 : 0, fb = b.status === 'full' ? 1 : 0;
         return (fa - fb) || (H.km(a, l) - H.km(b, l));
@@ -181,6 +182,7 @@
 
     // A question the Keeper has not answered yet: one button, and the message opens with that question in it.
     var ask = function (q) {
+      if (full) return '<span>' + esc(t('Not answered yet')) + '</span>';
       return '<button type="button" class="rd-ask" data-contact data-ask="' + esc(t(q)) + '">' + D('chat-circle-dots') + '<span>' + esc(t('Ask the Keeper')) + '</span></button>';
     };
     // One plain line of a list: what it is, then the answer. Every list on the page is made of these.
@@ -200,10 +202,11 @@
             : '<a class="rd-o" href="' + backHref + '" data-link data-back aria-label="' + esc(t('Back')) + '">') + H.icon('arrow-left') + '</a>' +
       '<span><button type="button" class="rd-o" data-share aria-label="' + esc(t('Share')) + '">' + D('export') + '</button>' +
       '<button type="button" class="rd-o" data-save="' + l.id + '" aria-pressed="' + saved + '" aria-label="' + esc(t('Save')) + '">' + D('heart') + '</button></span></div>';
-    var gallery = '<div class="rd-gal" data-slides data-n="' + Math.min(nPh, 5) + '">' +
+    var few = nPh > 1 && nPh < 5;   // two to four photos: a phone shows them all at once, the first one big
+    var gallery = '<div class="rd-gal' + (few ? ' fx-few" style="--rest:' + (nPh - 1) + '"' : '"') + ' data-slides data-n="' + Math.min(nPh, 5) + '">' +
       '<div class="slides">' + photos + '</div>' + over +
       '<span class="rd-count" data-count aria-hidden="true">1 / ' + nPh + '</span>' +
-      '<button type="button" class="rd-all" data-tour-open>' + D('squares-four') + '<span>' + esc(t('See all {n} photos', { n: nPh })) + '</span></button>' +
+      '<button type="button" class="rd-all" data-tour-open>' + D('squares-four') + '<span>' + esc(nPh === 1 ? t('See the photo') : t('See all {n} photos', { n: nPh })) + '</span></button>' +
     '</div>';
     var head = '<div class="rd-head"><h1>' + esc(l.name) + (l.sample ? ' <span class="rd-tag">' + esc(t('Sample')) + '</span>' : '') + '</h1>' +
       '<div class="rd-acts">' +
@@ -416,7 +419,7 @@
               : t('We checked the photos, the price with its upfront costs and the pin on the map against our Keeper standards before it went live.')) + ' ' +
               esc(t('Our review checks what the Keeper sends us. We have not visited the place.')) + ' <a href="/listing-standards" data-link>' + esc(t('What we check')) + '</a>')) +
         '</ul>' +
-        '<div class="rd-kbtn"><button type="button" class="rd-btn2" data-contact>' + D('chat-circle-dots') + '<span>' + esc(contactLabel) + '</span></button></div>' + reachHtml('rd-r-main') +
+        (full ? '' : '<div class="rd-kbtn"><button type="button" class="rd-btn2" data-contact>' + D('chat-circle-dots') + '<span>' + esc(contactLabel) + '</span></button></div>' + reachHtml('rd-r-main')) +
         '<p class="rd-fine rd-shield">' + D('shield-check') + '<span>' + esc(t('ECStay is free for renters. You pay the Keeper directly, only after you see the room.')) + '</span></p>' +
       '</div></div></section>';
 
@@ -424,16 +427,16 @@
     var card = '<aside class="rd-side"><div class="rd-card">' +
       '<p class="rd-price"><b class="tnum">' + H.priceText(l) + '</b> <span>' + esc(t('/ month')) + '</span></p>' +
       '<p class="rd-st s-' + l.status + '">' + esc(H.statusLabel(l)) + '</p>' +
-      '<button type="button" class="rd-cta" data-contact>' + esc(contactLabel) + '</button>' + reachHtml('rd-r-side') +
+      (full ? Flows.tellBtn(l) : '<button type="button" class="rd-cta" data-contact>' + esc(contactLabel) + '</button>' + reachHtml('rd-r-side')) +
       '<p class="rd-free">' + esc(t('ECStay is free for renters. You pay the Keeper directly, only after you see the room.')) + '</p>' +
       '<dl class="rd-sum tnum">' + row(t('Every month'), esc(monthly || t('{p} + bills', { p: H.peso(rent) }))) + row(t('On move-in'), H.peso(moveIn), 'rd-tot') + '</dl>' +
       (many ? '<p class="rd-free">' + esc(t('Costs for the {type}.', { type: t(first.type).toLowerCase() })) + '</p>' : '') +
     '</div>' + (l.sample ? '' : '<p class="rd-report"><a href="' + report + '" data-link>' + D('flag') + '<span>' + esc(t('Report this listing')) + '</span></a></p>') + '</aside>';
     var bar = '<div class="rd-bar">' +
       '<div class="rd-bar-p"><p><b class="tnum">' + (many?esc(t('From'))+' ':'') + H.peso(rent) + '</b> ' + esc(t('/ month')) + '</p><p class="rd-st s-' + l.status + '">' + esc(H.statusLabel(l)) + '</p></div>' +
-      '<div class="rd-bar-b">' + (l.plan ? '<button type="button" class="rd-call" data-reach="tel" aria-label="' + esc(t('Call the Keeper')) + '">' + D('phone') + '</button>' : '') +
-      '<button type="button" class="rd-cta" data-contact>' + esc(contactLabel) + '</button></div></div>';
-    var similar = sameArea.length ? '<section class="rd-similar"><h2>' + esc(t('Similar rooms nearby')) + '</h2><div class="rd-track">' +
+      '<div class="rd-bar-b">' + (full ? Flows.tellBtn(l) + '</div></div>' : (l.plan ? '<button type="button" class="rd-call" data-reach="tel" aria-label="' + esc(t('Call the Keeper')) + '">' + D('phone') + '</button>' : '') +
+      '<button type="button" class="rd-cta" data-contact>' + esc(contactLabel) + '</button></div></div>');
+    var similar = sameArea.length ? '<section class="rd-similar"><h2>' + esc(t(full ? 'Free now, nearby' : 'Similar rooms nearby')) + '</h2><div class="rd-track">' +
       sameArea.map(function (x) { return App.cardHtml(x, false); }).join('') + '</div></section>' : '';
 
     host.innerHTML =
@@ -441,17 +444,20 @@
         (mine ? '<p class="rd-mine">' + D('info') + '<span>' + esc(t('This is your listing, as renters see it.')) + '</span><a href="/host?tab=listings" data-link>' + esc(t('Back to Listings')) + '</a></p>'
               : '<div class="rd-back">' + backA + '</div>') +
         head + gallery +
-        '<div class="rd-cols"><div class="rd-main">' + intro +
+        '<div class="rd-cols"><div class="rd-main">' + intro + (full ? Flows.fullBox(l) : '') +
         '<nav class="room-jump">'+
           [['money','What you pay'],['included',"What's included"],['where','Location'],['keeper',l.sample?'About this listing':'Meet your Keeper']].map(function(x){
             if(x[0]==='included' && !included)return '';
             return '<button data-goto="'+x[0]+'">'+esc(t(x[1]))+'</button>';
           }).join('')+'</nav>'+
-        hostRow + '<button type="button" class="ask-visit" data-contact data-ask="'+esc(t('Can I visit this week?'))+'">'+D('calendar-blank')+esc(t('Ask about a viewing'))+' &rarr;</button>' + highlights + roomsHtml + money + about + included + where + '</div>' + card + '</div>' +
+        hostRow + (full ? '' : '<button type="button" class="ask-visit" data-contact data-ask="'+esc(t('Can I visit this week?'))+'">'+D('calendar-blank')+esc(t('Ask about a viewing'))+' &rarr;</button>') + Flows.priceBox(l) + Flows.askBox(l) + highlights + roomsHtml + money + about + included + where + '</div>' + card + '</div>' +
         ratings + know + keeper + similar + bar +
       '</article>' + (window.App && App.footHtml ? App.footHtml() : '');
 
     H.bindSlides(host);
+    Flows.leaveRoom(host); Flows.bindRoom(host, l);
+    // Back from Google, on the way to write to the Keeper
+    if (/[?&]ask=1/.test(location.search) && !full && window.ECS) ECS.session().then(function (s) { if (!s || !/[?&]ask=1/.test(location.search)) return; ECS.user = s.user; history.replaceState(history.state, '', '/room/' + l.id); openContact(l); });
     // "Show more" under the description, only when it is longer than its first lines.
     var desc = $('.rd-desc', host), dm = $('[data-more-desc]', host);
     if (desc && dm) requestAnimationFrame(function () { if (desc.scrollHeight > desc.clientHeight + 4) dm.hidden = false; });

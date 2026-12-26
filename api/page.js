@@ -89,7 +89,7 @@ function toSite(r) {
   const curfew = rules.curfew ? (rules.curfew === '00:00' ? '12:00 AM' : (parseInt(rules.curfew, 10) - 12) + ':00 PM') : '';
   return {
     id: r.id, live: true, sample: !!r.sample, name: r.name, type: first.type || 'Private room', rooms, gender: r.gender || 'mixed', area: r.area || '',
-    lat: r.lat, lng: r.lng, price: first.price || 0, status: 'available', amenities: r.amenities || [],
+    lat: r.lat, lng: r.lng, price: first.price || 0, status: rooms.length && !rooms.some((x) => x.count > 0) ? 'full' : 'available', amenities: r.amenities || [],
     bills: 'Electricity: ' + (BILL[bills.electric] || 'ask the Keeper') + ' · Water: ' + (BILL[bills.water] || 'ask the Keeper'),
     advance: first.advance != null ? first.advance : r.advance_months, deposit: first.deposit != null ? first.deposit : r.deposit_months,
     rules: { curfew, visitors: RULE[rules.visitors] || '', cooking: RULE[rules.cooking] || '' },
@@ -161,7 +161,7 @@ function itemList(list) {
 
 /* ---------- one function per kind of page ---------- */
 async function roomsPage(B, q) {
-  const all = await allListings(B);
+  const all = (await allListings(B)).filter((l) => l.status !== 'full');   // a full place is off the list; its own page still opens
   const area = q.area && B.areas.includes(q.area) ? q.area : '';
   const place = !area && q.near ? placeById(B, q.near) : null;
   const types = (q.type || '').split(',').filter((t) => B.types.includes(t));
@@ -254,7 +254,7 @@ async function roomPage(B, id) {
     '<h2>Where you will live</h2><p>' + esc(l.area) + ', Davao City. Distances from the pin on the map:</p><ul>' +
     near.map((n) => '<li>' + esc(nearText(n)) + ' to <a href="/rooms?near=' + n.p.id + '">' + esc(n.p.name) + ' (' + esc(n.p.short) + ')</a></li>').join('') + '</ul>' +
     '<p>To ask about this room, open it on ECStay and tap Contact Keeper. You pay the Keeper directly, after you have seen the room.</p>';
-  const similar = all.filter((x) => x.id !== l.id).sort((a, b) => km(a, l) - km(b, l)).slice(0, 4);
+  const similar = all.filter((x) => x.id !== l.id && x.status !== 'full').sort((a, b) => km(a, l) - km(b, l)).slice(0, 4);
   if (similar.length) body += '<h2>Similar rooms nearby</h2><ul>' + similar.map((x) => card(B, x)).join('') + '</ul>';
   body += siteLinks();
   const ld = [crumbs(crumb)];
@@ -262,7 +262,7 @@ async function roomPage(B, id) {
     ld.push({
       '@type': 'Offer', '@id': SITE + url + '#offer', url: SITE + url, price: l.price, priceCurrency: 'PHP',
       priceSpecification: { '@type': 'UnitPriceSpecification', price: l.price, priceCurrency: 'PHP', unitCode: 'MON', referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' } },
-      availability: 'https://schema.org/InStock', businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut',
+      availability: 'https://schema.org/' + (l.status === 'full' ? 'SoldOut' : 'InStock'), businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut',
       itemOffered: {
         '@type': 'Accommodation', name: l.name, description: plain(l.desc) || undefined, image: l.photos.slice(0, 6).map((p) => abs(photo(p, 1200))),
         address: { '@type': 'PostalAddress', addressLocality: l.area + ', Davao City', addressRegion: 'Davao del Sur', addressCountry: 'PH' },

@@ -60,6 +60,14 @@
     {
       "source": "/messages/:path*",
       "destination": "/"
+    },
+    {
+      "source": "/still-free/:path*",
+      "destination": "/"
+    },
+    {
+      "source": "/photos/:path*",
+      "destination": "/"
     }
   ],
   "headers": [
@@ -95,7 +103,7 @@
       ]
     },
     {
-      "source": "/(signin|host|host/.*|messages|messages/.*)",
+      "source": "/(signin|host|host/.*|messages|messages/.*|still-free/.*|photos/.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

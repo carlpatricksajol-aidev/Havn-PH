@@ -148,6 +148,48 @@ export const EMAILS = {
     ],
   },
 
+  // "Still free?" (26 Dec 2026): 14 days after a Keeper last told us, and once more a week later. The page behind the
+  // buttons asks for one tap more, so a mail program that opens links by itself never answers for them.
+  'still-free': {
+    data: ['name', 'listing_name', 'free_line', 'yes_url', 'full_url'],
+    subject: 'Is {{listing_name}} still free?',
+    preheader: 'Renters still see {{free_line}} free.',
+    reason: 'You got this email because your place is on ECStay search.',
+    body: [
+      h1('Is your room still&nbsp;free?'),
+      p('Hi {{name}}, renters still see {{free_line}} free at {{listing_name}}.'),
+      buttons([['{{full_url}}', 'It’s full now', '', 'It’s full now'], ['{{yes_url}}', 'Yes, still free', 'line', 'Yes, still free']]),
+      small('You don’t need to sign in. If we don’t hear from you after two emails, we hide the place from search until you tell us it’s&nbsp;free.'),
+    ],
+  },
+
+  'place-hidden': {
+    data: ['name', 'listing_name', 'yes_url'],
+    subject: 'We hid {{listing_name}} for now',
+    preheader: 'Bring it back any time, with the same photos and ratings.',
+    reason: 'You got this email because your place was on ECStay search.',
+    body: [
+      h1('We hid your place for&nbsp;now'),
+      p('Hi {{name}}, we asked twice if {{listing_name}} still has a free room and didn’t hear back, so renters can’t find it right&nbsp;now.'),
+      p('Is a room free? Bring it back with the same photos and&nbsp;ratings.'),
+      button('{{yes_url}}', 'Show my place again'),
+    ],
+  },
+
+  'room-free': {
+    data: ['listing_name', 'area', 'price', 'photo_url', 'listing_url'],
+    subject: '{{listing_name}} has a room free again',
+    preheader: 'You asked us to tell you. This is the only email we send about it.',
+    reason: 'You got this email because you tapped “Tell me when it’s free” on ECStay.',
+    body: [
+      h1('A room is free&nbsp;again'),
+      listing({ photo: '{{photo_url}}', name: '{{listing_name}}', area: '{{area}}', pill: 'From {{price}} a month' }),
+      p('You asked us to tell you. Others may have asked too, so message the Keeper soon if you still want&nbsp;it.'),
+      button('{{listing_url}}', 'See the room'),
+      small('See the room before you pay anything. ECStay never asks you for&nbsp;payment.'),
+    ],
+  },
+
   'check-passed': {
     data: ['name', 'shows', 'extra', 'keeper_url'],
     subject: 'Your ID check passed',

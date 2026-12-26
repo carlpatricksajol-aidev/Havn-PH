@@ -1,0 +1,19 @@
+A room is free again
+
+{{listing_name}}
+{{area}}
+From {{price}} a month
+
+You asked us to tell you. Others may have asked too, so message the Keeper soon if you still want it.
+
+See the room: {{listing_url}}
+
+See the room before you pay anything. ECStay never asks you for payment.
+
+--
+
+ECStay · Rooms and bedspaces in Davao City
+
+{{site_url}}
+
+You got this email because you tapped “Tell me when it’s free” on ECStay.

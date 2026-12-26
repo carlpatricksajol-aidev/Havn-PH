@@ -52,14 +52,28 @@
   // How to name the signed-in person on screen: their email, or their mobile number when they have no email.
   ECS.who = function (u) { return u ? u.email || ECS.showMobile(u.phone || '') : ''; };
 
+  // The flows of 26 Dec 2026 that wait for their database part (HAVN_CONFIG): roomAlerts, safeMessages, twoPhotos.
+  ECS.on = function (k) { return ECS.mode === 'demo' || (ECS.mode === 'live' && !!C[k]); };
+  // The five photos every place needs, in the order the form asks for them. Two are enough to go live (Carl, 25 Dec
+  // 2026), when they show the room and the CR; the database has the same rule (public.photos_ok).
+  ECS.PHOTO_PARTS = ['room', 'cr', 'bed', 'kitchen', 'outside'];
+  function hasPart(ps, k) { return (ps || []).some(function (p) { return p && p.part === k; }); }
+  ECS.photosOk = function (ps) { ps = ps || []; return ps.length >= 5 || (ECS.on('twoPhotos') && ps.length >= 2 && hasPart(ps, 'room') && hasPart(ps, 'cr')); };
+  ECS.photosMissing = function (ps) { return ECS.PHOTO_PARTS.filter(function (k) { return !hasPart(ps, k); }); };
+  ECS.photosChecked = function (ps) { return (ps || []).filter(function (p) { return p && !p.wait; }); };   // what renters see
+  ECS.roomsFree = function (rooms) { return (rooms || []).reduce(function (n, x) { return n + (x && x.count > 0 ? x.count : 0); }, 0); };
+
+  // A new listing has at least one free; a place that has been on search may be full.
+  ECS.countMin = function (l) { return !l.status || l.status === 'draft' ? 1 : 0; };
+
   // Listing steps and what each needs; the editor and the dashboard both use this.
   ECS.STEPS = [
     { id: 'place', label: 'Your place', done: function (l) { return !!(l.name && l.name.trim().length >= 4 && l.place_type && l.gender && (l.description || '').trim().length >= 40); } },
     { id: 'location', label: 'Location', done: function (l) { return !!(l.area && l.address && typeof l.lat === 'number' && typeof l.lng === 'number' && l.rules && l.rules.flood); } },
     // Each room type carries its own advance and deposit (older listings: one pair for the whole place).
-    { id: 'rooms', label: 'Rooms and prices', done: function (l) { var r = l.rooms || []; return r.length > 0 && r.every(function (x) { return x.type && x.price >= 500 && x.count >= 1 && (x.advance != null ? x.advance : l.advance_months) != null && (x.deposit != null ? x.deposit : l.deposit_months) != null && ECS.roomShareDone(x); }) && l.advance_months != null && l.deposit_months != null && !!(l.bills && l.bills.electric && l.bills.water && l.bills.wifi); } },
+    { id: 'rooms', label: 'Rooms and prices', done: function (l) { var r = l.rooms || []; return r.length > 0 && r.every(function (x) { return x.type && x.price >= 500 && x.count >= ECS.countMin(l) && (x.advance != null ? x.advance : l.advance_months) != null && (x.deposit != null ? x.deposit : l.deposit_months) != null && ECS.roomShareDone(x); }) && l.advance_months != null && l.deposit_months != null && !!(l.bills && l.bills.electric && l.bills.water && l.bills.wifi); } },
     { id: 'amenities', label: 'Amenities and rules', done: function (l) { var r = l.rules || {}; return (l.amenities || []).length >= 1 && !!(r.visitors && r.overnight && r.onsite && (!r.curfew || r.gate_open)); } },
-    { id: 'photos', label: 'Photos', done: function (l) { var p = l.photos || []; return p.length >= 5 && p.every(function (x) { return !!(x && x.part); }); } },
+    { id: 'photos', label: 'Photos', done: function (l) { var p = l.photos || []; return ECS.photosOk(p) && p.every(function (x) { return !!(x && x.part); }); } },
     { id: 'contact', label: 'Contact and review', done: function (l) { return !!(ECS.mobile(l.contact_mobile) && l.confirmed); } },
   ];
   // Concept round (Carl, 4 Dec): who shares a room and a CR. Bedspaces and shared rooms say how many sleep in one room;
@@ -178,9 +192,17 @@
     }
     function asKeeper(d, u, q) {
       if (q.example) return Object.assign({}, q, { paid: false, answered: true, locked: false });
-      var a = answered(d, q);
-      return Object.assign({}, q, { paid: false, answered: a, locked: !a && used(d, u) >= ECS.FREE_REPLIES }, a ? {} : { renter_mobile: null, renter_email: null });
+      var a = answered(d, q), off = (d.blocks || []).some(function (b) { return b.keeper_id === u.id && b.renter_id === q.renter_id; });
+      return Object.assign({}, q, { paid: false, answered: a, blocked: off, locked: !a && used(d, u) >= ECS.FREE_REPLIES }, a ? {} : { renter_mobile: null, renter_email: null });
     }
+    // Everyone waiting for a place hears once that a room is free (the demo's emails show on the account page).
+    function tellWaiting(d, l) {
+      (d.alerts || []).filter(function (a) { return a.listing_id === l.id && !a.told_at; }).forEach(function (a) {
+        a.told_at = now(); var p = d.profiles[a.renter_id] || {};
+        mail(d, p.email || 'renter', 'room-free', { listing_name: l.name, area: l.area, price: H.peso(ECS.priceFrom(l)), photo_url: l.photos[0] && l.photos[0].url, listing_url: location.origin + '/room/' + l.id });
+      });
+    }
+    function placeOf(d, u, id) { var l = d.listings[id]; if (!l || l.owner_id !== u.id) throw new Error(t('That listing was not found.')); return l; }
     var CONTENT = ['name', 'place_type', 'gender', 'description', 'area', 'address', 'lat', 'lng', 'rooms', 'advance_months', 'deposit_months', 'bills', 'available_from', 'amenities', 'rules', 'photos', 'contact_mobile'];
     /* Demo: an ID check passes by itself 20 seconds after it was sent (also when the page was reloaded in the meantime),
      * and the "passed" email lands in the demo outbox, worded as the server words it. */
@@ -236,6 +258,11 @@
           L('tour-changes', Object.assign({}, mineBase, { status: 'changes', review_note: 'The pin is on the street corner. Please move it onto the building, and add a photo of the CR.', name: 'Santos Annex, Obrero', gender: 'mixed', area: 'Obrero', lat: 7.0801, lng: 125.6125, amenities: ['wifi'],
             rooms: [{ type: 'Shared room', price: 3200, count: 3, advance: 1, deposit: 1, per_room: 2, cr: 'shared', per_cr: 4 }], photos: ['r-3dbd0031', 'r-191b644f', 'r-173e10f9', 'r-46550766', 'r-44f95861'].map(ph), updated_at: ago(20) }));
           L('tour-draft', Object.assign({}, mineBase, { status: 'draft', confirmed: false, name: 'Santos Rooms, Matina', gender: 'female', area: 'Matina', address: '5 Sampaguita Street', lat: 7.0661, lng: 125.5968, amenities: [], rules: {}, bills: null, rooms: [], photos: [], contact_mobile: '09171234567', updated_at: ago(2) }));
+          // a place that went live with two photos: one renter asked to see the bed, one waits for nothing yet
+          L('tour-two', Object.assign({}, mineBase, { status: 'live', published_at: ago(360), name: 'Santos Rooms, Buhangin', gender: 'mixed', area: 'Buhangin', address: '8 Milan Street', lat: 7.1093, lng: 125.6131, amenities: ['wifi', 'fan'],
+            rooms: [{ type: 'Private room', price: 4000, count: 1, advance: 1, deposit: 1, cr: 'own' }], photos: [Object.assign(ph('r-ed88119e', 0), { part: 'room' }), Object.assign(ph('u-5fefe8c9', 2), { part: 'cr' })] }));
+          d.photoAsks = [{ listing_id: 'tour-two', part: 'bed', renter_id: 'renter-x', created_at: ago(3) }];
+          talk('tourq-4', 'tour-live', 'Santos Ladies Boarding House', 'Leo R.', '09187778888', '\u20b16,500?? Sino ang magbabayad niyan, hahaha', 5, []);
           talk('tourq-1', 'tour-live', 'Santos Ladies Boarding House', 'Jessa Dela Cruz', '09181112222', 'Hi po, is the bedspace still available? I am a nursing student at SPC.', 2, []);
           talk('tourq-2', 'tour-live', 'Santos Ladies Boarding House', 'Angelica Reyes', '09183334444', 'Hello, how much is the deposit for the private room?', 9, []);
           talk('tourq-3', 'tour-live', 'Santos Ladies Boarding House', 'Rodel Bautista', '09185556666', 'Good day. Can my sister visit this Sunday afternoon?', 30,
@@ -248,7 +275,10 @@
           talk('tourq-stay', 'tour-obrero', 'Obrero Student Dormitory', 'Maria Santos', '09171234567', 'Hi! Is a bed in the shared room free from October?', 1100,
             [['keeper', 'Yes, from October 1. You can visit on Saturday.', 1090], ['renter', 'I will take it. See you on the 1st!', 1000]], true);
           d.inquiries[d.inquiries.length - 1].moved_in_at = ago(960);
-          ['tour-roxas', 'tour-obrero'].forEach(function (id) { if (!H.saved.has(id)) H.saved.toggle(id); });
+          // a saved place that is full now, and one with two photos so far
+          L('tour-full', Object.assign({}, other, { name: 'Ponciano House', gender: 'mixed', area: 'Poblacion', lat: 7.0689, lng: 125.6103, amenities: ['wifi'], rooms: [{ type: 'Private room', price: 5200, count: 0, advance: 1, deposit: 1, cr: 'own' }], photos: ['m-6a9f6d5f', 'm-4a602277', 'm-173e10f9', 'm-46550766', 'm-44f95861'].map(ph) }));
+          L('tour-two', Object.assign({}, other, { name: 'Buhangin Rooms', gender: 'mixed', area: 'Buhangin', lat: 7.1093, lng: 125.6131, amenities: ['wifi', 'fan'], rooms: [{ type: 'Private room', price: 4000, count: 1, advance: 1, deposit: 1, cr: 'own' }], photos: [Object.assign(ph('r-ed88119e', 0), { part: 'room' }), Object.assign(ph('u-5fefe8c9', 2), { part: 'cr' })] }));
+          ['tour-roxas', 'tour-obrero', 'tour-full'].forEach(function (id) { if (!H.saved.has(id)) H.saved.toggle(id); });
         }
         // Ratings from earlier tenants of the Matina bedspace (other renters), so the room page shows them in the demo.
         d.ratings = [];
@@ -309,8 +339,19 @@
         if ('rooms' in l && onSearch && JSON.stringify(ECS.roomsNoCounts(cur.rooms)) === JSON.stringify(ECS.roomsNoCounts(l.rooms)) && !ECS.countsOk(l.rooms)) {
           return fail(t('Rooms free must be a whole number from 0 to 200.'));
         }
+        var hadFree = ECS.roomsFree(cur.rooms), was = cur.photos || [];
         CONTENT.concat(['confirmed']).forEach(function (k) {
           if (!(k in l) || JSON.stringify(cur[k]) === JSON.stringify(l[k])) return;
+          if (k === 'photos') {
+            // As the database (public.listings_guard): a new photo on a live place waits for a check, the place stays on search.
+            cur.photos = l.photos.map(function (p) {
+              var q = Object.assign({}, p); delete q.wait;
+              if (onSearch && !was.some(function (o) { return o.path === p.path && o.url === p.url && !o.wait; })) q.wait = true;
+              return q;
+            });
+            if (!onSearch || !ECS.photosOk(ECS.photosChecked(cur.photos))) changed = true;
+            return;
+          }
           var countsOnly = k === 'rooms' && JSON.stringify(ECS.roomsNoCounts(cur[k])) === JSON.stringify(ECS.roomsNoCounts(l[k]));
           cur[k] = l[k]; if (k !== 'confirmed' && !countsOnly) changed = true;
         });
@@ -318,7 +359,13 @@
         // counts alone does not: see ECS.freeCounts).
         if (changed && (cur.status === 'live' || cur.status === 'paused')) { cur.status = 'review'; cur.submitted_at = now(); mail(d, u.email, 'listing-submitted', { listing_name: cur.name }); }
         cur.updated_at = now();
-        save(d); return Promise.resolve(cur);
+        if (cur.status === 'live' && !hadFree && ECS.roomsFree(cur.rooms)) tellWaiting(d, cur);
+        save(d);
+        if (cur.status === 'live' && cur.photos.some(function (p) { return p.wait; })) setTimeout(function () {   // demo only: the team approves them
+          var d3 = db(), y = d3.listings[cur.id];
+          if (y && y.status === 'live') { y.photos.forEach(function (p) { delete p.wait; }); save(d3); document.dispatchEvent(new CustomEvent('ecs:changed')); }
+        }, 20000);
+        return Promise.resolve(cur);
       },
       submitListing: function (id) {
         var d = db(), l;
@@ -340,7 +387,8 @@
         if (paused && l.status === 'live') l.status = 'paused';
         else if (!paused && l.status === 'paused') l.status = 'live';
         else return fail(t('Only live listings can be paused.'));
-        l.updated_at = now(); save(d); return Promise.resolve(l);
+        l.updated_at = now(); if (l.status === 'live') { delete (d.quiet || {})[id]; if (ECS.roomsFree(l.rooms)) tellWaiting(d, l); }
+        save(d); return Promise.resolve(l);
       },
       deleteListing: function (id) {
         var d = db(), l;
@@ -367,6 +415,7 @@
       listingContact: function () { return Promise.resolve(null); },
       sendInquiry: function (q) {
         var d = db();
+        if (ECS.on('safeMessages') && !me()) return fail(t('Please sign in first.'));
         q = Object.assign({ id: uid(), created_at: now(), renter_id: me() ? me().id : null }, q);
         d.inquiries.unshift(q);
         mail(d, 'landlord', 'new-inquiry', q);
@@ -500,11 +549,78 @@
         if (!l) return fail(t('That listing was not found.'));
         l.status = status; l.review_note = note || null; l.updated_at = now();
         if (walks) l.walks = walks;
-        if (status === 'live') l.published_at = now();
+        if (status === 'live') { l.published_at = now(); (l.photos || []).forEach(function (p) { delete p.wait; }); }
         var owner = d.profiles[l.owner_id] || {};
         mail(d, owner.email || '', status === 'live' ? 'listing-live' : 'listing-needs-changes', { listing_name: l.name, review_note: note || '' });
         save(d); return Promise.resolve(l);
       },
+      /* ---- The flows of 26 Dec 2026, kept as the database will (supabase/pending/20261226*.sql) ---- */
+      // A full place: tell me when a room is free again.
+      myAlerts: function () { var u = me(); return Promise.resolve(u ? (db().alerts || []).filter(function (a) { return a.renter_id === u.id && !a.told_at; }).map(function (a) { return a.listing_id; }) : []); },
+      alertMe: function (id, wanted) {
+        var u = me(); if (!u) return fail(t('Please sign in first.'));
+        var d = db(); d.alerts = (d.alerts || []).filter(function (a) { return !(a.listing_id === id && a.renter_id === u.id); });
+        if (wanted) d.alerts.push({ listing_id: id, renter_id: u.id, created_at: now() });
+        save(d); return Promise.resolve(!!wanted);
+      },
+      // What a Keeper's places are waiting for: renters to tell, photos asked for, photos from the house.
+      keeperState: function () {
+        var u = me(); if (!u) return fail(t('Please sign in first.'));
+        var d = db(), out = {};
+        ownIds(d, u).forEach(function (id) {
+          var asks = {}; (d.photoAsks || []).forEach(function (a) { if (a.listing_id === id && !hasPart(d.listings[id].photos, a.part)) asks[a.part] = (asks[a.part] || 0) + 1; });
+          out[id] = { waiting: (d.alerts || []).filter(function (a) { return a.listing_id === id && !a.told_at; }).length, quiet: !!(d.quiet || {})[id], asks: asks,
+            inbox: (d.inbox || []).filter(function (p) { return p.listing_id === id; }) };
+        });
+        return Promise.resolve(out);
+      },
+      // The page behind the "Still free?" email. In the demo the key is the place's own id.
+      stillFree: function (key) {
+        var d = db(), l = d.listings[key]; if (!l || (l.status !== 'live' && l.status !== 'paused')) return Promise.resolve(null);
+        return Promise.resolve({ name: l.name, area: l.area, photo: l.photos[0] && l.photos[0].url, rooms: l.rooms, state: (d.quiet || {})[key] ? 'hidden' : ECS.roomsFree(l.rooms) ? 'free' : 'full' });
+      },
+      stillFreeAnswer: function (key, answer) {
+        var d = db(), l = d.listings[key]; if (!l) return fail(t('This link is no longer working.'));
+        if (answer === 'full') l.rooms.forEach(function (r) { r.count = 0; });
+        if ((d.quiet || {})[key]) { delete d.quiet[key]; if (l.status === 'paused') l.status = 'live'; }
+        save(d); return Promise.resolve(answer);
+      },
+      blockRenter: function (inquiryId, why) {
+        var u = me(); if (!u) return fail(t('Please sign in first.'));
+        var d = db(), q = d.inquiries.filter(function (x) { return x.id === inquiryId; })[0];
+        if (!q || !q.renter_id) return fail(t('Something went wrong. Please try again.'));
+        d.blocks = (d.blocks || []).filter(function (b) { return !(b.keeper_id === u.id && b.renter_id === q.renter_id); });
+        d.blocks.push({ keeper_id: u.id, renter_id: q.renter_id, inquiry_id: q.id, reason: why || null, created_at: now() });
+        save(d); return Promise.resolve();
+      },
+      unblockRenter: function (inquiryId) {
+        var u = me(), d = db(), q = d.inquiries.filter(function (x) { return x.id === inquiryId; })[0] || {};
+        d.blocks = (d.blocks || []).filter(function (b) { return !(b.keeper_id === (u && u.id) && b.renter_id === q.renter_id); });
+        save(d); return Promise.resolve();
+      },
+      decideRenter: function () { return fail(t('The admin workspace works with real accounts only.')); },
+      approvePhotos: function () { return fail(t('The admin workspace works with real accounts only.')); },
+      myPhotoAsks: function (id) { var u = me(); return Promise.resolve(u ? (db().photoAsks || []).filter(function (a) { return a.renter_id === u.id && a.listing_id === id; }).map(function (a) { return a.part; }) : []); },
+      askPhoto: function (id, part) {
+        var u = me(); if (!u) return fail(t('Please sign in first.'));
+        var d = db(); d.photoAsks = d.photoAsks || [];
+        if (!d.photoAsks.some(function (a) { return a.listing_id === id && a.part === part && a.renter_id === u.id; })) d.photoAsks.push({ listing_id: id, part: part, renter_id: u.id, created_at: now() });
+        save(d); return Promise.resolve();
+      },
+      // The link for someone at the house (the demo's key is the place's id).
+      photoLink: function (id) { var u = me(), d = db(); try { placeOf(d, u || {}, id); } catch (e) { return Promise.reject(e); } d.links = d.links || {}; d.links[id] = now(); save(d); return Promise.resolve(id); },
+      linkInfo: function (key) {
+        var d = db(), l = d.listings[key]; if (!l || !(d.links || {})[key]) return Promise.resolve(null);
+        return Promise.resolve({ name: l.name, keeper: (l.host_name || '').split(' ')[0], missing: ECS.photosMissing((l.photos || []).concat((d.inbox || []).filter(function (p) { return p.listing_id === key; }))) });
+      },
+      linkSend: function (key, part, blob) {
+        return ECS.shrink(blob, 900, 0.72).then(function (r) {
+          return new Promise(function (resolve) { var fr = new FileReader(); fr.onload = function () { resolve(fr.result); }; fr.readAsDataURL(r.blob); }).then(function (url) {
+            var d = db(); d.inbox = d.inbox || []; d.inbox.push({ id: uid(), listing_id: key, part: part, path: 'demo/' + uid(), url: url, w: r.w, h: r.h }); save(d);
+          });
+        });
+      },
+      clearInbox: function (items) { var d = db(), gone = items.map(function (p) { return p.id; }); d.inbox = (d.inbox || []).filter(function (p) { return gone.indexOf(p.id) < 0; }); save(d); return Promise.resolve(); },
       /* The ID check. In the demo nothing is uploaded: the photos are only read to see they are photos or PDFs, and
        * the check passes by itself after a short wait, so the whole journey can be seen. Same rules as the database. */
       myChecks: function () {
@@ -554,6 +670,11 @@
     function friendly(e) {
       var m = String(e && e.message || e || '');
       if (/reply_limit/.test(m)) return t(ECS.LIMIT_MSG);
+      if (/renter_paused/.test(m)) return t('Your messages are paused while our team looks at them. If this is a mistake, write to us on the Contact page.');
+      if (/alert_not_full/.test(m)) return t('Good news: a room here is free now. Refresh the page.');
+      if (/alert_limit/.test(m)) return t('You are waiting for 30 places already. Take one off first.');
+      if (/ask_gone|link_gone/.test(m)) return t('This link is no longer working.');
+      if (/link_full/.test(m)) return t('This link already has 10 photos. Ask for a new one.');
       // The ID check: what the Keeper can do about it (the team's own messages stay in English)
       if (/check_done/.test(m)) return t('Your ID is already checked.');
       if (/check_waiting/.test(m)) return t('Your ID is already with us. We answer within 2 days.');
@@ -734,8 +855,10 @@
             c.from('keeper_checks').select('*').order('sent_at', { ascending: false }).limit(200).then(check).catch(function () { return []; }),
             // Rating comments, for hiding one that breaks the rules (only once the ratings are on; never the renter's name)
             ECS.ratingsOn ? c.from('ratings').select('id,listing_id,overall,comment,hidden,created_at').not('comment', 'is', null).order('created_at', { ascending: false }).limit(300).then(check).catch(function () { return []; }) : [],
+            ECS.on('safeMessages') ? c.from('renter_blocks').select('*').order('created_at', { ascending: false }).limit(500).then(check).catch(function () { return []; }) : [],
+            ECS.on('safeMessages') ? c.from('renter_pauses').select('*').limit(500).then(check).catch(function () { return []; }) : [],
           ]);
-        }).then(function (r) { return { inquiries: r[0], listings: r[1], profiles: r[2], contacts: r[3], checks: r[4] || [], ratings: r[5] || [] }; });
+        }).then(function (r) { return { inquiries: r[0], listings: r[1], profiles: r[2], contacts: r[3], checks: r[4] || [], ratings: r[5] || [], blocks: r[6] || [], pauses: r[7] || [] }; });
       },
       // Admins: hide a rating's comment, or show it again (the stars stay either way). migrations/20261205120100_ratings.sql
       hideRating: function (id, hide) { return client().then(function (c) { return c.rpc('hide_rating', { rating: id, hide: !!hide }); }).then(check); },
@@ -773,6 +896,54 @@
       // (supabase/pending/20261216120000_walks.sql), and clears them when a Keeper moves the pin.
       saveWalks: function (id, walks) {
         return client().then(function (c) { return c.from('listings').update({ walks: walks }).eq('id', id).select().single(); }).then(check);
+      },
+      /* ---- The flows of 26 Dec 2026 (supabase/pending/20261226*.sql) ---- */
+      myAlerts: function () { return client().then(function (c) { return c.from('room_alerts').select('listing_id').is('told_at', null); }).then(check).then(function (r) { return r.map(function (x) { return x.listing_id; }); }); },
+      alertMe: function (id, wanted) { return client().then(function (c) { return c.rpc('alert_me', { lid: id, wanted: !!wanted }); }).then(check); },
+      keeperState: function () {
+        return client().then(function (c) {
+          var none = function () { return []; };
+          return Promise.all([
+            ECS.on('roomAlerts') ? c.rpc('keeper_state').then(check).catch(none) : [],
+            ECS.on('twoPhotos') ? c.rpc('keeper_photo_asks').then(check).catch(none) : [],
+            ECS.on('twoPhotos') ? c.from('photo_inbox').select('*').order('created_at', { ascending: true }).limit(100).then(check).catch(none) : [],
+          ]);
+        }).then(function (r) {
+          var out = {}, at = function (id) { return (out[id] = out[id] || { waiting: 0, quiet: false, asks: {}, inbox: [] }); };
+          (r[0] || []).forEach(function (x) { var o = at(x.listing_id); o.waiting = x.waiting; o.quiet = x.quiet; });
+          (r[1] || []).forEach(function (x) { at(x.listing_id).asks[x.part] = x.n; });
+          (r[2] || []).forEach(function (x) { at(x.listing_id).inbox.push(x); });
+          return out;
+        });
+      },
+      stillFree: function (key) { return client().then(function (c) { return c.rpc('still_free', { tok: key }); }).then(check); },
+      stillFreeAnswer: function (key, answer) { return client().then(function (c) { return c.rpc('still_free_answer', { tok: key, answer: answer }); }).then(check); },
+      blockRenter: function (inquiryId, why) { return client().then(function (c) { return c.rpc('block_renter', { inquiry: inquiryId, why: why || null }); }).then(check); },
+      unblockRenter: function (inquiryId) { return client().then(function (c) { return c.rpc('unblock_renter', { inquiry: inquiryId }); }).then(check); },
+      decideRenter: function (id, stay) { return client().then(function (c) { return c.rpc('decide_renter', { who: id, stay: !!stay }); }).then(check); },
+      // Admins: the new photos of a live place, checked (saved without their mark) or taken out.
+      approvePhotos: function (id, photos) { return client().then(function (c) { return c.from('listings').update({ photos: photos }).eq('id', id).select().single(); }).then(check); },
+      myPhotoAsks: function (id) { return client().then(function (c) { return c.from('photo_asks').select('part').eq('listing_id', id); }).then(check).then(function (r) { return r.map(function (x) { return x.part; }); }); },
+      askPhoto: function (id, part) { return client().then(function (c) { return c.rpc('ask_photo', { lid: id, what: part }); }).then(check); },
+      photoLink: function (id) { return client().then(function (c) { return c.rpc('photo_link', { lid: id }); }).then(check); },
+      // The page behind that link has no account: it talks to the photo-link function, which checks the key.
+      linkInfo: function (key) {
+        return fetch(C.supabaseUrl + '/functions/v1/photo-link?t=' + encodeURIComponent(key), { headers: { apikey: C.supabaseAnonKey } }).catch(function () { throw new Error(friendly('network')); })
+          .then(function (r) { if (r.status === 404) return null; if (!r.ok) throw new Error(friendly('')); return r.json(); });
+      },
+      linkSend: function (key, part, blob) {
+        return ECS.shrink(blob).then(function (x) {
+          var f = new FormData(); f.append('t', key); f.append('part', part); f.append('w', x.w); f.append('h', x.h); f.append('file', x.blob, part + '.jpg');
+          return fetch(C.supabaseUrl + '/functions/v1/photo-link', { method: 'POST', headers: { apikey: C.supabaseAnonKey }, body: f }).catch(function () { throw new Error(friendly('network')); });
+        }).then(function (r) { return r.ok ? null : r.json().catch(function () { return {}; }).then(function (j) { throw new Error(friendly(j.error)); }); });
+      },
+      // Photos from the house leave the waiting list; `files` too when the Keeper did not want them.
+      clearInbox: function (items, files) {
+        return client().then(function (c) {
+          return c.from('photo_inbox').delete().in('id', items.map(function (p) { return p.id; })).then(check).then(function () {
+            if (files) return c.storage.from(BUCKET).remove(items.map(function (p) { return p.path; })).then(function () {}, function () {});
+          });
+        });
       },
       /* The ID check. The Keeper's photos go into a private bucket, in a folder of their own for this check
        * (<user id>/<check id>/...); then the check is written, naming each file. Only admins can open the files. */
@@ -912,7 +1083,8 @@
     return {
       id: r.id, dbId: r.id, live: true, sample: !!r.sample, plan: r.plan || null, checkedAt: r.checked_at || null, name: r.name, type: first.type || 'Private room', rooms: rooms, gender: r.gender || 'mixed',
       area: r.area || '', street: '', lat: r.lat, lng: r.lng, price: first.price || 0,
-      status: 'available', slots: rooms.reduce(function (n, x) { return n + (x.count || 0); }, 0), size: null,
+      // Nothing free in any room: full. It is off the list, the map and Featured; its page still opens (Carl, 25 Dec 2026).
+      status: rooms.length && !ECS.roomsFree(rooms) ? 'full' : 'available', slots: ECS.roomsFree(rooms), size: null,
       bath: (r.amenities || []).indexOf('own-cr') >= 0 ? 'own' : 'shared',
       bills: 'Electricity: ' + (BILL_TXT[bills.electric] || 'ask the landlord') + ' · Water: ' + (BILL_TXT[bills.water] || 'ask the landlord'),
       billsKey: { electric: BILL_TXT[bills.electric] || 'ask the Keeper', water: BILL_TXT[bills.water] || 'ask the Keeper' },   // the same, in parts the room page can translate
@@ -926,8 +1098,8 @@
       reviewedAt: r.published_at || null,   // when ECStay last approved it (the day it went live)
       answersWithin: r.answers_within || '',   // 'hour' | 'hours' | 'day' from the public view (migrations/20261205120000_answer_time.sql); '' = not known
       walks: r.walks || null,   // the walks along the streets, saved when ECStay approved it (H.savedWalk); null = estimates
-      photos: (r.photos || []).map(function (p) { return p.url; }).filter(Boolean),
-      photoParts: (r.photos || []).filter(function (p) { return p && p.url; }).map(function (p) { return p.part || ''; }),   // what each photo shows
+      photos: ECS.photosChecked(r.photos).map(function (p) { return p.url; }).filter(Boolean),
+      photoParts: ECS.photosChecked(r.photos).filter(function (p) { return p.url; }).map(function (p) { return p.part || ''; }),   // what each photo shows
     };
   };
   // The site was opened, or a place was searched: counted once a day per browser (per place), with no personal data.

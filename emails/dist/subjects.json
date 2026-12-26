@@ -39,6 +39,18 @@
     "subject": "Your message to {{listing_name}} was sent",
     "preheader": "The Keeper’s answer comes to your ECStay messages."
   },
+  "still-free": {
+    "subject": "Is {{listing_name}} still free?",
+    "preheader": "Renters still see {{free_line}} free."
+  },
+  "place-hidden": {
+    "subject": "We hid {{listing_name}} for now",
+    "preheader": "Bring it back any time, with the same photos and ratings."
+  },
+  "room-free": {
+    "subject": "{{listing_name}} has a room free again",
+    "preheader": "You asked us to tell you. This is the only email we send about it."
+  },
   "check-passed": {
     "subject": "Your ID check passed",
     "preheader": "The Verified Keeper mark can show on your places now."

@@ -382,3 +382,28 @@ window.ECS_PAGES = {
   },
 
 };
+
+/* What the flows of 26 Dec 2026 change on these pages. Each change shows once its part is switched on in data.js, so a
+ * page never promises something the site does not do yet. (pages.tl.js does the same for the Tagalog pages.) */
+(function () {
+  var C = window.HAVN_CONFIG || {}, P = window.ECS_PAGES;
+  function sw(on, page, from, to) { if (on && P[page] && P[page].html.indexOf(from) >= 0) P[page].html = P[page].html.replace(from, function () { return to; }); }
+  // Room taken
+  sw(C.roomAlerts, 'help', 'Keep prices and availability current, and pause the listing when you are full.', 'Keep prices current. When someone moves in, tap <strong>Room taken</strong> on your Keeper home: a full place leaves search by itself, and one tap brings it back with the same photos and ratings.');
+  sw(C.roomAlerts, 'help', '<details><summary>Tips for good photos</summary>', '<details><summary>Why did you ask me if my room is still free?</summary>\n<p>So renters do not write to you about a room that is taken. If you have not told us for 14 days, we email you, and once more a week later. If we hear nothing for another week, we hide the place from search. Nothing is deleted: tap "A room is free" on your Keeper home and it is back.</p>\n</details>\n<details><summary>Tips for good photos</summary>');
+  sw(C.roomAlerts, 'help', '<details><summary>How do I pay?</summary>', '<details><summary>What if a place is full?</summary>\n<p>It leaves the list and the map until a room is free. If you saved it, open it from Saved and tap <strong>Tell me when it\'s free</strong>. We email you once.</p>\n</details>\n<details><summary>How do I pay?</summary>');
+  sw(C.roomAlerts, 'privacy', '<li><strong>Messages to us:</strong> what you send', '<li><strong>Renters who ask to be told when a room is free:</strong> which place, and that you asked. The Keeper sees how many renters wait, not who.</li>\n<li><strong>Messages to us:</strong> what you send');
+  sw(C.roomAlerts, 'privacy', 'sign-in codes, review results and new inquiries, as part of that service.', 'sign-in codes, review results, new inquiries, whether a Keeper\'s room is still free, and a free room you asked about, as part of that service.');
+  // Messages
+  sw(C.safeMessages, 'help', 'Open the room and tap Contact Keeper. Fill in your name, mobile number, your email if you like, your move-in month and a short message. The Keeper gets it by email and in their dashboard, and gets back to you directly.', 'Open the room and tap Contact Keeper. Sign in first, with Google or a code we email you: it keeps joke messages away from Keepers. Then write your message, with your name, mobile number and move-in month. The Keeper gets it by email and in their dashboard, and their answer shows in your Messages.');
+  sw(C.safeMessages, 'help', '<details><summary>Tips for good photos</summary>', '<details><summary>What if a renter is rude or not serious?</summary>\n<p>You do not have to answer. Open the message and tap <strong>Block</strong>: they cannot reach you again, we do not tell them, and it does not use one of your free answers. Tap <strong>Report</strong> to tell us why. When three Keepers block the same person, their messages are paused until our team looks at them.</p>\n</details>\n<details><summary>Tips for good photos</summary>');
+  sw(C.safeMessages, 'terms', '<li>Do not send spam, bulk messages or advertising to Keepers.</li>', '<li>Do not send spam, bulk messages or advertising to Keepers.</li>\n<li>Be polite. Asking for a lower price is fine; making fun of a room or its Keeper is not. A Keeper can block you, and if several Keepers do, we pause your messages until we have looked at them.</li>');
+  sw(C.safeMessages, 'privacy', '<li><strong>Messages to us:</strong> what you send', '<li><strong>If a Keeper blocks a renter:</strong> who blocked whom, about which message, when, and the reason if the Keeper gives one. Our team sees it to keep Keepers and renters safe.</li>\n<li><strong>Messages to us:</strong> what you send');
+  // One or two photos
+  sw(C.twoPhotos, 'help', 'Big changes, such as a new location or new photos, may be reviewed again before they show.', 'Big changes, such as a new location, are reviewed again before they show. New photos are checked while your place stays on search.');
+  sw(C.twoPhotos, 'help', '<li>Leave out people, names, IDs and plate numbers.</li>', '<li>Leave out people, names, IDs and plate numbers.</li>\n<li>Start with two, the room and the CR. A place with five photos shows higher than one with fewer.</li>\n<li>Not at the house? From the Photos step, send a link to someone there. They take the photos without an account, and you see them first.</li>');
+  sw(C.twoPhotos, 'listing-standards', 'Include the room or bed you are offering, the CR and the outside of the house.', 'Include the room or bed you are offering and the CR; add the bed, the kitchen and the outside of the house when you can.');
+  sw(C.twoPhotos, 'privacy', '<li><strong>Messages to us:</strong> what you send', '<li><strong>Photos sent through a Keeper\'s link:</strong> the photos only. We do not ask who took them. The link works for 3 days.</li>\n<li><strong>Messages to us:</strong> what you send');
+  if (C.roomAlerts || C.safeMessages || C.twoPhotos) sw(true, 'privacy', 'Last updated: 20 December 2026', 'Last updated: 26 December 2026');
+  sw(C.safeMessages, 'terms', 'Last updated: 11 November 2026', 'Last updated: 26 December 2026');
+})();

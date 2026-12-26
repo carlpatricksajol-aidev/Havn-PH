@@ -207,6 +207,20 @@
 
   };
 
+  /* What the flows of 26 Dec 2026 change here, each once its part is switched on (the same list as at the end of pages.js). */
+  (function () {
+    var C = window.HAVN_CONFIG || {};
+    function sw(on, page, from, to) { if (on && TL[page] && TL[page].html.indexOf(from) >= 0) TL[page].html = TL[page].html.replace(from, function () { return to; }); }
+    sw(C.roomAlerts, 'help', 'Panatilihing updated ang presyo at kung may bakante, at i-pause ang listing kapag puno ka na.', 'Panatilihing updated ang presyo. Kapag may lumipat na, i-tap ang <strong>May kumuha ng kwarto</strong> sa Keeper home mo: kusang mawawala sa search ang punong lugar, at isang tap lang para ibalik ito kasama ang mga litrato at rating.');
+    sw(C.roomAlerts, 'help', '<details><summary>Tips para sa magandang litrato</summary>', '<details><summary>Bakit ninyo tinanong kung bakante pa ang kwarto ko?</summary>\n<p>Para hindi na sumulat ang mga renter tungkol sa kwartong may nakatira na. Kapag 14 araw ka nang walang sinasabi, mag-e-email kami, at isa pa pagkalipas ng isang linggo. Kapag wala pa ring sagot sa sumunod na linggo, itatago muna namin ang lugar sa search. Walang mabubura: i-tap ang "May bakante na" sa Keeper home mo at babalik ito.</p>\n</details>\n<details><summary>Tips para sa magandang litrato</summary>');
+    sw(C.roomAlerts, 'help', '<details><summary>Paano ako magbabayad?</summary>', '<details><summary>Paano kung puno na ang lugar?</summary>\n<p>Mawawala ito sa listahan at sa mapa hanggang may bakante. Kung na-save mo ito, buksan mula sa Naka-save at i-tap ang <strong>Sabihan ako kapag bakante</strong>. Isang beses ka naming ie-email.</p>\n</details>\n<details><summary>Paano ako magbabayad?</summary>');
+    sw(C.safeMessages, 'help', 'Ilagay ang pangalan mo, mobile number, email mo kung gusto mo, buwan ng paglipat at maikling mensahe. Matatanggap ito ng Keeper sa email at sa dashboard niya, at direkta ka niyang sasagutin.', 'Mag-sign in muna gamit ang Google o code na ie-email namin: iniiwas nito ang mga Keeper sa mga birong mensahe. Saka isulat ang mensahe mo, kasama ang pangalan mo, mobile number at buwan ng paglipat. Matatanggap ito ng Keeper sa email at sa dashboard niya, at lalabas ang sagot niya sa Messages mo.');
+    sw(C.safeMessages, 'help', '<details><summary>Tips para sa magandang litrato</summary>', '<details><summary>Paano kung bastos o hindi seryoso ang renter?</summary>\n<p>Hindi mo kailangang sumagot. Buksan ang mensahe at i-tap ang <strong>I-block</strong>: hindi ka na niya makokontak, hindi namin ito sasabihin sa kanya, at hindi ito mababawas sa libreng sagot mo. I-tap ang <strong>I-report</strong> para sabihin sa amin kung bakit. Kapag tatlong Keeper ang nag-block sa iisang tao, ipo-pause ang mga mensahe niya hanggang matingnan ng team namin.</p>\n</details>\n<details><summary>Tips para sa magandang litrato</summary>');
+    sw(C.twoPhotos, 'help', 'Ang malalaking pagbabago, tulad ng bagong lokasyon o bagong litrato, ay puwedeng suriin ulit bago lumabas.', 'Ang malalaking pagbabago, tulad ng bagong lokasyon, ay sinusuri ulit bago lumabas. Sinusuri ang mga bagong litrato habang nasa search pa rin ang lugar mo.');
+    sw(C.twoPhotos, 'help', '<li>Ipakita ang bawat uri ng kwarto,', '<li>Magsimula sa dalawa, ang kwarto at ang CR. Mas mataas ang lugar na may limang litrato kaysa sa mas kaunti.</li>\n<li>Wala ka sa bahay? Sa hakbang na Litrato, magpadala ng link sa naroon. Kukuha siya ng litrato nang walang account, at ikaw muna ang makakakita.</li>\n<li>Ipakita ang bawat uri ng kwarto,');
+    sw(C.twoPhotos, 'listing-standards', 'Isama ang kwarto o kamang inaalok mo, ang CR at ang labas ng bahay.', 'Isama ang kwarto o kamang inaalok mo at ang CR; idagdag ang kama, kusina at labas ng bahay kapag kaya na.');
+  })();
+
   /* The translated pages: Tagalog in TL, the English object from pages.js (untouched) otherwise.
      The description (search engines, link previews) stays the English one. */
   Object.keys(TL).forEach(function (name) {

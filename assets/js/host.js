@@ -39,6 +39,8 @@
   }
   var GOOGLE_G = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 
+  HV.googleMark = GOOGLE_G;
+
   HV.leave = function () { if (editor) { editor.destroy(); editor = null; } document.body.classList.remove('is-kz', 'is-kb', 'is-hzjob'); };
 
   /* ---------- Demo notice ---------- */
@@ -410,7 +412,8 @@
   };
 
   function loadDash(host, user) {
-    return Promise.all([ECS.profile().catch(function () { return {}; }), ECS.myListings(), ECS.threads().catch(function () { return []; }), ECS.outbox().catch(function () { return []; }), ECS.replyQuota().catch(function () { return null; }), ECS.keeperStats().catch(function () { return []; }), ECS.myChecks().catch(function () { return []; })]).then(function (r) {
+    return Promise.all([ECS.profile().catch(function () { return {}; }), ECS.myListings(), ECS.threads().catch(function () { return []; }), ECS.outbox().catch(function () { return []; }), ECS.replyQuota().catch(function () { return null; }), ECS.keeperStats().catch(function () { return []; }), ECS.myChecks().catch(function () { return []; }),
+      ECS.on('roomAlerts') || ECS.on('twoPhotos') ? ECS.keeperState().catch(function () { return {}; }) : {}]).then(function (r) {
       var want = new URLSearchParams(location.search).get('tab');
       var d = { host: host, user: user, p: r[0] || {}, ls: r[1] || [], out: r[3] || [], quota: r[4], tab: TABS.indexOf(want) >= 0 ? want : 'overview' };
       d.check = (r[6] || [])[0] || null;   // the latest ID check
@@ -418,7 +421,9 @@
       var byId = {}; d.ls.forEach(function (l) { byId[l.id] = l; });
       d.keeper = d.ls.length > 0 || d.p.role === 'admin';
       // Conversations about the Keeper's own listings (admins see the team's leads in the admin workspace instead).
-      d.kt = (r[2] || []).filter(function (th) { return th.role === 'keeper' && (ECS.mode !== 'live' || byId[th.q.listing_id]); });
+      d.state = r[7] || {};   // per place: renters to tell, photos asked for, photos from the house (Flows.homeCards)
+      d.taken = { ls: d.ls, open: '', full: '', again: '', counts: [] }; d.goHome = goHome;
+      d.kt = (r[2] || []).filter(function (th) { return th.role === 'keeper' && !th.q.blocked && (ECS.mode !== 'live' || byId[th.q.listing_id]); });
       d.rt = (r[2] || []).filter(function (th) { return th.role === 'renter'; });
       d.threads = r[2] || [];   // handed to the Messages tab, so it does not load (and spin) a second time
       d.waiting = d.kt.filter(function (th) { return th.waiting; });
@@ -451,11 +456,11 @@
 
   /* Keeper home: one job at a time (Carl, 10 Dec 2026: "go with B", from a board of two ways designed from what a
    * Keeper does, after he found the step 5 page "not even user friendly"). The home is four big buttons, each saying
-   * where things stand: Answer renters, Rooms free, My places, My account. A button opens one screen for that one job,
+   * where things stand: Answer renters, Room taken?, My places, My account. A button opens one screen for that one job,
    * with Back to the four and the job's name at the top. No menu bar: every chat is one tap away from "Answer renters".
    * A job opened from the home is a step in the browser's history, so a phone's own Back returns to the four buttons.
    * White page, black text, line icons, one evergreen button per screen, no drawing, no Kapi. */
-  var JOBS = { answer: 'Answer renters', rooms: 'Rooms free', listings: 'My places', messages: 'All chats', account: 'My account' };
+  var JOBS = { answer: 'Answer renters', rooms: 'Room taken?', listings: 'My places', messages: 'All chats', account: 'My account' };
   var lastJob = '';
   function waitingTitle(n) { return n === 1 ? t('1 renter is waiting for your reply.') : t('{n} renters are waiting for your reply.', { n: n }); }
   function paintDash() {
@@ -464,13 +469,15 @@
     var home = d.tab === 'overview', inbox = d.tab === 'messages';
     var chat = inbox || (d.tab === 'answer' && !!curThread());   // the conversation itself fills the screen
     var body = home ? (d.firstRun ? firstRun() : homeScreen()) : chat ? '<div class="hz-inbox"></div>' : d.tab === 'answer' ? answerDone() :
-      d.tab === 'rooms' ? roomsScreen() : d.tab === 'listings' ? placesScreen() : accountScreen();
+      d.tab === 'rooms' ? Flows.takenScreen(d.taken) : d.tab === 'listings' ? placesScreen() : accountScreen();
     document.body.classList.toggle('is-hzjob', !home);
     d.host.innerHTML = HV.demoBar() +
       '<div class="hz ' + (home ? 'hz-home' + (d.firstRun ? ' hz-first' : '') : 'hz-job hz-' + d.tab) + '">' +
         (home ? '' : jobTop()) + (chat ? body : '<div class="hz-in">' + body + '</div>') +
       '</div>';
     bindDash($('.hz', d.host));
+    if (d.tab === 'rooms') Flows.bindTaken($('.hz', d.host), d, paintDash);
+    if (home) Flows.bindHome($('.hz', d.host), d, function () { loadDash(d.host, d.user); });
     if (chat && window.MsgView) { var cur = inbox ? null : curThread(); MsgView.render($('.hz-inbox', d.host), cur ? cur.q.id : d.open || null, true, d.threads); d.open = null; }
     // Back on the home: the keyboard is where it was, on the button of the job just left.
     if (home && lastJob) { var b = $('[data-job="' + lastJob + '"]', d.host); lastJob = ''; if (b) b.focus({ preventScroll: true }); }
@@ -572,8 +579,8 @@
   /* ---- First run: signed in to list a place, nothing added yet. One start, the six steps, what to have ready. ---- */
   function firstRun() {
     var what = { place: 'The name, the type of place and who can stay', location: 'The barangay, the street and a pin on the map', rooms: 'Each kind of room with its monthly price, advance and deposit',
-      amenities: 'What renters get, the curfew and visitors', photos: 'At least 5 photos of the place', contact: 'Your mobile number, then a last look before you send it' };
-    var prep = ['At least 5 recent photos of the rooms, the CR and the outside', 'Monthly price for each room type, plus advance and deposit', 'The exact location, so renters see the walk to school or work', 'A mobile number where renters can reach you'];
+      amenities: 'What renters get, the curfew and visitors', photos: ECS.on('twoPhotos') ? 'At least 2 photos: the room and the CR' : 'At least 5 photos of the place', contact: 'Your mobile number, then a last look before you send it' };
+    var prep = [ECS.on('twoPhotos') ? 'Two recent photos to start: the room and the CR' : 'At least 5 recent photos of the rooms, the CR and the outside', 'Monthly price for each room type, plus advance and deposit', 'The exact location, so renters see the walk to school or work', 'A mobile number where renters can reach you'];
     return '<div class="hz-first">' + hzHead(t('Your first listing'), esc(t('You have no listing yet. Add your place in six short steps, about 10 minutes. It saves as you type, so you can stop and come back.'))) +
       kapiSays('', { pose: 'sit', hold: 'keys', eyes: 'happy', k3: 'hold', photo: '/assets/kapi/print-plus.svg', lines: ['Your place goes in my print. Let\'s add it!', 'About 10 minutes. It saves as you type.'] }) + '</div>' +
       '<a class="hz-btn hz-btn-main hz-btn-lg hz-start" href="/host/new" data-link>' + H.icon('plus') + '<span>' + esc(t('Add your boarding house')) + '</span></a>' +
@@ -649,9 +656,10 @@
     return '<header class="hz-hi hz-hi-k"><div class="hz-hi-t"><h1>' + esc(firstName ? t('Hi {name}', { name: firstName }) : t('Hi')) + '</h1><p>' + esc(t('What do you want to do?')) + '</p></div>' +
         kapiSays(kLine, { pose: 'sit', hold: 'keys', eyes: n ? 'open' : 'happy', k3: k3, cf: party }) + '</header>' +
       (d.drafts.length ? '<a class="resume-place" href="' + esc(editHref(d.drafts[0])) + '" data-link><span><b>' + esc(d.drafts[0].name || t('Untitled listing')) + '</b><small>' + esc(figures(d.drafts[0], true)) + '</small></span><strong>' + esc(t('Continue')) + ' &rarr;</strong></a>' : '') +
+      Flows.homeCards(d) +
       '<ul class="hz-jobs">' +
         job('answer', 'chat-circle-dots', t('Answer renters'), answer, n) +
-        job('rooms', 'bed', t('Rooms free'), freeLine(d.ls) || t('Shows once a place is live')) +
+        job('rooms', 'key', t('Room taken?'), d.ls.some(onSearch) ? (freeLine(d.ls) === t('Full: nothing free') ? t('Everything is taken') : t('Free now: {what}', { what: kindsFree([].concat.apply([], d.ls.filter(onSearch).map(function (l) { return l.rooms || []; }))) })) : t('Shows once a place is live')) +
         job('listings', 'buildings', t('My places'), placesLine(d.ls) || t('Add your first place')) +
         job('account', 'user-circle', t('My account'), acct) +
       '</ul>' + (d.kt.length ? '<button type="button" class="hz-linkb hz-chats" data-tab="messages">' + H.duo('chat-circle-dots') + '<span>' + esc(t('See all chats')) + '</span></button>' : '') + liveNote() +
@@ -733,6 +741,13 @@
     d.ans.done[d.ans.cur] = 'sent';
     var top = $('.hz-top', d.host); if (top) top.outerHTML = jobTop();
   });
+  document.addEventListener('ecs:blocked', function (e) {
+    var d = dash;
+    if (!d || d.tab !== 'answer' || !d.ans || !document.body.contains(d.host)) return;
+    d.kt = d.kt.filter(function (th) { return th.q.id !== e.detail.id; }); d.ans.queue = d.ans.queue.filter(function (id) { return id !== e.detail.id; });
+    d.threads.forEach(function (th) { if (th.q.id === e.detail.id) th.q.blocked = true; });
+    if (d.ans.cur === e.detail.id) { d.ans.cur = nextId(); paintDash(); }
+  });
   // When no one is left: who still waits (skipped ones), and the way home.
   function answerDone() {
     var d = dash, a = ans(), skipped = a.queue.filter(function (id) { return a.done[id] === 'skipped'; }).length;
@@ -743,61 +758,7 @@
       '<button type="button" class="hz-btn hz-btn-main hz-btn-lg hz-wide" data-hzhome>' + esc(t('Back home')) + '</button></div>' + seeAll;
   }
 
-  /* ---- Rooms free: each live place, each kind of room with - and +. Each tap saves on its own (a short wait first, so
-   * quick taps make one save) and says what renters now see. Once supabase/pending/20261210120000_free_counts.sql is in,
-   * the place stays on search with no new check (ECS.freeCounts); before that the screen says the truth. ---- */
-  function roomsScreen() {
-    var d = dash, on = d.ls.filter(onSearch), later = d.ls.filter(function (l) { return l.status === 'review' || l.status === 'changes'; });
-    var done = '<button type="button" class="hz-btn hz-btn-main hz-btn-lg hz-wide" data-hzhome>' + esc(t('Done')) + '</button>';
-    if (!on.length) return '<p class="hz-none"><span><b>' + esc(t('Nothing to change yet.')) + '</b> ' + esc(t('Free beds and rooms show here once a place is live.')) + '</span></p>' + done;
-    return '<p class="hz-note">' + esc(ECS.freeCounts() ? t('Each tap saves right away. Your place stays on search, with no new check.') : t('For now each change sends the place to our team to check again, up to 1 day.')) + '</p>' +
-      on.map(function (l) {
-        var cover = l.photos && l.photos[0];
-        return '<section class="hz-place" aria-labelledby="hzp-' + esc(l.id) + '"><div class="hz-place-h"><span class="hz-pic">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : H.icon('image')) + '</span>' +
-          '<div><h2 id="hzp-' + esc(l.id) + '">' + esc(l.name || t('Untitled listing')) + '</h2><small>' + esc([t(l.status === 'paused' ? 'Paused, not on search' : 'On search'), l.area].filter(Boolean).join(' · ')) + '</small></div></div>' +
-          '<ul class="hz-counts">' + (l.rooms || []).map(function (r, i) { return countRow(l, r, i); }).join('') + '</ul></section>';
-      }).join('') +
-      later.map(function (l) { return '<p class="hz-mute">' + esc(t('{name} shows here once it is live.', { name: l.name || t('Untitled listing') })) + '</p>'; }).join('') + done;
-  }
-  function seeLine(r) { return t('Renters see: {what}', { what: r.count > 0 ? freeWord(r.type, r.count) : t('Full') }); }
-  function countRow(l, r, i) {
-    var id = 'hzc-' + l.id + '-' + i, n = r.count || 0, rn = t(r.type);
-    var step = function (by, icon, label, off) {
-      return '<button type="button" class="hz-step" data-cnt="' + by + '" aria-label="' + esc(t(label, { room: rn })) + '" aria-disabled="' + off + '">' + H.duo(icon) + '</button>';
-    };
-    return '<li class="hz-count" data-room="' + esc(l.id) + '|' + i + '">' +
-      '<div class="hz-count-b"><b id="' + esc(id) + '">' + esc(rn) + '</b><small>' + esc(t('{p} a month', { p: H.peso(r.price) })) + '</small><span class="hz-see">' + esc(seeLine(r)) + '</span></div>' +
-      step(-1, 'minus', '{room}: one fewer free', n <= 0) +
-      '<output class="hz-cnt" aria-labelledby="' + esc(id) + '">' + n + '</output>' +
-      step(1, 'plus', '{room}: one more free', n >= ECS.COUNT_MAX) + '</li>';
-  }
-  var countWait = {};
-  function stepCount(btn) {
-    if (btn.getAttribute('aria-disabled') === 'true') return;
-    var row = btn.closest('[data-room]'), k = row.getAttribute('data-room').split('|');
-    var l = dash.ls.filter(function (x) { return x.id === k[0]; })[0], r = l && l.rooms && l.rooms[+k[1]];
-    if (!r) return;
-    var n = Math.max(0, Math.min(ECS.COUNT_MAX, (r.count || 0) + (+btn.getAttribute('data-cnt'))));
-    if (n === r.count) return;
-    r.count = n;
-    $('.hz-cnt', row).textContent = n;
-    $('.hz-see', row).textContent = seeLine(r);
-    $('[data-cnt="-1"]', row).setAttribute('aria-disabled', String(n <= 0));
-    $('[data-cnt="1"]', row).setAttribute('aria-disabled', String(n >= ECS.COUNT_MAX));
-    clearTimeout(countWait[l.id]);
-    countWait[l.id] = setTimeout(function () { saveCounts(l, r); }, 450);
-  }
-  function saveCounts(l, r) {
-    var d = dash;
-    ECS.saveListing({ id: l.id, rooms: l.rooms.map(function (x) { return Object.assign({}, x); }) }).then(function (x) {
-      if (x && x.status && x.status !== l.status) {   // a database without free counts sent it back to review
-        l.status = x.status; H.toast(t('Saved. Our team checks it again before renters see it.'));
-        if (dash === d) paintDash();
-        return;
-      }
-      H.toast(t('Saved. {room}: {what}.', { room: t(r.type), what: r.count > 0 ? freeWord(r.type, r.count) : t('Full') }));
-    }).catch(function (x) { H.toast(x.message || t('Something went wrong. Please try again.')); if (dash === d) loadDash(d.host, d.user); });
-  }
+  // The screen behind "Room taken?" (a button per room, the full place, free again) is Flows.takenScreen in flows.js.
 
   /* ---- My places: every place with where it stands in plain words and the one thing to do with it; the first place that
    * needs the Keeper carries the evergreen button. ---- */
@@ -815,14 +776,17 @@
       : l.status === 'draft' || l.status === 'removed' ? figures(l, true) : l.status === 'live' ? figures(l, false) : '';
     var main = function (label, attrs) { return '<a class="hz-btn' + (lead ? ' hz-btn-main' : '') + '" href="' + href + '" data-link' + (attrs || '') + '>' + esc(t(label)) + '</a>'; };
     var small = function (attr, label) { return '<button type="button" class="hz-linkb" ' + attr + ' aria-label="' + esc(t(label) + ': ' + name) + '">' + esc(t(label)) + '</button>'; };
-    var acts = l.status === 'live' ? main('Edit') + small('data-go="/room/' + l.id + '?mine=1"', 'See it as a renter') + small('data-pause="' + l.id + '"', 'Pause')
+    var full = Flows.placeFull(l), quiet = (dash.state[l.id] || {}).quiet;
+    if (l.status === 'live' && full) note = t('Renters who saved it can ask to be told when a room is free.');
+    var acts = (full || quiet) && onSearch(l) ? '<button type="button" class="hz-btn" data-again="' + l.id + '">' + esc(t('A room is free')) + '</button><a class="hz-linkb" href="' + href + '" data-link>' + esc(t('Edit')) + '</a>' : l.status === 'live' ? main('Edit') + small('data-go="/room/' + l.id + '?mine=1"', 'See it as a renter') + small('data-pause="' + l.id + '"', 'Pause')
       : l.status === 'paused' ? '<button type="button" class="hz-btn" data-unpause="' + l.id + '">' + esc(t('Show again')) + '</button><a class="hz-linkb" href="' + href + '" data-link>' + esc(t('Edit')) + '</a>'
       : l.status === 'changes' ? main('Fix it')
       : l.status === 'draft' ? main(ECS.ready(l) ? 'Send for review' : 'Continue') + small('data-del="' + l.id + '"', 'Delete draft') : '';
+    if (full && onSearch(l)) st = STATUS.paused;
     return '<li class="hz-prow" data-status="' + esc(l.status || 'draft') + '">' +
       '<span class="hz-pic">' + (cover ? '<img src="' + esc(photoUrl(cover)) + '" alt="" loading="lazy">' : H.duo('buildings')) + '</span>' +
       '<div class="hz-prow-b"><h2>' + esc(name) + '</h2>' +
-        '<span class="hz-st ' + st.cls + '"><i aria-hidden="true"></i>' + esc(t(PLACE_STATE[l.status] || PLACE_STATE.draft)) + '</span>' +
+        '<span class="hz-st ' + st.cls + '"><i aria-hidden="true"></i>' + esc(full && onSearch(l) ? t('Full, off search') : quiet ? t('Hidden: tell us if a room is free') : t(PLACE_STATE[l.status] || PLACE_STATE.draft)) + '</span>' +
         (l.status === 'draft' ? '<progress class="place-progress" aria-hidden="true" max="6" value="' + ECS.stepsDone(l) + '"></progress>' : '') +
         (note ? '<p>' + esc(note) + '</p>' : '') +
         (miss.length ? '<p class="hz-ask">' + esc(t('Not answered yet: {list}.', { list: miss.map(function (x) { return t(x[1]); }).join(', ') })) +
@@ -943,11 +907,14 @@
     wrap.addEventListener('click', function (e) {
       var b;
       if ((b = e.target.closest('[data-hzhome]'))) goHome();
+      // "A room is free" on a full place's card: how many, then back on search
+      else if ((b = e.target.closest('[data-again]'))) {
+        var ag = d.ls.filter(function (x) { return x.id === b.getAttribute('data-again'); })[0];
+        d.taken.again = ag.id; d.taken.counts = ag.rooms.map(function (r, i) { return ECS.roomsFree(ag.rooms) ? r.count || 0 : i === 0 ? 1 : 0; }); openJob('rooms');
+      }
       else if ((b = e.target.closest('[data-tab]'))) pickTab(b.getAttribute('data-tab'));
       // Answer renters: on to the next renter waiting
       else if ((b = e.target.closest('[data-next]'))) goNext();
-      // Rooms free: - and +
-      else if ((b = e.target.closest('[data-cnt]'))) stepCount(b);
       else if ((b = e.target.closest('[data-live-x]'))) { var lv = b.closest('[data-live]'); liveSeen(lv.getAttribute('data-live')); lv.remove(); }
       else if ((b = e.target.closest('[data-go]'))) { if (b.closest('[data-live]')) liveSeen(b.closest('[data-live]').getAttribute('data-live')); go(b.getAttribute('data-go')); }
       else if ((b = e.target.closest('[data-copy]'))) {
@@ -1544,7 +1511,7 @@
           row('Who lives in the house?', esc(rules.onsite ? lab(ONSITE, rules.onsite) : ''))) +
         sec(4, '<div class="rvw-long"><dt>' + esc(ph.length === 1 ? t('1 photo') : t('{n} photos', { n: ph.length })) + '</dt><dd>' +
           (ph.length ? '<span class="rvw-ph">' + ph.map(function (p) { return '<img src="' + esc(photoUrl(p)) + '" alt="" loading="lazy">'; }).join('') + '</span>' : none) +
-          (ph.length && ph.length < 5 ? '<small>' + esc(5 - ph.length === 1 ? t('Add 1 more photo (at least 5).') : t('Add {n} more photos (at least 5).', { n: 5 - ph.length })) + '</small>' : '') + '</dd></div>') +
+          (ph.length && !ECS.photosOk(ph) ? '<small>' + esc(5 - ph.length === 1 ? t('Add 1 more photo (at least 5).') : t('Add {n} more photos (at least 5).', { n: 5 - ph.length })) + '</small>' : '') + '</dd></div>') +
       '</div>';
     }
     // Not yet: every wrong field turns red with its reason (the same as always), the first one is brought into view
@@ -1703,7 +1670,7 @@
         (l.rooms || []).forEach(function (r) {
           var at = '.ed-room[data-type="' + r.type + '"] ';
           c.push([at + '[data-f=price]', function () { return roomOf(r.type).price >= 500; }, 'Add the monthly price (at least ₱500).'],
-            [at + '[data-f=count]', function () { return roomOf(r.type).count >= 1; }, 'How many are available? At least 1.'],
+            [at + '[data-f=count]', function () { return roomOf(r.type).count >= ECS.countMin(l); }, 'How many are available? At least 1.'],
             [at + '[data-f=advance]', function () { return roomOf(r.type).advance != null; }, 'Choose the advance, or None.'],
             [at + '[data-f=deposit]', function () { return roomOf(r.type).deposit != null; }, 'Choose the deposit, or None.']);
           if (ECS.SHARED_TYPES.indexOf(r.type) >= 0) c.push([at + '[data-f=per_room]', function () { return roomOf(r.type).per_room >= 2; }, 'How many people share one room? At least 2.']);
@@ -1722,7 +1689,9 @@
       ].concat((l.rules || {}).curfew ? [['[data-f=gate_open]', function () { return !!l.rules.gate_open; }, 'Choose when the gate opens.']] : [])
         .concat([['[data-f=onsite]', function () { return !!(l.rules && l.rules.onsite); }, 'Say who lives in the house.']]); },
       photos: function () { return [
-        ['[data-f=photos]', function () { var p = l.photos || []; return p.length >= 5 && p.every(function (x) { return !!x.part; }); }, function () { var n = 5 - (l.photos || []).length; return n <= 0 ? t('Say what each photo shows.') : n === 1 ? t('Add 1 more photo (at least 5).') : t('Add {n} more photos (at least 5).', { n: n }); }],
+        ['[data-f=photos]', function () { var p = l.photos || []; return ECS.photosOk(p) && p.every(function (x) { return !!x.part; }); }, function () { var n = 5 - (l.photos || []).length;
+          if (ECS.on('twoPhotos') && n > 0) return (l.photos || []).some(function (x) { return !x.part; }) ? t('Say what each photo shows.') : t('Two photos are needed: the room and the CR.');
+          return n <= 0 ? t('Say what each photo shows.') : n === 1 ? t('Add 1 more photo (at least 5).') : t('Add {n} more photos (at least 5).', { n: n }); }],
       ]; },
       contact: function () { return [
         ['[data-f=mobile]', function () { return !!ECS.mobile(l.contact_mobile); }, 'Add a mobile number like 0917 123 4567.'],
@@ -1734,7 +1703,7 @@
       location: 'Add the area and street, then tap the map to place the pin on the house.',
       rooms: 'Add at least one room type with its monthly price and how many are available, plus the advance and deposit.',
       amenities: 'Pick at least one amenity and say whether visitors are allowed.',
-      photos: 'Add at least 5 photos.',
+      photos: ECS.on('twoPhotos') ? 'Two photos are needed: the room and the CR.' : 'Add at least 5 photos.',
       contact: 'Add a mobile number and tick the box to confirm.',
     };
 
@@ -1863,6 +1832,13 @@
       photos: function () {
         var shot = function (icon, label) { return '<li>' + H.duo(icon) + '<span>' + esc(t(label)) + '</span></li>'; };
         var maxP = Math.max(ECS.photoMax(l), (l.photos || []).length);
+        // Live with two, help to reach five (Carl, 25 Dec 2026): the camera first, then what is missing, then the photos.
+        if (ECS.on('twoPhotos')) return '<div class="e9-q"><h2 class="e9-h2">' + esc(t('Show renters around')) + '</h2><p class="e9-sub" data-ph-line></p></div>' +
+          '<div class="ed-ph-field e9-ph" data-f="photos"><div class="fx-take"><button type="button" class="fx-btn fx-main" data-cam>' + H.duo('camera') + '<span></span></button>' +
+            '<label class="fx-btn fx-pick">' + H.duo('images') + '<span>' + esc(t(window.matchMedia('(pointer: coarse)').matches ? 'Choose from my phone' : 'Choose photos')) + '</span><input type="file" class="vh" accept="image/*" multiple></label></div>' +
+            '<div data-shots></div><button type="button" class="fx-link" data-askhouse>' + H.duo('paper-plane-tilt') + '<span>' + esc(t('Not at the house? Ask someone there')) + '</span></button>' +
+            '<div class="ed-ph-bar" hidden><p class="ed-photo-n"></p><p class="ed-undo" role="status" hidden></p></div><ul class="ed-photos e9-photos"></ul></div><p class="field-err" role="alert" hidden></p>' +
+            (ECS.planOf(l) === 'free' ? '<p class="e9-sub">' + esc(t('The Free plan holds 5 photos for a place; paid plans hold 10 to 20.')) + ' <a class="x-link" href="/host/plans" data-link>' + esc(t('See plans')) + '</a></p>' : '');
         return '<div class="e9-q"><h2 class="e9-h2">' + esc(t('Show renters around')) + '</h2><p class="e9-sub">' + esc(maxP <= 5 ? t('Add 5 recent photos, taken in daylight. The first photo is the cover renters see in search.') : t('Add 5 to {max} recent photos, taken in daylight. The first photo is the cover renters see in search.', { max: maxP })) +
           (ECS.planOf(l) === 'free' ? ' ' + esc(t('The Free plan holds 5 photos for a place; paid plans hold 10 to 20.')) + ' <a class="x-link" href="/host/plans" data-link>' + esc(t('See plans')) + '</a>' : '') + '</p></div>' +
           '<div class="ex-shots e9-shots"><p>' + esc(t('Renters look for these four:')) + '</p><ul>' +
@@ -2058,12 +2034,32 @@
         f.addEventListener('input', function (e) { if (e.target.name === 'rules_other') set('rules', rules()); });
       },
       photos: function (f) {
-        var list = $('.ed-photos', f), drop = $('.ed-drop', f), input = $('input[type=file]', f), n = $('.ed-photo-n', f), e = $('.field-err', f);
+        var list = $('.ed-photos', f), drop = $('.ed-drop, .fx-pick', f), input = $('input[type=file]', f), n = $('.ed-photo-n', f), e = $('.field-err', f);
         // Each photo is a tile with its own row of controls under the picture (never on top of it). The first is the cover.
+        var quality = {}, two = ECS.on('twoPhotos');   // quality: what is wrong with a photo picked just now (too dark, blurry)
+        function lead() {
+          var ph = l.photos || [], ok = ECS.photosOk(ph), miss = ECS.photosMissing(ph), cam = $('[data-cam]', f), full = ph.length >= Math.max(ECS.photoMax(l), 1);
+          $('[data-ph-line]', f).textContent = ph.some(function (x) { return !x.part; }) ? t('Say what each photo shows.') : !ph.length ? t('Start with two: the room and the CR. You can add the rest later.') : ok ? (ph.length < 5 ? t('This is enough to go live. Places with 5 photos show higher in search.') : t('The first photo is the cover renters see in search.')) : t('Two photos are needed to go live: the room and the CR.');
+          $('[data-shots]', f).innerHTML = full ? '' : Flows.shotTiles(ph);
+          cam.hidden = full || !miss.length; cam.classList.toggle('fx-main', !ok); $('span', cam).textContent = t(ph.length ? 'Take the next photo' : 'Take photos now');
+          $('[data-askhouse]', f).hidden = full || !miss.length;
+        }
+        function openCam(parts) {
+          Flows.camera({ parts: parts.slice(0, Math.max(1, ECS.photoMax(l) - (l.photos || []).length)), add: function (part, blob) {
+            return ECS.uploadPhoto(l.id, new File([blob], part + '.jpg', { type: blob.type || 'image/jpeg' })).then(function (ph) { set('photos', (l.photos || []).concat([Object.assign(ph, { part: part })])); });
+          }, done: function (n) { if (!n || !document.body.contains(list)) return; flush(); paint(); seen.photos = true; mark(); } });
+        }
+        if (two) f.addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-shot]');
+          if (b) openCam([b.getAttribute('data-shot')]);
+          else if (ev.target.closest('[data-cam]')) { var m = ECS.photosMissing(l.photos), must = m.filter(function (k) { return k === 'room' || k === 'cr'; }); openCam(must.length ? must : m); }
+          else if (ev.target.closest('[data-askhouse]')) flush().then(function () { Flows.askHouse(l); });
+        });
         function paint() {
           var ph = l.photos || [];
+          if (two) lead();
           list.innerHTML = ph.map(function (p, i) {
-            return '<li><img src="' + esc(photoUrl(p)) + '" alt="' + esc(t('Photo {i} of {n}', { i: i + 1, n: ph.length })) + '">' +
+            return '<li><img src="' + esc(photoUrl(p)) + '" alt="' + esc(t('Photo {i} of {n}', { i: i + 1, n: ph.length })) + '">' + (p.wait ? '<span class="fx-wait">' + esc(t('Being checked')) + '</span>' : '') + (p.path && quality[p.path] ? '<p class="fx-qual">' + esc(quality[p.path]) + '</p>' : '') +
               '<div class="ex-ph-act">' + (i === 0 ? '<span class="ex-cover">' + H.duo('star') + '<span>' + esc(t('Cover')) + '</span></span>' : '<button type="button" data-cover="' + i + '">' + esc(t('Make cover')) + '</button>') +
               '<button type="button" data-remove="' + i + '" aria-label="' + esc(t('Remove photo') + ' ' + (i + 1)) + '">' + esc(t('Remove')) + '</button></div>' +
               '<label class="e9-part' + (p.part ? '' : ' is-empty') + '"><span class="vh">' + esc(t('What photo {i} shows', { i: i + 1 })) + '</span><select class="e9-sel" data-part="' + i + '">' +
@@ -2096,7 +2092,7 @@
           var holder = files.map(function () { var li = document.createElement('li'); li.className = 'is-up'; li.innerHTML = '<span class="spin"></span>'; list.appendChild(li); return li; });
           files.reduce(function (pr, file, i) {
             return pr.then(function () {
-              return ECS.uploadPhoto(l.id, file).then(function (ph) { set('photos', (l.photos || []).concat([ph])); }).catch(function (x) { err(e, x.message); }).then(function () { holder[i].remove(); });
+              return Promise.all([ECS.uploadPhoto(l.id, file), two ? Flows.quality(file) : {}]).then(function (g) { var bad = two ? Flows.trouble(g[1]) : ''; if (bad) quality[g[0].path] = bad; set('photos', (l.photos || []).concat([g[0]])); }).catch(function (x) { err(e, x.message); }).then(function () { holder[i].remove(); });
             });
           }, Promise.resolve()).then(function () { paint(); flush(); input.value = ''; seen.photos = true; mark(); });
         }
@@ -2214,6 +2210,11 @@
   // ask: a question from the room page ("Ask the Keeper" beside something the listing does not answer yet); it is
   // already in the message, on its own line, and its chip (if it is one of the five) is pressed.
   HV.inquire = function (l, ask) {
+    // Only signed-in people write to a Keeper (Carl, 25 Dec 2026: no random joke messages). Google comes back here with ?ask=1.
+    if (ECS.on('safeMessages') && !ECS.user) {
+      Flows.signin({ title: t('Sign in to send a message'), line: t('Once only. It keeps joke messages away from Keepers, and your answer comes back to you.'), next: '/room/' + l.id + '?ask=1', then: function () { HV.inquire(l, ask); } });
+      return;
+    }
     var ms = monthsAhead(5).slice(1).map(function (m) { return m.l; });
     var keeper = !l.sample && l.host && l.host.name && l.host.name !== 'ECStay landlord' ? l.host.name : '';
     var initial = function (n) { return String(n || '?').replace(/^(Tita|Tito|Ate|Kuya|Nanay|Nay|Sir|Ms\.|Mr\.|Engr\.|Arch\.|Doc)\s+/i, '').charAt(0).toUpperCase(); };
@@ -2287,6 +2288,12 @@
         [f.renter_email.closest('.mb-field'), !mail || !!ECS.email(mail), t('Please enter a valid email address, or leave it empty.')]];
       if (checks.some(function (c) { return !c[1]; })) showFields(false);
       if (markFields(checks)) return;
+      var stop = $('.fx-stop', root); if (stop) stop.remove();
+      if (ECS.on('safeMessages') && Flows.rude(f.message.value)) {
+        $('.mb-msg textarea', root).insertAdjacentHTML('afterend', Flows.rudeNote(!l.sample && Flows.cheaper(l).length)); ta.focus();
+        var cheap = $('[data-fx-cheaper]', root); if (cheap) cheap.addEventListener('click', function () { dlg.close(); setTimeout(function () { Flows.showCheaper(l); }, 240); });
+        return;
+      }
       err(e, ''); busy(btn, true, t('Sending'));
       var body = f.message.value.trim().slice(0, 1000), moveIn = (f.querySelector('[name=move_in]:checked') || {}).value || null;
       ECS.sendInquiry({

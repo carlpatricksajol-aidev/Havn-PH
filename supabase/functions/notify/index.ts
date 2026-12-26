@@ -82,10 +82,16 @@ async function removePapers(c: any) {
   } catch (e) { console.error('sweep', e); }
 }
 
+// Enough photos to send a listing: 5, or 2 when one shows the room and one the CR (public.photos_ok in the database).
+const photosOk = (ps: any[] = []) => ps.length >= 5 || (ps.length >= 2 && ['room', 'cr'].every((k) => ps.some((p) => p?.part === k)));
+// "1 bed and 2 private rooms": what is free in a place, in words.
+const UNIT: Record<string, string> = { Bedspace: 'bed', 'Shared room': 'shared room', 'Private room': 'private room', Studio: 'studio' };
+const freeLine = (rooms: any[] = []) => names(rooms.filter((r) => r.count > 0).map((r) => `${r.count} ${UNIT[r.type] || 'room'}${r.count === 1 ? '' : 's'}`));
+
 const STEPS_DONE = (l: any) =>
   [l.name && l.place_type && l.gender && (l.description || '').length >= 40, l.area && l.address && l.lat != null,
    (l.rooms || []).length && l.advance_months != null && l.deposit_months != null, (l.amenities || []).length && l.rules?.visitors,
-   (l.photos || []).length >= 5, l.contact_mobile && l.confirmed].filter(Boolean).length;
+   photosOk(l.photos), l.contact_mobile && l.confirmed].filter(Boolean).length;
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST' || req.headers.get('X-Notify-Secret') !== env('NOTIFY_SECRET')) return new Response('no', { status: 401 });
@@ -123,6 +129,33 @@ Deno.serve(async (req) => {
       if (full) await send(to, 'new-inquiry', d, q.renter_email || undefined);
       else await send(to, 'new-inquiry-free', { listing_name: d.listing_name, renter_name: d.renter_name, move_in: d.move_in, message: d.message, inbox_url: d.inbox_url });
       if (q.renter_email) await send(q.renter_email, 'inquiry-sent', { ...d, near: area, search_url: `${SITE}/rooms` });
+    } else if (event === 'still-free' || event === 'place-hidden') {
+      // The daily job asks a Keeper who has not told us for two weeks; no answer to two emails hides the place.
+      const { l, p } = await listingWithOwner(data.listing_id);
+      const { data: a } = await db.from('place_asks').select('token').eq('listing_id', l.id).single();
+      if (p?.email && a) {
+        const page = `${SITE}/still-free/${a.token}`;
+        await send(p.email, event, { name: firstOf(p), listing_name: l.name, free_line: freeLine(l.rooms), yes_url: `${page}?a=yes`, full_url: `${page}?a=full` });
+      }
+    } else if (event === 'room-free') {
+      // A full place has a room again: one email to a renter who asked for it. (event data: listing_id, renter_id)
+      const { l } = await listingWithOwner(data.listing_id);
+      const { data: r } = await db.from('profiles').select('email').eq('id', data.renter_id).single();
+      const open = (l.rooms || []).filter((x: any) => x.count > 0);
+      const cover = (l.photos || []).find((x: any) => x?.url && !x.wait);
+      if (r?.email && open.length) await send(r.email, 'room-free', { listing_name: l.name, area: l.area, price: peso(priceFrom(open)), photo_url: cover?.url ?? '', listing_url: `${SITE}/room/${l.id}` });
+    } else if (event === 'photos-new') {
+      // New photos on a live place wait for the team; the place stays on search meanwhile.
+      const { l } = await listingWithOwner(data.listing_id);
+      const n = (l.photos || []).filter((x: any) => x?.wait).length;
+      if (n && env('TEAM_EMAIL')) {
+        const r = await fetch('https://api.resend.com/emails', {
+          method: 'POST', headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: env('EMAIL_FROM'), to: [env('TEAM_EMAIL')], subject: `[ECStay photos] ${l.name}: ${n} to check`,
+            text: `${l.name} is live and has ${n} new photo${n === 1 ? '' : 's'} waiting. Renters see ${n === 1 ? 'it' : 'them'} after you approve.\n\nOpen the admin workspace, Reviews.` }),
+        });
+        if (!r.ok) throw new Error(`resend ${r.status}`);
+      }
     } else if (event === 'check-new') {
       // A Keeper sent their ID: the team has 2 days to answer.
       const { data: c } = await db.from('keeper_checks').select('*').eq('id', data.check_id).single();

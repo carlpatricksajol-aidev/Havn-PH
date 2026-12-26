@@ -1,0 +1,16 @@
+Is your room still free?
+
+Hi {{name}}, renters still see {{free_line}} free at {{listing_name}}.
+
+It’s full now: {{full_url}}
+Yes, still free: {{yes_url}}
+
+You don’t need to sign in. If we don’t hear from you after two emails, we hide the place from search until you tell us it’s free.
+
+--
+
+ECStay · Rooms and bedspaces in Davao City
+
+{{site_url}}
+
+You got this email because your place is on ECStay search.

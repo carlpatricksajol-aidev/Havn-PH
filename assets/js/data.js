@@ -22,6 +22,11 @@ window.HAVN_CONFIG = {
   // after supabase/pending/20261210120000_free_counts.sql is applied: until then the database still sends a live place
   // back to review on any change, and the Rooms free screen says so. The demo always has it.
   freeCounts: false,
+  // The three flows of 26 Dec 2026 (Carl: "build it. finish everything"). Each one needs its database part first (in
+  // supabase/pending, order in supabase/pending/README.md); until then the site works as before. The demo has them all.
+  roomAlerts: false,    // "Tell me when it's free" on a full place, and the "Still free?" emails (20261226100000_room_taken.sql)
+  safeMessages: false,  // sign in before messaging a Keeper, Block and Report (20261226110000_safe_messages.sql)
+  twoPhotos: false,     // live with 2 photos, new photos without leaving search, photo requests and the photo link (20261226120000_two_photos.sql)
   // Number landlords can call or text, as you want it shown (e.g. '0917 123 4567').
   // Empty = the Call / Text buttons are hidden.
   phone: '0995 510 4274',

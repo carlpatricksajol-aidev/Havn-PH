@@ -149,7 +149,7 @@
   };
 
   H.statusLabel = function (l) {
-    if (l.status === 'full') return t('Fully booked');
+    if (l.status === 'full') return t('Full right now');
     if (l.status === 'few') return l.slots === 1 ? t('1 slot left') : t('{n} slots left', { n: l.slots });
     return t('Available now');
   };
@@ -176,12 +176,18 @@
   };
 
   var toastTimer;
-  H.toast = function (msg) {
+  // act = { label, fn }: one thing to do about it (Undo); the note then stays longer.
+  H.toast = function (msg, act) {
     var el = document.getElementById('toast');
     el.textContent = msg; el.classList.remove('toast-kapi');
+    if (act) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = act.label;
+      b.onclick = function () { clearTimeout(toastTimer); el.classList.remove('show'); act.fn(); };
+      el.appendChild(b);
+    }
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, act ? 6000 : 2400 + Math.max(0, String(msg).length - 40) * 40);
   };
   /* The same note with Kapi peeking over it, for a first time that is worth a moment (concept: Kapi's few moments).
      It stays a little longer, as it says a little more. */

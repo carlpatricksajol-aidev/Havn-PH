@@ -81,6 +81,7 @@
 
   // anyArea: ignore the map area (map pins show every match, so you can pan toward them).
   function matches(l, s, anyArea) {
+    if (l.status === 'full' && !s.saved) return false;   // nothing free there: off the list and the map until a room is free (Carl, 25 Dec 2026)
     if (!anyArea && boxOn(s) && !inBox(l, s.bbox)) return false;
     var sc = placeSchool(s), area = placeArea(s);
     if (sc && H.walkInfo(l, sc).mins > NEAR_MIN) return false;   // on foot: along the streets where the walks are saved
@@ -158,6 +159,8 @@
       if (fa !== fb) return fa - fb;
       var ra = PLAN_RANK[a.plan] || 0, rb = PLAN_RANK[b.plan] || 0;
       if (ra !== rb) return rb - ra;
+      var pa = a.photos.length < 5 ? 1 : 0, pb = b.photos.length < 5 ? 1 : 0;   // a place with fewer than five photos comes after the others of its plan
+      if (pa !== pb) return pa - pb;
       if (sc) return dist(a) - dist(b);
       return order.indexOf(a.id) - order.indexOf(b.id);
     });
@@ -499,7 +502,7 @@
     var tab = view === 'home' ? 'home' : view === 'browse' ? (S.saved ? 'saved' : mode) : '';
     var keeper = !!(window.ECS && ECS.enabled() && ECS.user) && !!H.store.get('ecs-keeper', false);
     var keeperPage = keeper && page && (/^\/host\/(profile|plans|verify|review)\/?$/.test(path) || (PAGE_PATHS.test(path) && /[?&]from=keeper/.test(location.search)));
-    nav.hidden = view === 'room' || keeperPage || (page && (/^\/(signin|messages)/.test(path) || /^\/host\/(new|edit)/.test(path) || (keeper && /^\/host\/?$/.test(path)) || path === A.desk() || document.body.classList.contains('is-auth')));
+    nav.hidden = view === 'room' || keeperPage || (page && (/^\/(signin|messages|still-free\/|photos\/)/.test(path) || /^\/host\/(new|edit)/.test(path) || (keeper && /^\/host\/?$/.test(path)) || path === A.desk() || document.body.classList.contains('is-auth')));
     var ni = function (icon) { return H.icon(icon); };   // each icon moves when tapped (motion.js)
     var link = function (href, icon, label, on) { return '<a href="' + href + '" data-link' + (on ? ' aria-current="page"' : '') + '>' + ni(icon) + '<span>' + H.esc(t(label)) + '</span></a>'; };
     nav.innerHTML =
@@ -1098,7 +1101,7 @@
     var inner = document.createElement('div'); inner.className = 'page-in';
     host.innerHTML = ''; host.appendChild(inner);
     // Account screens are tools, not pages: no footer there.
-    if (!/^(signin|dashboard|editor|profile|review|plans|verify|admin|messages)$/.test(kind)) { var foot = document.createElement('div'); foot.innerHTML = footHtml(); host.appendChild(foot.firstChild); }
+    if (!/^(signin|dashboard|editor|profile|review|plans|verify|admin|messages|stillfree|housephotos)$/.test(kind)) { var foot = document.createElement('div'); foot.innerHTML = footHtml(); host.appendChild(foot.firstChild); }
     // Kapi never sleeps under a report (Carl, 4 Dec: never on money, scams or reports): the report form keeps the hill only
     if (kind === 'doc' && arg === 'contact' && /[?&]topic=report/.test(location.search) && host.lastChild && host.lastChild.classList) host.lastChild.classList.add('foot-quiet');
     if (kind === 'doc') {
@@ -1164,10 +1167,12 @@
       return;
     }
     window.scrollTo(0, 0);
-    meta({ landing: t('List your boarding house'), signin: t('Sign in'), dashboard: t('Your listings'), editor: t('Your listing'), profile: t('Your details'), review: t('Review listings'), admin: t('Admin'), plans: t('Plans for Keepers'), verify: t('Get the Verified Keeper mark'), messages: t('Messages') }[kind] || 'ECStay',
+    meta({ landing: t('List your boarding house'), signin: t('Sign in'), stillfree: t('Is your room still free?'), housephotos: t('Photos of the house'), dashboard: t('Your listings'), editor: t('Your listing'), profile: t('Your details'), review: t('Review listings'), admin: t('Admin'), plans: t('Plans for Keepers'), verify: t('Get the Verified Keeper mark'), messages: t('Messages') }[kind] || 'ECStay',
       kind === 'landing' ? t('List your boarding house, bedspace or rooms in Davao City on ECStay. Add photos, prices and the exact spot on the map. We review every listing.') : '', kind !== 'landing');
     if (kind === 'landing') HostView.landing(inner);
     else if (kind === 'signin') HostView.signin(inner);
+    else if (kind === 'stillfree') Flows.stillFreePage(inner, arg);
+    else if (kind === 'housephotos') Flows.photoPage(inner, arg);
     else if (kind === 'dashboard') HostView.dashboard(inner);
     else if (kind === 'editor') HostView.editor(inner, arg);
     else if (kind === 'profile') HostView.profile(inner);
@@ -1403,6 +1408,7 @@
     else if (/^\/host\/plans\/?$/.test(location.pathname)) showPage('plans');
     else if (/^\/host\/verify\/?$/.test(location.pathname)) showPage('verify');
     else if ((m = location.pathname.match(/^\/messages(?:\/([\w-]+))?\/?$/))) showPage('messages', m[1] || null);
+    else if ((m = location.pathname.match(/^\/(still-free|photos)\/([\w-]+)\/?$/)) && window.Flows) showPage(m[1] === 'photos' ? 'housephotos' : 'stillfree', m[2]);
     else if (PAGE_PATHS.test(location.pathname)) showPage('doc', location.pathname.replace(/^\/|\/$/g, ''));
     else if (/^\/rooms\/?$/.test(location.pathname)) {
       showBrowse();
