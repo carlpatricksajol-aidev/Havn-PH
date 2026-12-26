@@ -4,7 +4,9 @@
  * Email templates (/emails/) and images (/assets/) keep working, so the account emails still send.
  * The owner still sees the real site with a private link (?open=<key>), which sets a cookie on that browser;
  * ?open=0 removes it. Only the key's SHA-256 fingerprint is in this file, never the key.
- * To reopen the site for everyone: set CLOSED to false and push. */
+ * To reopen the site for everyone: set CLOSED to false and push. Then start the daily "Still free?" emails, which are
+ * held while the site is closed (their link would open this note): in the SQL editor,
+ *   select cron.alter_job((select jobid from cron.job where jobname = 'ecstay-still-free'), active := true); */
 const CLOSED = true;
 // SHA-256 fingerprints of the private links: [0] the owner's, [1] the testers' (added 25 Nov; to cut testers off,
 // delete that line and push, the owner's link keeps working).
