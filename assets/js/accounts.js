@@ -131,7 +131,7 @@
   ECS.priceFrom = function (l) { var p = (l.rooms || []).map(function (r) { return r.price; }).filter(Boolean); return p.length ? Math.min.apply(null, p) : 0; };
   /* Free beds and rooms (Carl, 10 Dec 2026, Keeper home B): a change to how many are free, and nothing else, shows at
    * once with no new check, so marking one bed taken does not take the place off search. The database does the same
-   * once supabase/pending/20261210120000_free_counts.sql is applied (HAVN_CONFIG.freeCounts); the demo always does. */
+   * once supabase/migrations/20261210120000_free_counts.sql is applied (HAVN_CONFIG.freeCounts); the demo always does. */
   ECS.COUNT_MAX = 200;   // the listing form's own top number
   ECS.freeCounts = function () { return ECS.mode === 'demo' || !!(window.HAVN_CONFIG && HAVN_CONFIG.freeCounts); };
   ECS.roomsNoCounts = function (rooms) { return (rooms || []).map(function (r) { if (!r || typeof r !== 'object') return r; var o = Object.assign({}, r); delete o.count; return o; }); };
@@ -554,7 +554,7 @@
         mail(d, owner.email || '', status === 'live' ? 'listing-live' : 'listing-needs-changes', { listing_name: l.name, review_note: note || '' });
         save(d); return Promise.resolve(l);
       },
-      /* ---- The flows of 26 Dec 2026, kept as the database will (supabase/pending/20261226*.sql) ---- */
+      /* ---- The flows of 26 Dec 2026, kept as the database will (supabase/migrations/20261226*.sql) ---- */
       // A full place: tell me when a room is free again.
       myAlerts: function () { var u = me(); return Promise.resolve(u ? (db().alerts || []).filter(function (a) { return a.renter_id === u.id && !a.told_at; }).map(function (a) { return a.listing_id; }) : []); },
       alertMe: function (id, wanted) {
@@ -897,7 +897,7 @@
       saveWalks: function (id, walks) {
         return client().then(function (c) { return c.from('listings').update({ walks: walks }).eq('id', id).select().single(); }).then(check);
       },
-      /* ---- The flows of 26 Dec 2026 (supabase/pending/20261226*.sql) ---- */
+      /* ---- The flows of 26 Dec 2026 (supabase/migrations/20261226*.sql) ---- */
       myAlerts: function () { return client().then(function (c) { return c.from('room_alerts').select('listing_id').is('told_at', null); }).then(check).then(function (r) { return r.map(function (x) { return x.listing_id; }); }); },
       alertMe: function (id, wanted) { return client().then(function (c) { return c.rpc('alert_me', { lid: id, wanted: !!wanted }); }).then(check); },
       keeperState: function () {

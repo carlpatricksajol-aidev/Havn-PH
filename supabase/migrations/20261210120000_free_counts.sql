@@ -1,7 +1,7 @@
 -- Keepers change how many beds or rooms are free without the place going back to review (Carl, 10 Dec 2026:
 -- the Keeper home is designed from what a Keeper does every day, and the most common job is "a bed was taken").
 --
--- PENDING: not applied. Apply only with Carl's go.
+-- Applied 26 Dec 2026 on Carl's go ("yes to all 5, make it live").
 --
 -- Today any change to a live (or paused) place sends it back to review, so marking one bed taken takes the place
 -- off search until we check it again. After this change:

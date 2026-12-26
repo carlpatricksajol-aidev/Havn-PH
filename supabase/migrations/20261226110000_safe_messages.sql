@@ -1,7 +1,7 @@
 -- Keeping rude and joke messages away from Keepers (Carl, 25-26 Dec 2026: "how do we make sure that no one will message
 -- keeper randomly and make fun on their rooms just because the price is too much").
 --
--- PENDING: not applied. Apply only with Carl's go.
+-- Applied 26 Dec 2026 on Carl's go ("yes to all 5, make it live").
 --
 -- What changes for people:
 --   1. Only signed-in people can send a message to a Keeper (today anyone can, with any name and number).

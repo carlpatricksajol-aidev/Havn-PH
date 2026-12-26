@@ -18,15 +18,13 @@ window.HAVN_CONFIG = {
   // Renter ratings (tenants the Keeper confirmed). The database part is in (migrations/20261205120100_ratings.sql,
   // 5 Dec). false = the site asks for no ratings and every room page says "No ratings yet". The demo always has them.
   ratings: true,
-  // Keepers change how many beds or rooms are free without a new check (Keeper home, "Rooms free"). Turn on only
-  // after supabase/pending/20261210120000_free_counts.sql is applied: until then the database still sends a live place
-  // back to review on any change, and the Rooms free screen says so. The demo always has it.
-  freeCounts: false,
-  // The three flows of 26 Dec 2026 (Carl: "build it. finish everything"). Each one needs its database part first (in
-  // supabase/pending, order in supabase/pending/README.md); until then the site works as before. The demo has them all.
-  roomAlerts: false,    // "Tell me when it's free" on a full place, and the "Still free?" emails (20261226100000_room_taken.sql)
-  safeMessages: false,  // sign in before messaging a Keeper, Block and Report (20261226110000_safe_messages.sql)
-  twoPhotos: false,     // live with 2 photos, new photos without leaving search, photo requests and the photo link (20261226120000_two_photos.sql)
+  // Keepers change how many beds or rooms are free without a new check (migrations/20261210120000_free_counts.sql).
+  freeCounts: true,
+  // The three flows of 26 Dec 2026 (Carl: "yes to all 5, make it live"). Their database parts are in migrations/20261226*.sql.
+  // Setting one to false takes it off the site; the Help, Privacy, Terms and standards pages follow by themselves.
+  roomAlerts: true,    // "Tell me when it's free" on a full place, and the "Still free?" emails
+  safeMessages: true,  // sign in before messaging a Keeper (the database asks for it too), Block and Report
+  twoPhotos: true,     // live with 2 photos, new photos without leaving search, photo requests and the photo link
   // Number landlords can call or text, as you want it shown (e.g. '0917 123 4567').
   // Empty = the Call / Text buttons are hidden.
   phone: '0995 510 4274',

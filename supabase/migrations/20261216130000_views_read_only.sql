@@ -1,7 +1,7 @@
 -- The two public views become read-only for visitors and signed-in users (found 16 Dec 2026 while checking the walks
 -- change, migrations/20261216120000_walks.sql).
 --
--- PENDING: not applied. Apply only with Carl's go.
+-- Applied 26 Dec 2026 on Carl's go ("yes to all 5, make it live").
 --
 -- A view made in the public schema gets every privilege for anon and authenticated (Supabase's default privileges),
 -- and listings_public can be written through: it is a plain view of one table, it runs as its owner (security_invoker

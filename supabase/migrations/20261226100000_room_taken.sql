@@ -1,7 +1,7 @@
 -- "Room taken" (Carl, 25-26 Dec 2026: "how should we set up that when a room of a Keeper is already filled up ... a
 -- button they will press and automatically it's gone in the website"; "build it. finish everything").
 --
--- PENDING: not applied. Apply only with Carl's go, after 20261210120000_free_counts.sql.
+-- Applied 26 Dec 2026 on Carl's go ("yes to all 5, make it live").
 --
 -- What it adds. No existing column, row or rule changes.
 --   1. room_alerts: a signed-in renter asks to be told when a full place has a room again. One email, once.
@@ -177,6 +177,9 @@ commit;
 -- 3. The daily job, 10:00 in Davao (02:00 UTC). On its own, so the rest stands even if the extension cannot be turned on.
 create extension if not exists pg_cron;
 select cron.schedule('ecstay-still-free', '0 2 * * *', 'select public.still_free_run()');
+-- Held while the site is closed (the email's link would open the "Not open yet" note). Start it when the site reopens:
+--   select cron.alter_job((select jobid from cron.job where jobname = 'ecstay-still-free'), active := true);
+select cron.alter_job((select jobid from cron.job where jobname = 'ecstay-still-free'), active := false);
 
 -- Undo:
 --   select cron.unschedule('ecstay-still-free');

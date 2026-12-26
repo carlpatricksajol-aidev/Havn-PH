@@ -3,7 +3,7 @@
 //   GET  ?t=<key>                         the place's name and which photos are still missing
 //   POST form: t, part, w, h, file        one JPEG (up to 4 MB) of one missing part, at most 10 per link
 // Photos go into the Keeper's own folder in the listing-photos bucket and into photo_inbox, where they wait until the
-// Keeper adds them (supabase/pending/20261226120000_two_photos.sql). Nothing reaches renters from here.
+// Keeper adds them (supabase/migrations/20261226120000_two_photos.sql). Nothing reaches renters from here.
 // Deploy without JWT checks (there is no account): supabase functions deploy photo-link --no-verify-jwt
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 

@@ -1,7 +1,7 @@
 -- A place can go live with two photos, and gets help reaching five (Carl, 25-26 Dec 2026: "how do we handle if a keeper
 -- only has 1-2 photos to put into their listing?").
 --
--- PENDING: not applied. Apply only with Carl's go, after 20261210120000_free_counts.sql (listings_guard below holds both).
+-- Applied 26 Dec 2026 on Carl's go ("yes to all 5, make it live").
 --
 -- What changes for people:
 --   1. A listing can be sent for review with 2 photos when one shows the room and one the CR (today: 5 photos).
